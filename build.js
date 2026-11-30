@@ -88,7 +88,9 @@ function main() {
 
   // sitemap.xml (blog.html is included because it is a normal indexable page)
   const urls = pages.map(p => {
-    let x = '  <url>\n    <loc>' + SITE + (p.urlPath === '/' ? '/' : p.urlPath) + '</loc>\n';
+    // Vercel cleanUrls serves /page and 308-redirects /page.html, so list the clean URL.
+    const cleanPath = (p.urlPath === '/' || p.file === 'blog.html') ? p.urlPath : p.urlPath.replace(/\.html$/, '');
+    let x = '  <url>\n    <loc>' + SITE + cleanPath + '</loc>\n';
     if (p.lastmod) x += '    <lastmod>' + p.lastmod + '</lastmod>\n';
     return x + '  </url>';
   });
@@ -120,6 +122,18 @@ function main() {
   if (!posts.length) throw new Error('no pages with Article JSON-LD found, so the blog would be empty');
   fs.writeFileSync(path.join(ROOT, 'blog.html'), tpl.replace('<!--SHC_COUNT-->', String(posts.length)).replace('<!--SHC_POSTS-->', cards).replace('<meta name="robots" content="noindex,follow">', '<meta name="robots" content="index,follow">'));
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap);
+
+  // Make page canonical and og:url match the clean URL that cleanUrls serves.
+  // Build-time only: source files in git are not changed.
+  let canonFixed = 0;
+  for (const p of pages) {
+    if (p.file === 'index.html' || p.file === 'blog.html') continue;
+    const fp = path.join(ROOT, p.file);
+    const h = fs.readFileSync(fp, 'utf8');
+    const h2 = h.split(SITE + '/' + p.file).join(SITE + '/' + p.file.replace(/\.html$/, ''));
+    if (h2 !== h) { fs.writeFileSync(fp, h2); canonFixed++; }
+  }
+  console.log('SHC build: canonical/og:url cleaned in ' + canonFixed + ' pages');
   console.log('SHC build: ' + pages.length + ' sitemap URLs, ' + posts.length + ' blog cards');
 }
 
