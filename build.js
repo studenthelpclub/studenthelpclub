@@ -13,6 +13,10 @@ const SITE = 'https://www.studenthelpclub.in';
 const SITE_DIR = '.';
 const ROOT = path.resolve(__dirname, SITE_DIR);
 const SKIP_FILES = new Set(['blog-template.html', '404.html']);
+// Private/app pages: kept out of the sitemap and marked noindex at build time.
+const NOINDEX_FILES = new Set(['dashboard.html']);
+// Pages that must carry a canonical link (added at build time only if missing).
+const CANONICAL_FILES = new Set(['course.html', 'dashboard.html']);
 
 function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -72,7 +76,7 @@ function main() {
   for (const f of files) {
     const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
     const robots = metaContent(html, 'robots').toLowerCase();
-    if (robots.includes('noindex')) continue;
+    if (robots.includes('noindex') || NOINDEX_FILES.has(f)) continue;
     const urlPath = f === 'index.html' ? '/' : '/' + f;
     if (blocked.some(p => urlPath.startsWith(p))) continue;
     const ld = jsonLdItems(html);
@@ -89,13 +93,13 @@ function main() {
   // sitemap.xml (blog.html is included because it is a normal indexable page)
   const urls = pages.map(p => {
     // Vercel cleanUrls serves /page and 308-redirects /page.html, so list the clean URL.
-    const cleanPath = (p.urlPath === '/' || p.file === 'blog.html') ? p.urlPath : p.urlPath.replace(/\.html$/, '');
+    const cleanPath = p.urlPath === '/' ? p.urlPath : p.urlPath.replace(/\.html$/, '');
     let x = '  <url>\n    <loc>' + SITE + cleanPath + '</loc>\n';
     if (p.lastmod) x += '    <lastmod>' + p.lastmod + '</lastmod>\n';
     return x + '  </url>';
   });
   if (!pages.some(p => p.file === 'blog.html') && fs.existsSync(path.join(ROOT, 'blog-template.html'))) {
-    urls.push('  <url>\n    <loc>' + SITE + '/blog.html</loc>\n  </url>');
+    urls.push('  <url>\n    <loc>' + SITE + '/blog</loc>\n  </url>');
   }
   const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join('\n') + '\n</urlset>\n';
 
@@ -120,7 +124,7 @@ function main() {
   const tpl = fs.readFileSync(tplPath, 'utf8');
   if (!tpl.includes('<!--SHC_POSTS-->')) throw new Error('blog-template.html has no <!--SHC_POSTS--> marker');
   if (!posts.length) throw new Error('no pages with Article JSON-LD found, so the blog would be empty');
-  fs.writeFileSync(path.join(ROOT, 'blog.html'), tpl.replace('<!--SHC_COUNT-->', String(posts.length)).replace('<!--SHC_POSTS-->', cards).replace('<meta name="robots" content="noindex,follow">', '<meta name="robots" content="index,follow">'));
+  fs.writeFileSync(path.join(ROOT, 'blog.html'), tpl.replace('<!--SHC_COUNT-->', String(posts.length)).replace('<!--SHC_POSTS-->', cards).replace('<meta name="robots" content="noindex,follow">', '<meta name="robots" content="index,follow">').split(SITE + '/blog.html').join(SITE + '/blog'));
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap);
 
   // Make page canonical and og:url match the clean URL that cleanUrls serves.
@@ -132,6 +136,16 @@ function main() {
     const h = fs.readFileSync(fp, 'utf8');
     const h2 = h.split(SITE + '/' + p.file).join(SITE + '/' + p.file.replace(/\.html$/, ''));
     if (h2 !== h) { fs.writeFileSync(fp, h2); canonFixed++; }
+  }
+  // dashboard: noindex; course and dashboard: make sure a canonical link exists.
+  for (const f of new Set([...NOINDEX_FILES, ...CANONICAL_FILES])) {
+    const fp = path.join(ROOT, f);
+    if (!fs.existsSync(fp)) continue;
+    let h = fs.readFileSync(fp, 'utf8');
+    const add = [];
+    if (NOINDEX_FILES.has(f) && !/<meta[^>]*name=["']robots["']/i.test(h)) add.push('<meta name="robots" content="noindex,nofollow">');
+    if (CANONICAL_FILES.has(f) && !/<link[^>]*rel=["']canonical["']/i.test(h)) add.push('<link rel="canonical" href="' + SITE + '/' + f.replace(/\.html$/, '') + '">');
+    if (add.length && /<\/head>/i.test(h)) { h = h.replace(/<\/head>/i, add.join('\n') + '\n</head>'); fs.writeFileSync(fp, h); }
   }
   console.log('SHC build: canonical/og:url cleaned in ' + canonFixed + ' pages');
   console.log('SHC build: ' + pages.length + ' sitemap URLs, ' + posts.length + ' blog cards');
