@@ -14,8 +14,13 @@
 <title>IGNOU Study & Reference PDFs | Student Help Club (SHC)</title>
 <meta content="Download instant IGNOU Solved Assignments & Reference Study PDFs with YouTube video solutions." name="description"/>
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>  
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+window.shcLoad=function(u,t){window.shcLoad.c=window.shcLoad.c||{};return window.shcLoad.c[u]||(window.shcLoad.c[u]=new Promise(function(ok,no){var e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=function(){delete window.shcLoad.c[u];no(new Error('load failed: '+u));};document.head.appendChild(e);}));};
+window.shcRzp=function(){return window.Razorpay?Promise.resolve():window.shcLoad('https://checkout.razorpay.com/v1/checkout.js');};
+window.shcOcr=function(){return window.Tesseract?Promise.resolve():window.shcLoad('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');};
+window.addEventListener('load',function(){setTimeout(function(){(window.requestIdleCallback||setTimeout)(function(){window.shcRzp().catch(function(){});});},1500);});
+</script>  
+
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <style>
@@ -793,6 +798,7 @@
         theme: { color: "#d32f2f" }
       };
       
+      await window.shcRzp();
       const rzp = new Razorpay(options);
       rzp.open();
 
@@ -1128,6 +1134,7 @@
       if (!rawText && selectedOcrFile) {
         btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> Scanning Photo...`;
         const processedDataUrl = await preprocessImageForOCR(selectedOcrFile);
+        await window.shcOcr();
         const { data: { text } } = await Tesseract.recognize(processedDataUrl, 'eng', {
           workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js',
           corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5/tesseract-core.wasm.js',

@@ -1,5 +1,5 @@
 {
-  "buildCommand": "node build.js",
+  "buildCommand": "node build.js && node optimize.js",
   "outputDirectory": ".",
   "cleanUrls": true,
   "trailingSlash": false,
