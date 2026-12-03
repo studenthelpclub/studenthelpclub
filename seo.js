@@ -138,6 +138,30 @@ function homeSeo(f, h) {
   return h;
 }
 
+
+// 6) Trust block on the homepage and a support line on course pages. Facts come from the live policy pages
+// (refund-policy, contact). No ratings, counts or guarantees.
+function trustBlock() {
+  const li = t => '<li class="flex items-start gap-3 text-xs text-gray-600 leading-relaxed"><i aria-hidden="true" class="fas fa-check-circle text-[#d32f2f] mt-0.5"></i><span>' + t + '</span></li>';
+  return '<section id="home-trust" class="mt-10 px-6 max-w-3xl mx-auto"><h2 class="text-xl font-black uppercase italic text-slate-800 mb-2">How It Works, Support and Refunds</h2>\n' +
+    '<p class="text-xs text-gray-600 leading-relaxed mb-4">Student Help Club is a trusted, independent student-run service for IGNOU study and reference PDFs, run by Vishal Kumar from Delhi.</p>\n<ul class="space-y-3">\n' +
+    li('<b>How it works:</b> search your course code, choose the medium, pay online, and the PDF is delivered instantly after payment in your dashboard.') + '\n' +
+    li('<b>Replacement:</b> a corrupt, blank or unreadable file, or a wrong subject code, gets a free replacement within 1 hour.') + '\n' +
+    li('<b>Refund:</b> if you paid and the PDF was not delivered, you get a refund within 3 hours. Details in the <a class="text-[#d32f2f] font-bold" href="/refund-policy">refund policy</a>.') + '\n' +
+    li('<b>Support:</b> WhatsApp +91 97769 86830 or email, Monday to Saturday 9AM-8PM, Sunday support only. See <a class="text-[#d32f2f] font-bold" href="/contact">contact</a>.') + '\n' +
+    li('<b>Session:</b> the current session is 2026-27. Each course page shows the session printed on its PDF. See <a class="text-[#d32f2f] font-bold" href="/update-policy">updates and corrections</a>.') + '\n' +
+    '</ul>\n<p class="text-[10px] text-gray-400 font-bold mt-4">Not affiliated with IGNOU. Study and reference material only. No marks or results are guaranteed. <a class="underline" href="/about">About us</a></p></section>\n\n';
+}
+const COURSE_LINE = '<p id="course-assurance" class="text-center text-xs font-bold text-slate-500">Wrong or unreadable file? Free replacement within 1 hour. Paid but not delivered? Refund within 3 hours. <a href="/refund-policy" class="text-[#d32f2f]">Refund policy</a> | <a href="/update-policy" class="text-[#d32f2f]">Updates and corrections</a> | <a href="/contact" class="text-[#d32f2f]">Support</a></p>';
+function trustSeo(f, h) {
+  if (f === 'index.html' && !/id="home-trust"/.test(h) && /<section id="home-faq"/.test(h)) {
+    h = h.replace('<section id="home-faq"', trustBlock() + '<section id="home-faq"');
+  } else if (/"@type"\s*:\s*"Product"/.test(h) && !/id="course-assurance"/.test(h)) {
+    h = h.replace(/(<section id="buy">[\s\S]*?<\/section>)/, '$1\n\n  ' + COURSE_LINE);
+  }
+  return h;
+}
+
 function main() {
   const files = fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && !SKIP.has(f));
   for (const f of files) {
@@ -188,6 +212,7 @@ function main() {
       }
 
       if (f === 'index.html' || f === 'course.html') h = homeSeo(f, h);
+      h = trustSeo(f, h);
 
       if (h !== orig) fs.writeFileSync(fp, h);
       else skipped.push(f);
