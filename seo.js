@@ -107,6 +107,37 @@ function guideKeywords(h) {
   return base + ', IGNOU study guide, IGNOU exam preparation, IGNOU assignment help, IGNOU 2026-27';
 }
 
+
+// 5) Homepage + catalog: IGNOU solved assignment 2026-27 title/description, homepage FAQ section.
+const HOME_TITLE = 'IGNOU Solved Assignment 2026-27 PDF (Hindi & English) | Student Help Club';
+const HOME_DESC = 'IGNOU solved assignment 2026-27 PDFs and reference study PDFs by course code, in Hindi and English medium, with instant download after payment. Independent service, not affiliated with IGNOU.';
+const COURSE_TITLE = 'IGNOU Solved Assignment 2026-27 by Course Code | Student Help Club';
+const HOME_QA = [
+  ['Which IGNOU assignment session is current?', 'The current session is 2026-27, for July 2026 and January 2027 admissions. Each course page shows the session printed on its PDF. Confirm the last submission date with your Study Centre or the official IGNOU website.'],
+  ['How do I get an IGNOU solved assignment PDF here?', 'Search your course code, open the course page, check the medium and price, pay online, and download the PDF after payment.'],
+  ['Is the IGNOU solved assignment available in Hindi and English?', 'Yes. Hindi and English medium have separate course pages where both are offered. Pick the page that matches your medium.'],
+  ['Is Student Help Club an official IGNOU website?', 'No. Student Help Club is an independent student-run service and is not affiliated with, endorsed by or an official portal of IGNOU. The PDFs are study and reference material to help you write answers in your own words.'],
+];
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function homeSeo(f, h) {
+  if (f === 'index.html') {
+    h = h.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + esc(HOME_TITLE) + '</title>');
+    h = h.replace(/<meta content="[^"]*" name="description"\s*\/?>/i, '<meta content="' + esc(HOME_DESC) + '" name="description"/>');
+    if (!/id="home-faq"/.test(h) && /<section class="reviews-section/.test(h)) {
+      const items = HOME_QA.map(q => '<section class="mb-6"><h3 class="text-sm font-black text-slate-800 mb-1">' + esc(q[0]) + '</h3><p class="text-xs text-gray-600 leading-relaxed">' + esc(q[1]) + '</p></section>').join('\n');
+      const faq = '<section id="home-faq" class="mt-10 px-6 max-w-3xl mx-auto"><h2 class="text-xl font-black uppercase italic text-slate-800 mb-4">IGNOU Solved Assignment 2026-27: Common Questions</h2>\n' + items + '\n</section>\n\n';
+      h = h.replace(/<section class="reviews-section/, faq + '<section class="reviews-section');
+      if (!/FAQPage/.test(h)) h = h.replace(/<\/head>/i, faqScript(HOME_QA));
+    }
+  } else if (f === 'course.html') {
+    h = h.replace(/(<title id="dynamic-title">)[^<]*(<\/title>)/i, '$1' + esc(COURSE_TITLE) + '$2');
+    h = h.replace(/(<meta property="og:title" id="og-title" content=")[^"]*(")/i, '$1' + esc(COURSE_TITLE) + '$2');
+    h = h.replace(/(<meta name="description" id="dynamic-desc" content=")[^"]*(")/i, '$1' + esc(HOME_DESC) + '$2');
+    h = h.replace(/(<meta property="og:description" id="og-desc" content=")[^"]*(")/i, '$1' + esc(HOME_DESC) + '$2');
+  }
+  return h;
+}
+
 function main() {
   const files = fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && !SKIP.has(f));
   for (const f of files) {
@@ -155,6 +186,8 @@ function main() {
           if (h !== before) kwDone++;
         }
       }
+
+      if (f === 'index.html' || f === 'course.html') h = homeSeo(f, h);
 
       if (h !== orig) fs.writeFileSync(fp, h);
       else skipped.push(f);
