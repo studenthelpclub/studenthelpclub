@@ -1,3 +1,22 @@
+// 6) Google AdSense (publisher ca-pub-4753285621603785): meta tag + script on every public page, added at build time.
+try {
+  const _fs = require('fs'), _p = require('path'), _R = __dirname;
+  const NEW_ID = 'ca-pub-4753285621603785', OLD_ID = 'ca-pub-7332493779076670';
+  let adsAdded = 0;
+  for (const f of _fs.readdirSync(_R).filter(x => x.endsWith('.html') && x !== 'blog-template.html' && !/^google[0-9a-z]+\.html$/i.test(x))) {
+    const fp = _p.join(_R, f);
+    let h = _fs.readFileSync(fp, 'utf8');
+    const orig = h;
+    h = h.split(OLD_ID).join(NEW_ID);
+    let add = '';
+    if (!/name=["']google-adsense-account["']/i.test(h)) add += '<meta name="google-adsense-account" content="' + NEW_ID + '">\n';
+    if (h.indexOf('adsbygoogle.js?client=' + NEW_ID) < 0) add += '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + NEW_ID + '" crossorigin="anonymous"></script>\n';
+    if (add && /<\/head>/i.test(h)) h = h.replace(/<\/head>/i, () => add + '</head>');
+    if (h !== orig) { _fs.writeFileSync(fp, h); adsAdded++; }
+  }
+  console.log('adsense injected/updated on ' + adsAdded + ' pages');
+} catch (e) { console.log('adsense inject skipped: ' + e.message); }
+
 // Student Help Club: build-time AEO/SEO injector. Runs after build.js and optimize.js.
 // 1) Course pages: mirrors the already-visible FAQ section into FAQPage JSON-LD.
 // 2) Older guides: mirrors their visible question-answer sections into FAQPage JSON-LD.
