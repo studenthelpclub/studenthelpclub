@@ -134,7 +134,7 @@
             </div>
         </div>
 
-        <!-- 2. STUDENT REQUESTED PDFs MANAGEMENT TAB (NEW!) -->
+        <!-- 2. STUDENT REQUESTED PDFs MANAGEMENT TAB -->
         <div id="section-requests" class="hidden space-y-6 animate-fade">
             <div class="glass-card p-7 rounded-[2.5rem] border border-pink-500/30">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
@@ -421,29 +421,70 @@
             </div>
         </div>
 
-        <!-- 8. PROMO CODES MANAGEMENT -->
+        <!-- 8. PROMO CODES MANAGEMENT (WITH LIMITS & 50% FREE PDF RULE) -->
         <div id="section-promos" class="hidden space-y-8 animate-fade">
-            <div class="glass-card p-7 md:p-9 rounded-[2.5rem]">
+            <div class="glass-card p-7 md:p-9 rounded-[2.5rem] border border-indigo-500/20">
                 <h3 class="text-xl font-black uppercase italic mb-2 text-indigo-400">Create / Edit Live Promo Code</h3>
-                <p class="text-xs text-slate-400 font-bold mb-6">Active promo codes automatically appear on the Student Dashboard Live Offer banner.</p>
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-5 mb-6">
+                <p class="text-xs text-slate-400 font-bold mb-6">Set user caps, expiry time, max PDF limit per user (e.g. 8), and proportional Free PDF offers (8 pe 4, 6 pe 3, 4 pe 2 Free).</p>
+                
+                <!-- Row 1: Basic Info -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-5 mb-5">
                     <div>
                         <label class="text-[9px] font-black uppercase text-slate-400 ml-1 block mb-1">Promo Code Name *</label>
-                        <input type="text" id="promo-code" placeholder="e.g. SHC10" class="uppercase font-bold">
+                        <input type="text" id="promo-code" placeholder="e.g. SHC50FREE" class="uppercase font-bold">
                     </div>
                     <div>
-                        <label class="text-[9px] font-black uppercase text-slate-400 ml-1 block mb-1">Discount Amount (₹) *</label>
-                        <input type="number" id="promo-discount" placeholder="10">
+                        <label class="text-[9px] font-black uppercase text-slate-400 ml-1 block mb-1">Flat Discount (₹)</label>
+                        <input type="number" id="promo-discount" placeholder="0 (if Free PDF offer)">
                     </div>
                     <div>
                         <label class="text-[9px] font-black uppercase text-slate-400 ml-1 block mb-1">Min Order Amount (₹)</label>
-                        <input type="number" id="promo-min" placeholder="25">
+                        <input type="number" id="promo-min" placeholder="0">
                     </div>
                     <div>
                         <label class="text-[9px] font-black uppercase text-slate-400 ml-1 block mb-1">Offer Banner Headline</label>
-                        <input type="text" id="promo-title" placeholder="Flat ₹10 OFF on Assignments!">
+                        <input type="text" id="promo-title" placeholder="50% PDFs FREE! (Max 8 PDFs)">
                     </div>
                 </div>
+
+                <!-- Row 2: User & Time Limits -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-5 p-4 rounded-2xl bg-slate-900/60 border border-slate-800">
+                    <div>
+                        <label class="text-[9px] font-black uppercase text-amber-400 ml-1 block mb-1">Total Users Limit (0 = Unlimited)</label>
+                        <input type="number" id="promo-max-users" placeholder="e.g. 50">
+                    </div>
+                    <div>
+                        <label class="text-[9px] font-black uppercase text-amber-400 ml-1 block mb-1">Max Uses Per User</label>
+                        <input type="number" id="promo-per-user" value="1" placeholder="1">
+                    </div>
+                    <div>
+                        <label class="text-[9px] font-black uppercase text-pink-400 ml-1 block mb-1">Expiry Date & Time (Optional)</label>
+                        <input type="datetime-local" id="promo-expiry">
+                    </div>
+                </div>
+
+                <!-- Row 3: Proportional Free PDF Rule + Max PDF Cap -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6 p-4 rounded-2xl bg-emerald-950/20 border border-emerald-500/20">
+                    <div>
+                        <label class="text-[9px] font-black uppercase text-emerald-400 ml-1 block mb-1">Free PDF Offer Ratio</label>
+                        <select id="promo-free-ratio">
+                            <option value="0">None (Only ₹ Flat Discount)</option>
+                            <option value="0.5">50% PDFs Free (8 me 4, 6 me 3, 4 me 2 Free)</option>
+                            <option value="0.333">Buy 2 Get 1 Free (6 me 2, 3 me 1 Free)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[9px] font-black uppercase text-cyan-400 ml-1 block mb-1">Max Total PDFs Allowed / User</label>
+                        <input type="number" id="promo-max-pdfs" value="8" placeholder="e.g. 8 (0 = No cap)">
+                    </div>
+                    <div class="flex items-center">
+                        <p class="text-[11px] text-slate-300 font-semibold leading-relaxed">
+                            <i class="fas fa-check-circle text-emerald-400 mr-1"></i>
+                            <strong>Auto Rule:</strong> Cart me 8 PDF &rarr; 4 Paid + 4 Free | 6 PDF &rarr; 3 Paid + 3 Free | 4 PDF &rarr; 2 Paid + 2 Free.
+                        </p>
+                    </div>
+                </div>
+
                 <button onclick="savePromoCode()" id="promoBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-10 py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition shadow-lg">Save & Make Live</button>
             </div>
 
@@ -453,31 +494,34 @@
                 <div class="space-y-4">
                     <div>
                         <label class="text-[9px] font-black uppercase text-slate-400 ml-1 block mb-1">Promo Codes</label>
-                        <textarea id="bulkPromoCodes" rows="3" class="font-mono" placeholder="SHC10, SHC20, SHC30"></textarea>
+                        <textarea id="bulkPromoCodes" rows="2" class="font-mono" placeholder="SHC10, SHC20, SHC30"></textarea>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div><label class="text-[9px] font-black uppercase text-slate-400 ml-1 block mb-1">Discount (₹)</label><input type="number" id="bulkPromoDiscount" placeholder="10"></div>
                         <div><label class="text-[9px] font-black uppercase text-slate-400 ml-1 block mb-1">Min Order (₹)</label><input type="number" id="bulkPromoMin" placeholder="25"></div>
+                        <div><label class="text-[9px] font-black uppercase text-amber-400 ml-1 block mb-1">Total Users Limit</label><input type="number" id="bulkPromoMaxUsers" placeholder="50"></div>
+                        <div><label class="text-[9px] font-black uppercase text-cyan-400 ml-1 block mb-1">Max PDFs / User</label><input type="number" id="bulkPromoMaxPdfs" value="8" placeholder="8"></div>
                     </div>
                     <button onclick="saveBulkPromos()" id="bulkPromoBtn" class="bg-cyan-600 hover:bg-cyan-700 text-white px-10 py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition shadow-lg">Upload Bulk Promos</button>
                 </div>
             </div>
 
             <div class="glass-card p-7 rounded-[2.5rem]">
-                <h3 class="text-lg font-black uppercase italic mb-4 text-emerald-400"><i class="fas fa-tags mr-2"></i>Promocodes List & Management</h3>
+                <h3 class="text-lg font-black uppercase italic mb-4 text-emerald-400"><i class="fas fa-tags mr-2"></i>Promocodes List & Live Usage</h3>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="border-b border-slate-700 text-[10px] font-black text-slate-400 uppercase">
-                                <th class="p-3">Code</th>
-                                <th class="p-3">Discount</th>
-                                <th class="p-3">Min Order</th>
+                                <th class="p-3">Code & Offer</th>
+                                <th class="p-3">Free PDF Rule</th>
+                                <th class="p-3">User & PDF Limits</th>
+                                <th class="p-3">Expiry</th>
                                 <th class="p-3">Status</th>
                                 <th class="p-3 text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="promoTableBody" class="divide-y divide-slate-800 text-xs font-bold">
-                            <tr><td colspan="5" class="p-4 text-center text-slate-500">Loading promocodes...</td></tr>
+                            <tr><td colspan="6" class="p-4 text-center text-slate-500">Loading promocodes...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -586,7 +630,7 @@
             if(tab === 'requests') renderStudentRequests();
         };
 
-        // 1. REAL-TIME LIVE VISITORS LISTENER (COMBINES STORE + DASHBOARD PRESENCE)
+        // 1. REAL-TIME LIVE VISITORS LISTENER
         function startRealTimeLiveVisitorsListener() {
             const adminVid = localStorage.getItem('shc_visitor_id') || 'admin_session';
             setDoc(doc(db, "live_visitors", adminVid), { lastActive: Date.now(), page: 'admin' }, { merge: true }).catch(()=>{});
@@ -673,7 +717,6 @@
                     allStudentRequests.push({ id: d.id, ...d.data() });
                 });
 
-                // Sort newest first
                 allStudentRequests.sort((a, b) => {
                     const ta = a.timestamp?.toMillis?.() || Date.parse(a.createdAt || 0) || 0;
                     const tb = b.timestamp?.toMillis?.() || Date.parse(b.createdAt || 0) || 0;
@@ -1063,7 +1106,6 @@
                     timestamp: serverTimestamp()
                 });
 
-                // Auto-fulfill matching student request if exists
                 for (const r of allStudentRequests) {
                     if (normalizeCode(r.subjectCode) === normalizeCode(subCode)) {
                         await setDoc(doc(db, "assignment_requests", r.id), {
@@ -1276,7 +1318,6 @@
 
             await setDoc(doc(db, "users", uid), { walletBalance: newBal }, { merge: true });
 
-            // Log transaction so it shows up clearly in Student Dashboard Wallet History
             if (diff !== 0) {
                 await addDoc(collection(db, "wallet_transactions"), {
                     uid,
@@ -1319,27 +1360,55 @@
             XLSX.writeFile(workbook, "SHC_Registered_Users_Leads.xlsx");
         };
 
-        // PROMOCODES MANAGEMENT
+        // PROMOCODES MANAGEMENT (WITH LIMITS & PROPORTIONAL FREE PDFs)
         async function loadActivePromos() {
             const tbody = document.getElementById('promoTableBody');
             try {
                 const snap = await getDocs(collection(db, "promo_codes"));
                 if(snap.empty) {
-                    tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-500">No promo codes found</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-500">No promo codes found</td></tr>`;
                     return;
                 }
                 tbody.innerHTML = '';
+                const now = Date.now();
+
                 snap.forEach(docSnap => {
                     const p = docSnap.data();
                     const codeId = docSnap.id;
-                    const isActive = p.active !== false;
+                    const isExpiredByTime = p.expiresAt && new Date(p.expiresAt).getTime() < now;
+                    const isLimitReached = p.maxUsers > 0 && (p.usedCount || 0) >= p.maxUsers;
+                    const isActive = p.active !== false && !isExpiredByTime && !isLimitReached;
+
+                    const offerText = p.discount > 0 ? `₹${p.discount} OFF (Min ₹${p.minAmount || 0})` : `Min ₹${p.minAmount || 0}`;
+                    let freeRuleText = `<span class="text-slate-500 text-[10px]">No Free PDF</span>`;
+                    if (p.freeRatio === 0.5) {
+                        freeRuleText = `<span class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-lg text-[10px]">50% Free (8 pe 4, 6 pe 3)</span>`;
+                    } else if (p.freeRatio > 0) {
+                        freeRuleText = `<span class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-lg text-[10px]">Buy 2 Get 1 Free</span>`;
+                    }
+
+                    const userLimitText = p.maxUsers > 0 ? `${p.usedCount || 0}/${p.maxUsers} Users` : `${p.usedCount || 0}/∞ Users`;
+                    const pdfLimitText = p.maxPdfsPerUser > 0 ? `Max ${p.maxPdfsPerUser} PDFs/user` : `Unlimited PDFs`;
+                    const expiryText = p.expiresAt ? new Date(p.expiresAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'No Expiry';
+
+                    let statusBadge = `<span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-400">Active (Live)</span>`;
+                    if (isLimitReached) statusBadge = `<span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-500/10 text-amber-400">User Limit Full</span>`;
+                    else if (isExpiredByTime || p.active === false) statusBadge = `<span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-red-500/10 text-red-400">Expired</span>`;
+
                     tbody.innerHTML += `
                         <tr class="border-b border-slate-800/60 hover:bg-slate-800/30">
-                            <td class="p-3 text-indigo-400 font-mono font-black">${escapeHTML(p.code || codeId)}</td>
-                            <td class="p-3 text-emerald-400">₹${p.discount} OFF</td>
-                            <td class="p-3">Min. ₹${p.minAmount || 0}</td>
-                            <td class="p-3"><span class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${isActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}">${isActive ? 'Active (Live)' : 'Expired'}</span></td>
-                            <td class="p-3 text-right space-x-2">
+                            <td class="p-3">
+                                <div class="text-indigo-400 font-mono font-black">${escapeHTML(p.code || codeId)}</div>
+                                <div class="text-[10px] text-slate-400">${offerText}</div>
+                            </td>
+                            <td class="p-3">${freeRuleText}</td>
+                            <td class="p-3">
+                                <div class="text-amber-300 text-[11px]">${userLimitText}</div>
+                                <div class="text-cyan-300 text-[10px]">${pdfLimitText}</div>
+                            </td>
+                            <td class="p-3 text-slate-400 text-[10px]">${expiryText}</td>
+                            <td class="p-3">${statusBadge}</td>
+                            <td class="p-3 text-right space-x-2 whitespace-nowrap">
                                 <button onclick="togglePromoStatus('${codeId}', ${!isActive})" class="px-3 py-1.5 rounded-xl text-[10px] font-black uppercase border ${isActive ? 'bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-500 hover:text-white' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500 hover:text-white'} transition">${isActive ? 'Expire' : 'Activate'}</button>
                                 <button onclick="deletePromoCode('${codeId}')" class="px-3 py-1.5 bg-red-500/10 text-red-400 border border-red-500/20 rounded-xl text-[10px] font-black uppercase hover:bg-red-500 hover:text-white transition">Delete</button>
                             </td>
@@ -1347,7 +1416,7 @@
                     `;
                 });
             } catch (err) {
-                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-red-400">Error loading promocodes</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-400">Error loading promocodes</td></tr>`;
             }
         }
 
@@ -1368,27 +1437,52 @@
 
         window.savePromoCode = async () => {
             const code = document.getElementById('promo-code').value.trim().toUpperCase();
-            const discount = Number(document.getElementById('promo-discount').value);
-            const minAmount = Number(document.getElementById('promo-min').value);
+            const discount = Number(document.getElementById('promo-discount').value) || 0;
+            const minAmount = Number(document.getElementById('promo-min').value) || 0;
             const title = document.getElementById('promo-title').value.trim();
+
+            const maxUsers = Number(document.getElementById('promo-max-users').value) || 0;
+            const perUserLimit = Number(document.getElementById('promo-per-user').value) || 1;
+            const maxPdfsPerUser = Number(document.getElementById('promo-max-pdfs').value) || 0;
+            const expiryVal = document.getElementById('promo-expiry').value;
+            const freeRatio = Number(document.getElementById('promo-free-ratio').value) || 0;
+
             const btn = document.getElementById('promoBtn');
-            if(!code || !discount) return alert("Please enter valid code and discount!");
+            if(!code) return alert("Please enter a valid Promo Code name!");
+            if(!discount && !freeRatio) return alert("Enter either a Discount (₹) or select a Free PDF Offer Ratio!");
+
             btn.disabled = true; btn.innerText = "SAVING...";
             try {
+                const defaultTitle = freeRatio === 0.5
+                    ? `50% PDFs FREE! (8 pe 4, 6 pe 3, 4 pe 2 Free)`
+                    : (freeRatio > 0 ? `Buy 2 Get 1 PDF FREE!` : `Flat ₹${discount} OFF on Assignments!`);
+
                 await setDoc(doc(db, "promo_codes", code), {
                     code,
                     discount,
                     flatOff: discount,
-                    minAmount: minAmount || 0,
-                    title: title || `Flat ₹${discount} OFF on Assignments!`,
-                    desc: `Use code ${code} at checkout (Min order ₹${minAmount || 0}).`,
+                    minAmount,
+                    maxUsers,
+                    usedCount: 0,
+                    usedBy: {},
+                    userPdfCount: {},
+                    perUserLimit,
+                    maxPdfsPerUser,
+                    freeRatio,
+                    expiresAt: expiryVal ? new Date(expiryVal).toISOString() : null,
+                    title: title || defaultTitle,
+                    desc: `Use code ${code} at checkout${maxPdfsPerUser ? ` (Max ${maxPdfsPerUser} PDFs/user)` : ''}.`,
                     active: true,
                     createdAt: serverTimestamp()
+                }, { merge: true });
+
+                ['promo-code', 'promo-discount', 'promo-min', 'promo-title', 'promo-max-users', 'promo-expiry'].forEach(id => {
+                    document.getElementById(id).value = '';
                 });
-                document.getElementById('promo-code').value = '';
-                document.getElementById('promo-discount').value = '';
-                document.getElementById('promo-min').value = '';
-                document.getElementById('promo-title').value = '';
+                document.getElementById('promo-per-user').value = '1';
+                document.getElementById('promo-max-pdfs').value = '8';
+                document.getElementById('promo-free-ratio').value = '0';
+
                 notify(`✅ Promo code ${code} is now LIVE!`);
                 loadActivePromos();
                 loadRealDashboardMetrics();
@@ -1398,8 +1492,11 @@
 
         window.saveBulkPromos = async () => {
             const rawText = document.getElementById('bulkPromoCodes').value;
-            const discount = Number(document.getElementById('bulkPromoDiscount').value);
-            const minAmount = Number(document.getElementById('bulkPromoMin').value);
+            const discount = Number(document.getElementById('bulkPromoDiscount').value) || 0;
+            const minAmount = Number(document.getElementById('bulkPromoMin').value) || 0;
+            const maxUsers = Number(document.getElementById('bulkPromoMaxUsers').value) || 0;
+            const maxPdfsPerUser = Number(document.getElementById('bulkPromoMaxPdfs').value) || 0;
+
             const btn = document.getElementById('bulkPromoBtn');
             const codes = rawText.split(/[\n,]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
             if(!codes.length || !discount) return alert("Please enter valid codes and discount amount!");
@@ -1410,12 +1507,20 @@
                         code,
                         discount,
                         flatOff: discount,
-                        minAmount: minAmount || 0,
+                        minAmount,
+                        maxUsers,
+                        usedCount: 0,
+                        usedBy: {},
+                        userPdfCount: {},
+                        perUserLimit: 1,
+                        maxPdfsPerUser,
+                        freeRatio: 0,
+                        expiresAt: null,
                         title: `Flat ₹${discount} OFF on Assignments!`,
-                        desc: `Use code ${code} at checkout (Min order ₹${minAmount || 0}).`,
+                        desc: `Use code ${code} at checkout (Min order ₹${minAmount}).`,
                         active: true,
                         createdAt: serverTimestamp()
-                    });
+                    }, { merge: true });
                 }
                 notify(`✅ Successfully added ${codes.length} promo codes!`);
                 document.getElementById('bulkPromoCodes').value = '';
@@ -1496,7 +1601,6 @@
                         timestamp: serverTimestamp()
                     });
 
-                    // Auto-fulfill any pending student requests for this newly uploaded subject code
                     for (const r of allStudentRequests) {
                         if (normalizeCode(r.subjectCode) === normalizeCode(subCode)) {
                             await setDoc(doc(db, "assignment_requests", r.id), {
