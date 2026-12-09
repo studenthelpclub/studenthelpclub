@@ -53,5 +53,12 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/begae-182-assignment-english-2",
+      "destination": "/begae-182-assignment-english",
+      "permanent": true
+    }
   ]
 }
