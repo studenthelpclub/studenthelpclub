@@ -1164,7 +1164,7 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
       try { localStorage.setItem('shc_reviews_cache_v1', JSON.stringify(freshList)); } catch (e) {}
       renderReviewsList(container, freshList);
     } catch (e) {
-      if (!cachedRev) {
+      if (!cachedRev && !container.querySelector('.review-card')) {
         container.textContent = '';
         const p = document.createElement('p');
         p.className = 'text-sm text-gray-500';
