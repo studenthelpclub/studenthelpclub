@@ -1,6 +1,7 @@
 User-agent: *
 Disallow: /vishal.html
 Disallow: /login.html
+Disallow: /*?search=
 Allow: /
 
 Sitemap: https://www.studenthelpclub.in/sitemap.xml
