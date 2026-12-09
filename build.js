@@ -69,6 +69,8 @@ function prettyDate(iso) {
   return d + ' ' + months[mo - 1] + ' ' + y;
 }
 
+const BUILD_DATE = new Date().toISOString().slice(0, 10);
+
 function main() {
   const blocked = disallowed();
   const files = fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && !SKIP_FILES.has(f) && !/^google[0-9a-z]+\.html$/i.test(f)).sort((a, b) => (a === 'index.html' ? -1 : b === 'index.html' ? 1 : a.localeCompare(b)));
@@ -83,7 +85,8 @@ function main() {
     const art = ld.find(x => x && ['Article', 'BlogPosting', 'NewsArticle'].includes(Array.isArray(x['@type']) ? x['@type'][0] : x['@type']));
     pages.push({
       file: f, urlPath, art,
-      lastmod: art ? (isoDate(art.dateModified) || isoDate(art.datePublished)) : '',
+      // Course pages change whenever the site is redeployed (session year, prices, previews), so the build date is an honest lastmod for pages without an article date.
+      lastmod: art ? (isoDate(art.dateModified) || isoDate(art.datePublished)) : BUILD_DATE,
       title: art ? unesc(art.headline || '') : '',
       desc: art ? unesc(art.description || metaContent(html, 'description')) : '',
       published: art ? isoDate(art.datePublished) : '',
