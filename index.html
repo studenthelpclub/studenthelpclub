@@ -153,6 +153,18 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
 </section>
 
 <section class="mt-4 pt-8 border-t border-gray-100 px-6 max-w-7xl mx-auto">
+<h2 class="text-3xl font-black italic uppercase tracking-tighter text-slate-800 leading-none mb-3">Solved Assignments <span class="text-[#d32f2f]">by Programme</span></h2>
+<p class="text-gray-600 text-sm leading-loose font-medium mb-6">Every IGNOU programme we cover, with all its course codes on one page. English and Hindi medium, session 2026-27.</p>
+<div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+<a class="block p-4 bg-white border border-gray-100 rounded-2xl hover:border-[#d32f2f] hover:-translate-y-0.5 transition-all" href="https://www.studenthelpclub.in/bag-solved-assignments"><span class="text-xs font-black uppercase italic text-slate-700">BAG <span class="text-[#d32f2f]">Solved Assignments</span></span><span class="block text-[10px] font-bold text-gray-400 mt-1">BA General · 93 courses: English, Hindi, History, Pol Science, Sociology, Economics & more</span></a>
+<a class="block p-4 bg-white border border-gray-100 rounded-2xl hover:border-[#d32f2f] hover:-translate-y-0.5 transition-all" href="https://www.studenthelpclub.in/bam-solved-assignments"><span class="text-xs font-black uppercase italic text-slate-700">BAM <span class="text-[#d32f2f]">Solved Assignments</span></span><span class="block text-[10px] font-bold text-gray-400 mt-1">BA Multidisciplinary (FYUP) · 25 NEP-structure courses across disciplines</span></a>
+<a class="block p-4 bg-white border border-gray-100 rounded-2xl hover:border-[#d32f2f] hover:-translate-y-0.5 transition-all" href="https://www.studenthelpclub.in/bcomg-solved-assignments"><span class="text-xs font-black uppercase italic text-slate-700">BCOMG <span class="text-[#d32f2f]">Solved Assignments</span></span><span class="block text-[10px] font-bold text-gray-400 mt-1">B.Com General · BCOC, BCOE, BCOG and BCOS courses</span></a>
+<a class="block p-4 bg-white border border-gray-100 rounded-2xl hover:border-[#d32f2f] hover:-translate-y-0.5 transition-all" href="https://www.studenthelpclub.in/mps-solved-assignments"><span class="text-xs font-black uppercase italic text-slate-700">MPS <span class="text-[#d32f2f]">Solved Assignments</span></span><span class="block text-[10px] font-bold text-gray-400 mt-1">MA Political Science · MPS core and MPSE elective courses</span></a>
+<a class="block p-4 bg-white border border-gray-100 rounded-2xl hover:border-[#d32f2f] hover:-translate-y-0.5 transition-all" href="https://www.studenthelpclub.in/mhd-solved-assignments"><span class="text-xs font-black uppercase italic text-slate-700">MHD <span class="text-[#d32f2f]">Solved Assignments</span></span><span class="block text-[10px] font-bold text-gray-400 mt-1">MA Hindi · एम.ए. (हिंदी) के सभी उपलब्ध कोर्स, हिंदी माध्यम</span></a>
+<a class="block p-4 bg-white border border-gray-100 rounded-2xl hover:border-[#d32f2f] hover:-translate-y-0.5 transition-all" href="https://www.studenthelpclub.in/mso-solved-assignments"><span class="text-xs font-black uppercase italic text-slate-700">MSO <span class="text-[#d32f2f]">Solved Assignments</span></span><span class="block text-[10px] font-bold text-gray-400 mt-1">MA Sociology · MSO core and MSOE elective courses</span></a>
+</div>
+</section>
+<section class="mt-4 pt-8 border-t border-gray-100 px-6 max-w-7xl mx-auto">
 <h2 class="text-3xl font-black italic uppercase tracking-tighter text-slate-800 leading-none mb-3">Popular <span class="text-[#d32f2f]">Solved Assignments</span> 2026-27</h2>
 <p class="text-gray-600 text-sm leading-loose font-medium mb-6">Most-viewed IGNOU solved assignment PDFs this session, English and Hindi medium. Each page lists the questions solved and shows a preview of the first 3 pages before you decide.</p>
 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
@@ -1164,7 +1176,7 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
       try { localStorage.setItem('shc_reviews_cache_v1', JSON.stringify(freshList)); } catch (e) {}
       renderReviewsList(container, freshList);
     } catch (e) {
-      if (!cachedRev && !container.querySelector('.review-card')) {
+      if (!cachedRev) {
         container.textContent = '';
         const p = document.createElement('p');
         p.className = 'text-sm text-gray-500';
