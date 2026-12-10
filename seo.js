@@ -505,6 +505,36 @@ function addOfficialPaper() {
   }
 }
 
+// 12) Correct claims that misattribute the site's own numbers to IGNOU's printed
+// paper. Each entry was checked against that course's official assignment PDF
+// (linked in the official-paper block). Kept as exact-string fixes so nothing
+// else on the page changes. Idempotent: a page with the fixed text is skipped.
+const PAPER_CLAIM_FIXES = {
+  'begc-103-assignment-english': [
+    ['The cover prints: based on Blocks 1-4, maximum marks 100. Answer any five of eight questions, 20 marks each',
+     'The cover prints: based on Blocks 1-4, maximum marks 100. IGNOU\'s 2026-27 paper prints six questions and asks you to answer any five, 20 marks each. This site\'s PDF solves eight answers for the same paper'],
+    ['All eight printed questions are solved, although the cover asks for any five of eight.',
+     'Eight answers are solved in this PDF. IGNOU\'s printed 2026-27 paper for BEGC-103 carries six questions and asks you to attempt any five; the official paper is linked on this page.']
+  ]
+};
+
+function fixPaperClaims() {
+  const fs9 = require('fs');
+  const path9 = require('path');
+  for (const slug of Object.keys(PAPER_CLAIM_FIXES)) {
+    const fp = path9.join(ROOT, slug + '.html');
+    if (!fs9.existsSync(fp)) continue;
+    let h = fs9.readFileSync(fp, 'utf8');
+    let n = 0;
+    for (const pair of PAPER_CLAIM_FIXES[slug]) {
+      const before = h;
+      h = h.split(pair[0]).join(pair[1]);
+      if (h !== before) n++;
+    }
+    if (n) { fs9.writeFileSync(fp, h); console.log('SHC paper claims: fixed ' + n + ' on ' + slug); }
+  }
+}
+
 main();
 addRelatedLinks();
 addHomeDescription();
@@ -513,3 +543,4 @@ normaliseInternalLinks();
 fixHomeH1();
 addHomeStaticLinks();
 addOfficialPaper();
+fixPaperClaims();
