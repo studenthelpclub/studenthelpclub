@@ -589,6 +589,54 @@ function fixPaperClaims() {
   }
 }
 
+// 13) Course video. The owner's own YouTube video, embedded lazily so the page
+// stays fast: no request reaches YouTube until the browser gets to it. Only add a
+// video after it plays and after reading its real title, upload date and length
+// from YouTube itself (ytInitialPlayerResponse). VideoObject is added only when
+// the video is genuinely embedded on the page.
+const VIDEOS = {
+  'begc-103-assignment-english': {
+    id: '2h9KhguX5yY',
+    title: 'BEGC-103 Solved Assignment 2026-27 PDF Download | IGNOU Indian Writing in English',
+    upload: '2026-12-10T04:23:01-08:00',
+    seconds: 40,
+    thumb: 'https://i.ytimg.com/vi/2h9KhguX5yY/maxresdefault.jpg'
+  }
+};
+
+function addVideoBlock() {
+  const fsV = require('fs');
+  const pathV = require('path');
+  for (const slug of Object.keys(VIDEOS)) {
+    const v = VIDEOS[slug];
+    const fp = pathV.join(ROOT, slug + '.html');
+    if (!fsV.existsSync(fp)) { console.log('SHC video: no page for ' + slug); continue; }
+    let h = fsV.readFileSync(fp, 'utf8');
+    if (h.indexOf('data-shc-video') >= 0) continue;
+    if (h.indexOf('<section id="buy"') < 0) { console.log('SHC video: no anchor on ' + slug); continue; }
+    const code = (slug.split('-').slice(0, 2).join('-')).toUpperCase();
+    const sec = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-video="1" aria-labelledby="shc-video-h">'
+      + '<h2 id="shc-video-h" class="text-2xl font-black uppercase italic text-slate-800 mb-2">Video: ' + code + ' assignment explained</h2>'
+      + '<p class="text-sm text-slate-600 mb-4">Our own video on this course, from the Student Help Club YouTube channel.</p>'
+      + '<div class="mx-auto sm:mx-0" style="max-width:300px">'
+      + '<div style="position:relative;width:100%;aspect-ratio:9/16;background:#000;border-radius:0.75rem;overflow:hidden">'
+      + '<iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '" title="' + v.title.replace(/"/g, '&quot;') + '" loading="lazy" '
+      + 'style="position:absolute;inset:0;width:100%;height:100%;border:0" '
+      + 'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>'
+      + '</div></div>'
+      + '<p class="text-xs text-slate-500 mt-3"><a class="text-indigo-600 hover:underline" href="https://www.youtube.com/watch?v=' + v.id + '" rel="noopener" target="_blank">Watch this video on YouTube</a></p>'
+      + '</section>\n';
+    h = h.replace('<section id="buy"', sec + '<section id="buy"');
+    const ld = { '@context': 'https://schema.org', '@type': 'VideoObject', name: v.title, description: v.title,
+      thumbnailUrl: [v.thumb], uploadDate: v.upload, duration: 'PT' + v.seconds + 'S',
+      embedUrl: 'https://www.youtube-nocookie.com/embed/' + v.id, url: 'https://www.youtube.com/watch?v=' + v.id };
+    const tag = '<script type="application/ld+json">' + JSON.stringify(ld) + '</script>\n';
+    if (h.indexOf('</head>') >= 0) h = h.replace('</head>', tag + '</head>');
+    fsV.writeFileSync(fp, h);
+    console.log('SHC video: added to ' + slug);
+  }
+}
+
 main();
 addRelatedLinks();
 addHomeDescription();
@@ -598,3 +646,4 @@ fixHomeH1();
 addHomeStaticLinks();
 addOfficialPaper();
 fixPaperClaims();
+addVideoBlock();
