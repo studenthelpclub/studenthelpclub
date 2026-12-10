@@ -246,4 +246,130 @@ function main() {
   if (skipped.length) console.log('SHC seo: unchanged files: ' + skipped.length);
 }
 
+// 7) Static "all courses" index. /course.html builds its list in the browser from
+// Firestore, so it carries no crawlable links. This writes a plain HTML index of every
+// course page that exists in the repo (real pages only), adds it to the sitemap, and is
+// regenerated on every deploy. Idempotent by rewrite.
+function generateAllCourses() {
+  const fs4 = require('fs');
+  const path4 = require('path');
+  const RE = /^([a-z]{3,5})-(\d{3})-assignment(-english)?\.html$/;
+  const items = [];
+  for (const f of fs4.readdirSync(ROOT)) {
+    const m = f.match(RE);
+    if (!m) continue;
+    items.push({ file: f, prefix: m[1], code: (m[1] + '-' + m[2]).toUpperCase(), eng: !!m[3] });
+  }
+  if (!items.length) return;
+  const groups = {};
+  for (const it of items) (groups[it.prefix] = groups[it.prefix] || []).push(it);
+  const prefixes = Object.keys(groups).sort();
+  let body = '';
+  for (const pre of prefixes) {
+    const rows = groups[pre].sort((a, b) => a.code.localeCompare(b.code) || (a.eng === b.eng ? 0 : a.eng ? -1 : 1));
+    body += '<h2 class="text-lg font-bold text-slate-900 mt-8 mb-2">' + pre.toUpperCase() + ' <span class="text-slate-400 font-normal text-sm">(' + rows.length + ')</span></h2>'
+      + '<ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 text-sm">'
+      + rows.map(r => '<li><a class="text-indigo-600 hover:underline" href="/' + r.file.replace(/\.html$/, '') + '">' + r.code + ' &ndash; ' + (r.eng ? 'English' : 'Hindi') + '</a></li>').join('')
+      + '</ul>';
+  }
+  const total = items.length;
+  const title = 'All IGNOU Solved Assignments 2026-27 (Hindi & English) | Student Help Club';
+  const desc = 'Every IGNOU course code with a solved assignment page on Student Help Club, ' + total + ' pages in Hindi and English for the 2026-27 session, listed by course code.';
+  const html = '<!DOCTYPE html>\n<html lang="en-IN">\n<head>\n<meta charset="utf-8"/>\n'
+    + '<meta content="width=device-width, initial-scale=1.0" name="viewport"/>\n'
+    + '<title>' + title + '</title>\n'
+    + '<meta content="' + desc + '" name="description"/>\n'
+    + '<link href="https://www.studenthelpclub.in/all-courses" rel="canonical"/>\n'
+    + '<script src="https://cdn.tailwindcss.com"></script>\n'
+    + '<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f8fafc;color:#1e293b;}</style>\n'
+    + '</head>\n<body>\n<main class="max-w-6xl mx-auto px-4 py-10">\n'
+    + '<nav class="text-sm mb-6"><a class="text-indigo-600 hover:underline" href="/">Home</a> &rsaquo; <a class="text-indigo-600 hover:underline" href="/course">All courses</a></nav>\n'
+    + '<h1 class="text-2xl font-bold text-slate-900 mb-2">All IGNOU solved assignments (2026-27)</h1>\n'
+    + '<p class="text-slate-600 text-sm max-w-3xl">Every course code we publish a solved assignment page for, in Hindi and English. ' + total + ' pages. Each page shows the course details, the question list and how to order. This is study and reference material; write your answers in your own words.</p>\n'
+    + body + '\n</main>\n</body>\n</html>\n';
+  fs4.writeFileSync(path4.join(ROOT, 'all-courses.html'), html);
+  const smPath = path4.join(ROOT, 'sitemap.xml');
+  try {
+    let sm = fs4.readFileSync(smPath, 'utf8');
+    if (sm.indexOf('studenthelpclub.in/all-courses<') < 0) {
+      const entry = '  <url>\n    <loc>https://www.studenthelpclub.in/all-courses</loc>\n    <lastmod>' + new Date().toISOString().slice(0, 10) + '</lastmod>\n  </url>\n';
+      sm = sm.replace('</urlset>', entry + '</urlset>');
+      fs4.writeFileSync(smPath, sm);
+    }
+  } catch (e) { console.log('SHC all-courses: sitemap not updated (' + e.message + ')'); }
+  console.log('SHC all-courses: wrote all-courses.html with ' + total + ' links in ' + prefixes.length + ' groups');
+}
+
+// 6) Homepage meta description: index.html shipped without one. Added at build time
+// with copy that is true of the site as it stands. Idempotent.
+function addHomeDescription() {
+  const fs3 = require('fs');
+  const path3 = require('path');
+  const DESC = 'IGNOU solved assignment 2026-27 PDFs in Hindi and English, one page per course code, plus IGNOU study guides and exam updates. Independent, student-run; not affiliated with IGNOU.';
+  const fp = path3.join(ROOT, 'index.html');
+  let h = fs3.readFileSync(fp, 'utf8');
+  if (/<meta[^>]*name=["']description["']/i.test(h)) return;
+  const tag = '<meta name="description" content="' + DESC + '"/>\n';
+  if (h.indexOf('</head>') >= 0) {
+    h = h.replace('</head>', tag + '</head>');
+    fs3.writeFileSync(fp, h);
+    console.log('SHC home description: added');
+  }
+}
+
+// 5) Related-course internal links: every course page links to its siblings in the
+// same course family, so the ~476 course pages are crawlable as clusters instead of
+// dead ends. Built only from pages that exist in the repo; nothing is invented.
+// Idempotent: a page that already carries the block is skipped.
+function addRelatedLinks() {
+  const fs2 = require('fs');
+  const path2 = require('path');
+  const RE = /^([a-z]{3,5})-(\d{3})-assignment(-english)?\.html$/;
+  const HUBS = {
+    bag: 'bag-solved-assignments.html',
+    bam: 'bam-solved-assignments.html',
+    bcomg: 'bcomg-solved-assignments.html',
+    mhd: 'mhd-solved-assignments.html',
+    mps: 'mps-solved-assignments.html',
+    mso: 'mso-solved-assignments.html'
+  };
+  const pages = [];
+  for (const f of fs2.readdirSync(ROOT)) {
+    const m = f.match(RE);
+    if (!m) continue;
+    pages.push({ file: f, prefix: m[1], code: (m[1] + '-' + m[2]).toUpperCase(), eng: !!m[3] });
+  }
+  const byPrefix = {};
+  for (const p of pages) (byPrefix[p.prefix] = byPrefix[p.prefix] || []).push(p);
+  let done = 0;
+  for (const p of pages) {
+    const fp = path2.join(ROOT, p.file);
+    let h = fs2.readFileSync(fp, 'utf8');
+    if (h.indexOf('data-shc-related') >= 0) continue;
+    if (h.indexOf('</main>') < 0) continue;
+    const sibs = (byPrefix[p.prefix] || [])
+      .filter(x => x.file !== p.file)
+      .sort((a, b) => (a.eng === p.eng ? 0 : 1) - (b.eng === p.eng ? 0 : 1) || a.code.localeCompare(b.code))
+      .slice(0, 10);
+    if (!sibs.length) continue;
+    const items = sibs.map(s => '<li><a class="text-indigo-600 hover:underline" href="/' + s.file + '">' +
+      s.code + ' Solved Assignment ' + (s.eng ? 'English' : 'Hindi') + ' 2026-27</a></li>').join('');
+    const hub = HUBS[p.prefix];
+    const hubLink = hub ? '<a class="text-indigo-600 hover:underline" href="/' + hub + '">All ' +
+      p.prefix.toUpperCase() + ' solved assignments</a> &middot; ' : '';
+    const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-related="1" aria-labelledby="shc-related-h">'
+      + '<h2 id="shc-related-h" class="text-xl font-bold text-slate-900 mb-3">Other ' + p.prefix.toUpperCase() + ' solved assignments (2026-27)</h2>'
+      + '<ul class="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">' + items + '</ul>'
+      + '<p class="mt-4 text-sm">' + hubLink + '<a class="text-indigo-600 hover:underline" href="/all-courses">All IGNOU courses</a></p>'
+      + '</section>\n';
+    h = h.replace('</main>', block + '</main>');
+    fs2.writeFileSync(fp, h);
+    done++;
+  }
+  console.log('SHC related links: added to ' + done + ' course pages');
+}
+
 main();
+addRelatedLinks();
+addHomeDescription();
+generateAllCourses();
