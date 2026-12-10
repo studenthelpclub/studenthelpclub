@@ -465,6 +465,32 @@ const OFFICIAL_PAPER = {
     ],
     deadlines: 'For the June Term End Examination the last date printed is 30 April; for the December examination it is 31 October.'
   },
+  'begc-107-assignment-english': {
+    code: 'BEGC-107',
+    title: 'British Poetry and Drama - 17th and 18th Century',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-107-26-27.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks based on Blocks 1 to 4, in three sections: Section A short notes on any four of five topics at 5 marks each (20), Section B any five of six questions at 10 marks each (50), Section C both questions at 15 marks each (30).',
+    items: [
+      'Section A, short notes (5 marks each, any four): Marlowian tragedy; John Webster\'s satire; the Augustan Age; pastoral poetry; the Cardinal in The Duchess of Malfi.',
+      'Section B (10 marks each, any five): themes of power and corruption in The Duchess of Malfi; compare Milton\'s L\'Allegro and Il Penseroso; the central arguments of Pope\'s An Essay on Criticism; poetic diction in Mac Flecknoe; central features of Jacobean drama; the characters of Belinda and Clarissa in The Rape of the Lock.',
+      'Section C (15 marks each, both): comment on Lycidas as a pastoral elegy; compare the mock-heroic elements in Mac Flecknoe and The Rape of the Lock.'
+    ],
+    deadlines: 'IGNOU\'s standard instruction applies: submit before the Term End Examination, keep a copy and take a receipt from your study centre.'
+  },
+  'bege-141-assignment-english': {
+    code: 'BEGE-141',
+    title: 'Understanding Prose',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGE-141-26-27.pdf',
+    pattern: 'BAG elective of 100 marks based on Blocks 1 to 4. The paper says to answer all questions: Section A four short notes in about 200 words each at 5 marks (20), Section B four answers in about 350 words each at 7.5 marks (30), Section C five answers in about 600 words each at 10 marks (50).',
+    items: [
+      'Section A, short notes in about 200 words (4 x 5 = 20): the difference between image and symbol; characteristics of expository prose; the travelogue; personification.',
+      'Section B, in about 350 words (4 x 7.5 = 30): how the idea of England is built in the colonised mind and causes a crisis of identity in Jamaica Kincaid\'s "On Seeing England for the First Time"; the significance of the subtitle "To Whom Shall I Tell My Grief?" in Chekhov\'s story; how Bill Aitken turns a railway journey into an exploration of India; Anne Frank as a child, a diarist and a witness to history.',
+      'Section C, in about 600 words (5 x 10 = 50): "Shooting an Elephant" as an expository essay without the argumentative mode; Gandhi\'s journey toward self-knowledge in his autobiography; Margaret Laurence\'s simple but forceful style; "Mother" as a strong, idealistic and uncompromising woman; "The Quest of Man" as a philosophical letter addressed to Indira Gandhi.'
+    ],
+    deadlines: 'IGNOU\'s standard instruction applies: submit before the Term End Examination, keep a copy and take a receipt from your study centre.'
+  },
   'begc-133-assignment-english': {
     code: 'BEGC-133',
     title: 'British Literature (BAG third semester)',
