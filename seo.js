@@ -491,6 +491,19 @@ const OFFICIAL_PAPER = {
     ],
     deadlines: 'IGNOU\'s standard instruction applies: submit before the Term End Examination, keep a copy and take a receipt from your study centre.'
   },
+  'bhie-143-assignment-english': {
+    code: 'BHIE-143',
+    title: 'History of Environment',
+    session: '2026-27 (assignment code BHIE-143/ASST/TMA/2026-27)',
+    src: 'https://www.ignou.ac.in/viewFile/SOSS/assignments/BHIE-143-26-27-E.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks in three sections, all questions to be answered: Section 1 two answers in about 500 words at 20 marks each (40), Section 2 three answers in about 250 words at 10 marks each (30), Section 3 five short notes in about 100 words at 6 marks each (30).',
+    items: [
+      'Section 1, about 500 words each (20 x 2): what you understand by the term "Ecofeminism", with particular reference to ecofeminism in the Indian context; the role NGOs and environmental movements have played in India in protecting the environment.',
+      'Section 2, about 250 words each (10 x 3): the man-environment relationship, interaction and interface during medieval India; define "Green Imperialism" and assess the attitude of European colonialism towards it; how environmental elements such as forests and lakes are envisioned in Indian philosophy.',
+      'Section 3, short notes in about 100 words each (6 x 5): environmental history; the role of water resources in river-valley civilizations during ancient India; animal hunting under the East India Company; biodiversity and environmental protection; the Tinai concept during the Sangam age.'
+    ],
+    deadlines: 'The paper repeats IGNOU\'s standard instruction: submit through your study centre by the date fixed for your session, keep a copy of the assignment and insist on the study centre returning your evaluated script.'
+  },
   'begc-133-assignment-english': {
     code: 'BEGC-133',
     title: 'British Literature (BAG third semester)',
