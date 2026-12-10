@@ -454,14 +454,16 @@ const OFFICIAL_PAPER = {
     title: 'Indian Writing in English',
     session: 'July 2026 and January 2027 sessions',
     src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-103-2026-27.pdf',
-    pattern: 'Tutor Marked Assignment of 100 marks, based on Blocks 1 to 4. The paper prints six questions and says to answer any five, 20 marks each.',
+    pattern: 'Tutor Marked Assignment of 100 marks, based on Blocks 1 to 4. The paper prints eight questions and says: Answer any five questions. All questions carry equal marks. Each question is worth 20 marks.',
     items: [
       "In what ways does the tiger's interactions with other characters reflect their internal conflicts in 'A Tiger for Malgudi'? (20)",
       "Analyze the character of Raja in 'The Binding Vine'. How does the author portray her complexities and inner conflicts? (20)",
       "Explain the significance of the title 'The Other Women' in the context of the short story by Dina Mehta. (20)",
       'Compare and contrast the writing styles of Kamala Das, A K Ramanujan, and Nissim Ezekiel. How do their unique styles contribute to the realm of Indian English poetry? (20)',
       "Discuss the role of tradition and modernity in 'Swimming Lessons' by Rohinton Mistry. How do these themes shape the narrative and character development? (20)",
-      "Explain the use of symbolism in 'The Lost Child' by Mulk Raj Anand. How does the author enhance the narrative through symbolic elements? (20)"
+      "Explain the use of symbolism in 'The Lost Child' by Mulk Raj Anand. How does the author enhance the narrative through symbolic elements? (20)",
+      'Identify and discuss the recurring motifs in the poetry of Sarojini Naidu. How do these motifs contribute to the thematic depth of her works? (20)',
+      "Explain the theme of women empowerment as depicted in 'The Binding Vine'. (20)"
     ],
     deadlines: 'For the June Term End Examination the last date printed is 30 April; for the December examination it is 31 October.'
   },
@@ -517,7 +519,8 @@ const OFFICIAL_PAPER = {
       '\u0916\u0902\u0921 \u0916 (10x4=40, \u0932\u0917\u092d\u0917 500 \u0936\u092c\u094d\u0926): \u092d\u093e\u0930\u0924\u0947\u0928\u094d\u0926\u0941 \u0915\u0947 \u0915\u093e\u0935\u094d\u092f \u092e\u0947\u0902 \u0928\u093f\u0939\u093f\u0924 \u092a\u094d\u0930\u093e\u091a\u0940\u0928 \u092a\u094d\u0930\u0935\u0943\u0924\u094d\u0924\u093f\u092f\u093e\u0902; \u0926\u094d\u0935\u093f\u0935\u0947\u0926\u0940 \u092f\u0941\u0917\u0940\u0928 \u0915\u093e\u0935\u094d\u092f \u0915\u0940 \u0938\u093e\u0939\u093f\u0924\u094d\u092f\u093f\u0915 \u092a\u094d\u0930\u0935\u0943\u0924\u094d\u0924\u093f\u092f\u093e\u0902; \u091b\u093e\u092f\u093e\u0935\u093e\u0926 \u0915\u0940 \u0905\u0928\u094d\u0924\u0930\u094d\u0935\u0938\u094d\u0924\u0941; \u091c\u092f\u0936\u0902\u0915\u0930 \u092a\u094d\u0930\u0938\u093e\u0926 \u0915\u0940 \u0938\u094c\u0902\u0926\u0930\u094d\u092f \u091a\u0947\u0924\u0928\u093e\u0964',
       '\u0916\u0902\u0921 \u0917 (5x4=20, \u0932\u0917\u092d\u0917 200 \u0936\u092c\u094d\u0926): \u092d\u093e\u0930\u0924\u0947\u0928\u094d\u0926\u0941 \u0915\u093e \u091b\u0902\u0926 \u0935\u093f\u0927\u093e\u0928 \u0909\u0926\u093e\u0939\u0930\u0923 \u0938\u0939\u093f\u0924; \u0930\u093e\u092e\u0928\u0930\u0947\u0936 \u0924\u094d\u0930\u093f\u092a\u093e\u0920\u0940 \u0915\u0947 \u0915\u093e\u0935\u094d\u092f \u092e\u0947\u0902 \u0930\u093e\u0937\u094d\u091f\u094d\u0930\u0940\u092f \u092d\u093e\u0935\u0928\u093e; \u0928\u093f\u0930\u093e\u0932\u093e \u0915\u0940 \u0915\u093e\u0935\u094d\u092f \u092d\u093e\u0937\u093e \u0915\u0940 \u0935\u093f\u0936\u0947\u0937\u0924\u093e\u090f\u0901; \u092a\u0902\u0924 \u0915\u0940 \u0928\u093e\u0930\u0940 \u0926\u0943\u0937\u094d\u091f\u093f\u0964'
     ],
-    deadlines: '\u092a\u0947\u092a\u0930 \u092a\u0930 \u0932\u093f\u0916\u093e \u0939\u0948 \u0915\u093f \u0938\u0924\u094d\u0930\u0940\u092f \u0915\u093e\u0930\u094d\u092f \u0905\u092a\u0928\u0947 \u0905\u0927\u094d\u092f\u092f\u0928 \u0915\u0947\u0902\u0926\u094d\u0930 \u092e\u0947\u0902 \u0928\u093f\u0930\u094d\u0927\u093e\u0930\u093f\u0924 \u0924\u093f\u0925\u093f \u0924\u0915 \u091c\u092e\u093e \u0915\u0930\u093e\u0928\u093e \u0939\u0948, \u0914\u0930 \u0905\u092a\u0928\u0940 \u0932\u093f\u0916\u093e\u0935\u091f \u092e\u0947\u0902 \u0909\u0924\u094d\u0924\u0930 \u0926\u0947\u0928\u0947 \u0939\u0948\u0902\u0964'
+    deadlines: '\u092a\u0947\u092a\u0930 \u092a\u0930 \u0932\u093f\u0916\u093e \u0939\u0948 \u0915\u093f \u0938\u0924\u094d\u0930\u0940\u092f \u0915\u093e\u0930\u094d\u092f \u0905\u092a\u0928\u0947 \u0905\u0927\u094d\u092f\u092f\u0928 \u0915\u0947\u0902\u0926\u094d\u0930 \u092e\u0947\u0902 \u0928\u093f\u0930\u094d\u0927\u093e\u0930\u093f\u0924 \u0924\u093f\u0925\u093f \u0924\u0915 \u091c\u092e\u093e \u0915\u0930\u093e\u0928\u093e \u0939\u0948, \u0914\u0930 \u0905\u092a\u0928\u0940 \u0932\u093f\u0916\u093e\u0935\u091f \u092e\u0947\u0902 \u0909\u0924\u094d\u0924\u0930 \u0926\u0947\u0928\u0947 \u0939\u0948\u0902\u0964',
+    foot: ' \u0909\u0924\u094d\u0924\u0930 \u0905\u092a\u0928\u0947 \u0939\u093e\u0925 \u0938\u0947 \u0932\u093f\u0916\u0947\u0902 \u0914\u0930 \u0905\u092a\u0928\u0947 \u0936\u092c\u094d\u0926\u094b\u0902 \u092e\u0947\u0902 \u0932\u093f\u0916\u0947\u0902; \u0938\u0924\u094d\u0930\u0940\u092f \u0915\u093e\u0930\u094d\u092f \u0915\u0940 \u090f\u0915 \u092a\u094d\u0930\u0924\u093f \u0905\u092a\u0928\u0947 \u092a\u093e\u0938 \u0930\u0916\u0947\u0902\u0964',
   },
   'begc-133-assignment-english': {
     code: 'BEGC-133',
@@ -550,7 +553,7 @@ function addOfficialPaper() {
       + '<h2 id="shc-paper-h" class="text-2xl font-black uppercase italic text-slate-800 mb-3">' + d.code + ' ' + (d.label || 'official assignment paper') + ' (' + d.session + ')</h2>'
       + '<p class="text-sm text-slate-600 mb-2">' + (d.intro || ('Printed on IGNOU\'s own assignment PDF for ' + d.code + ' ' + d.title + '. ')) + d.pattern + '</p>'
       + '<ol class="list-decimal pl-6 text-sm text-slate-700 mb-3">' + items + '</ol>'
-      + '<p class="text-sm text-slate-600 mb-2">' + d.deadlines + ' Write the answers in your own hand: IGNOU asks for a handwritten assignment in your own words, and a copy kept with you plus a receipt from the study centre.</p>'
+      + '<p class="text-sm text-slate-600 mb-2">' + d.deadlines + (d.foot || ' Write the answers in your own hand: IGNOU asks for a handwritten assignment in your own words, and a copy kept with you plus a receipt from the study centre.') + '</p>'
       + '<p class="text-sm"><a class="text-indigo-600 hover:underline" href="' + d.src + '" rel="nofollow noopener" target="_blank">Official ' + d.code + ' assignment PDF on ignou.ac.in</a></p>'
       + '</section>\n';
     h = h.replace('<section id="buy"', block + '<section id="buy"');
@@ -564,12 +567,9 @@ function addOfficialPaper() {
 // (linked in the official-paper block). Kept as exact-string fixes so nothing
 // else on the page changes. Idempotent: a page with the fixed text is skipped.
 const PAPER_CLAIM_FIXES = {
-  'begc-103-assignment-english': [
-    ['The cover prints: based on Blocks 1-4, maximum marks 100. Answer any five of eight questions, 20 marks each',
-     'The cover prints: based on Blocks 1-4, maximum marks 100. IGNOU\'s 2026-27 paper prints six questions and asks you to answer any five, 20 marks each. This site\'s PDF solves eight answers for the same paper'],
-    ['All eight printed questions are solved, although the cover asks for any five of eight.',
-     'Eight answers are solved in this PDF. IGNOU\'s printed 2026-27 paper for BEGC-103 carries six questions and asks you to attempt any five; the official paper is linked on this page.']
-  ]
+  // Empty on purpose. BEGC-103 was briefly 'corrected' to six questions from a
+  // truncated text extraction; the printed paper has eight (verified from the
+  // page image on 2026-12-10). No page currently needs a claim fix.
 };
 
 function fixPaperClaims() {
