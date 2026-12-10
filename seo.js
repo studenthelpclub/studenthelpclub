@@ -443,6 +443,68 @@ function addHomeStaticLinks() {
   console.log('SHC home links: static block added');
 }
 
+// 11) Official assignment paper, per course. The text below is read from that
+// course's own assignment PDF on ignou.ac.in (the exact URL is in `src`), so it
+// is unique per page and checkable by the student: printed questions, marks,
+// instructions and submission deadlines. Nothing here is generated or reworded
+// from another page. Add a course only after reading its PDF.
+const OFFICIAL_PAPER = {
+  'begc-103-assignment-english': {
+    code: 'BEGC-103',
+    title: 'Indian Writing in English',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-103-2026-27.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks, based on Blocks 1 to 4. The paper prints six questions and says to answer any five, 20 marks each.',
+    items: [
+      "In what ways does the tiger's interactions with other characters reflect their internal conflicts in 'A Tiger for Malgudi'? (20)",
+      "Analyze the character of Raja in 'The Binding Vine'. How does the author portray her complexities and inner conflicts? (20)",
+      "Explain the significance of the title 'The Other Women' in the context of the short story by Dina Mehta. (20)",
+      'Compare and contrast the writing styles of Kamala Das, A K Ramanujan, and Nissim Ezekiel. How do their unique styles contribute to the realm of Indian English poetry? (20)',
+      "Discuss the role of tradition and modernity in 'Swimming Lessons' by Rohinton Mistry. How do these themes shape the narrative and character development? (20)",
+      "Explain the use of symbolism in 'The Lost Child' by Mulk Raj Anand. How does the author enhance the narrative through symbolic elements? (20)"
+    ],
+    deadlines: 'For the June Term End Examination the last date printed is 30 April; for the December examination it is 31 October.'
+  },
+  'begc-133-assignment-english': {
+    code: 'BEGC-133',
+    title: 'British Literature (BAG third semester)',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-133-26-27.pdf',
+    pattern: 'The paper says to answer all questions, in four sections, for a total of 100 marks: Section A 4 passages of 10 marks each, Section B 4 short notes of 5 marks each, Section C 2 short essays of 10 marks each, and Section D one essay of 20 marks.',
+    items: [
+      'Section A, explain with reference to the context (10 x 4 = 40): the "Is this a dagger, which I see before me" soliloquy from Macbeth; Lady Macbeth\'s "Out, damned spot!" sleepwalking speech; Raina\'s speech in Shaw\'s Arms and the Man about heroic ideas and the opera at Bucharest; and Arthur\'s "For now I see the true old times are dead" speech from Tennyson\'s Morte d\'Arthur.',
+      'Section B, short notes (5 x 4 = 20): the porter scene in Macbeth; the significance of the title Far From the Madding Crowd; the influence of Ibsen on Bernard Shaw\'s dramatic work; the central themes of Tennyson\'s Morte d\'Arthur.',
+      'Section C, short essays (10 x 2 = 20): the significance of the literary landscape of Wessex in Hardy\'s novels and the role of Nature in Far from the Madding Crowd; the allegorical significance of Tennyson\'s Morte d\'Arthur.',
+      'Section D (20): "Shakespeare skillfully employs soliloquys in his play Macbeth to explore the inner workings of the minds of his characters and to understand their intentions." Discuss.'
+    ],
+    deadlines: 'The same paper carries IGNOU\'s standard instruction to submit before the Term End Examination and to take a receipt from your study centre.'
+  }
+};
+
+function addOfficialPaper() {
+  const fs8 = require('fs');
+  const path8 = require('path');
+  for (const slug of Object.keys(OFFICIAL_PAPER)) {
+    const d = OFFICIAL_PAPER[slug];
+    const fp = path8.join(ROOT, slug + '.html');
+    if (!fs8.existsSync(fp)) { console.log('SHC official paper: no page for ' + slug); continue; }
+    let h = fs8.readFileSync(fp, 'utf8');
+    if (h.indexOf('data-shc-official-paper') >= 0) continue;
+    if (h.indexOf('<section id="buy"') < 0) { console.log('SHC official paper: no anchor on ' + slug); continue; }
+    const items = d.items.map(q => '<li class="mb-2">' + q + '</li>').join('');
+    const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-official-paper="1" aria-labelledby="shc-paper-h">'
+      + '<h2 id="shc-paper-h" class="text-2xl font-black uppercase italic text-slate-800 mb-3">' + d.code + ' official assignment paper (' + d.session + ')</h2>'
+      + '<p class="text-sm text-slate-600 mb-2">Printed on IGNOU\'s own assignment PDF for ' + d.code + ' ' + d.title + '. ' + d.pattern + '</p>'
+      + '<ol class="list-decimal pl-6 text-sm text-slate-700 mb-3">' + items + '</ol>'
+      + '<p class="text-sm text-slate-600 mb-2">' + d.deadlines + ' Write the answers in your own hand: IGNOU asks for a handwritten assignment in your own words, and a copy kept with you plus a receipt from the study centre.</p>'
+      + '<p class="text-sm"><a class="text-indigo-600 hover:underline" href="' + d.src + '" rel="nofollow noopener" target="_blank">Official ' + d.code + ' assignment PDF on ignou.ac.in</a></p>'
+      + '</section>\n';
+    h = h.replace('<section id="buy"', block + '<section id="buy"');
+    fs8.writeFileSync(fp, h);
+    console.log('SHC official paper: added to ' + slug);
+  }
+}
+
 main();
 addRelatedLinks();
 addHomeDescription();
@@ -450,3 +512,4 @@ generateAllCourses();
 normaliseInternalLinks();
 fixHomeH1();
 addHomeStaticLinks();
+addOfficialPaper();
