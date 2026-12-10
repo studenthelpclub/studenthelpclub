@@ -352,7 +352,7 @@ function addRelatedLinks() {
       .sort((a, b) => (a.eng === p.eng ? 0 : 1) - (b.eng === p.eng ? 0 : 1) || a.code.localeCompare(b.code))
       .slice(0, 10);
     if (!sibs.length) continue;
-    const items = sibs.map(s => '<li><a class="text-indigo-600 hover:underline" href="/' + s.file + '">' +
+    const items = sibs.map(s => '<li><a class="text-indigo-600 hover:underline" href="/' + s.file.replace(/\.html$/, '') + '">' +
       s.code + ' Solved Assignment ' + (s.eng ? 'English' : 'Hindi') + ' 2026-27</a></li>').join('');
     const hub = HUBS[p.prefix];
     const hubLink = hub ? '<a class="text-indigo-600 hover:underline" href="/' + hub + '">All ' +
@@ -369,7 +369,84 @@ function addRelatedLinks() {
   console.log('SHC related links: added to ' + done + ' course pages');
 }
 
+// 8) Internal link normaliser: every internal href should point at the final URL
+// (https://www.studenthelpclub.in, no .html). Vercel 308s .html and 307s non-www, so
+// each of those links costs a redirect hop for users and crawlers alike.
+function normaliseInternalLinks() {
+  const fs5 = require('fs');
+  const path5 = require('path');
+  let touched = 0;
+  for (const f of fs5.readdirSync(ROOT)) {
+    if (!f.endsWith('.html')) continue;
+    const fp = path5.join(ROOT, f);
+    let h = fs5.readFileSync(fp, 'utf8');
+    const before = h;
+    h = h.replace(/https:\/\/www\.studenthelpclub\.in\/([A-Za-z0-9._\/-]+?)\.html/g, 'https://www.studenthelpclub.in/$1');
+    h = h.replace(/https:\/\/studenthelpclub\.in\//g, 'https://www.studenthelpclub.in/');
+    h = h.replace(/href="\/([A-Za-z0-9._\/-]+?)\.html"/g, 'href="/$1"');
+    h = h.replace(/href="([A-Za-z0-9._-]+?)\.html"/g, function (m, p1) { return p1 === 'index' ? 'href="/"' : 'href="' + p1 + '"'; });
+    if (h !== before) { fs5.writeFileSync(fp, h); touched++; }
+  }
+  console.log('SHC internal links: normalised on ' + touched + ' pages');
+}
+
+// 9) Homepage H1: the live H1 read "IGNOU Study PDFs", which is not what anyone
+// searches for. Give it the term the page competes for, still honest about what
+// is sold: solved assignment PDFs in Hindi and English. Idempotent.
+function fixHomeH1() {
+  const fs6 = require('fs');
+  const path6 = require('path');
+  const fp = path6.join(ROOT, 'index.html');
+  let h = fs6.readFileSync(fp, 'utf8');
+  const OLD = 'IGNOU <span class="text-yellow-400">Study PDFs</span>';
+  const NEW = 'IGNOU Solved Assignment 2026-27 PDF <span class="text-yellow-400">(Hindi &amp; English)</span>';
+  if (h.indexOf(OLD) < 0) return;
+  h = h.replace(OLD, NEW);
+  fs6.writeFileSync(fp, h);
+  console.log('SHC home h1: updated');
+}
+
+// 10) Homepage static links: the course grid is rendered client-side, so the
+// homepage shipped only ~28 crawlable internal links. Add a compact block of
+// plain links (programme hubs, the all-courses index, and the course codes with
+// the most real Search Console impressions) so crawlers reach the pages and a
+// phone visitor gets a usable index. Only links to pages that exist. Idempotent.
+function addHomeStaticLinks() {
+  const fs7 = require('fs');
+  const path7 = require('path');
+  const fp = path7.join(ROOT, 'index.html');
+  let h = fs7.readFileSync(fp, 'utf8');
+  if (h.indexOf('data-shc-home-links') >= 0) return;
+  const HUBS = [['bag', 'BAG'], ['bam', 'BAM'], ['bcomg', 'BCOMG'], ['mhd', 'MHD'], ['mps', 'MPS'], ['mso', 'MSO']];
+  const hubItems = HUBS.filter(x => fs7.existsSync(path7.join(ROOT, x[0] + '-solved-assignments.html')))
+    .map(x => '<li><a class="text-indigo-600 hover:underline" href="/' + x[0] + '-solved-assignments">' + x[1] + ' solved assignments</a></li>').join('');
+  const TOP = ['BEGC-103', 'BHDC-104', 'BEGC-107', 'BHDC-105', 'BEGE-141', 'BEGC-133', 'BHIE-143', 'BHDS-184'];
+  const topItems = TOP.map(code => {
+    const slug = code.toLowerCase();
+    const cands = [slug + '-assignment-english.html', slug + '-assignment.html'];
+    const f = cands.filter(c => fs7.existsSync(path7.join(ROOT, c)))[0];
+    if (!f) return '';
+    return '<li><a class="text-indigo-600 hover:underline" href="/' + f.replace(/\.html$/, '') + '">' + code + ' solved assignment 2026-27</a></li>';
+  }).join('');
+  const block = '<section class="max-w-7xl mx-auto px-4 sm:px-6 pb-10" data-shc-home-links="1" aria-labelledby="shc-home-links-h">'
+    + '<h2 id="shc-home-links-h" class="text-xl md:text-2xl font-black uppercase italic text-slate-800 mb-4">IGNOU solved assignments by course</h2>'
+    + '<div class="grid grid-cols-1 sm:grid-cols-2 gap-6">'
+    + '<div><h3 class="text-sm font-black uppercase tracking-wide text-slate-700 mb-2">By programme</h3>'
+    + '<ul class="grid grid-cols-1 sm:grid-cols-2 gap-y-1 text-sm">' + hubItems
+    + '<li><a class="text-indigo-600 hover:underline" href="/all-courses">All IGNOU courses</a></li></ul></div>'
+    + '<div><h3 class="text-sm font-black uppercase tracking-wide text-slate-700 mb-2">Most searched course codes</h3>'
+    + '<ul class="grid grid-cols-1 sm:grid-cols-2 gap-y-1 text-sm">' + topItems + '</ul></div>'
+    + '</div></section>\n';
+  if (h.indexOf('</main>') < 0) return;
+  h = h.replace('</main>', block + '</main>');
+  fs7.writeFileSync(fp, h);
+  console.log('SHC home links: static block added');
+}
+
 main();
 addRelatedLinks();
 addHomeDescription();
 generateAllCourses();
+normaliseInternalLinks();
+fixHomeH1();
+addHomeStaticLinks();
