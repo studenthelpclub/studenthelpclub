@@ -937,5 +937,62 @@ addOfficialPaper();
 fixPaperClaims();
 addVideoBlock();
 
+
+// Preview shrink: the course pages carry their PDF previews as base64 JPEGs inside the HTML,
+// about 530 MB of the deploy. This re-encodes each one to a 900px WebP file under /previews/
+// and points the page at the file, so the deploy drops to roughly 200 MB and each preview can
+// be cached on its own. Fail-safe by design: if sharp is missing or any image throws, it logs
+// and leaves that page exactly as it was. A page is only rewritten after all of its previews
+// converted, and a page with no inline previews is skipped, so the step is idempotent.
+(function () {
+  let sharp;
+  try { sharp = require('sharp'); } catch (e) { console.log('preview shrink skipped, sharp unavailable: ' + e.message); return; }
+  const fsP = require('fs'), pathP = require('path');
+  const OUT = 'previews', WIDTH = 900, QUALITY = 70;
+  const skipP = new Set(['blog-template.html', '404.html', 'dashboard.html', 'login.html', 'vishal.html', 'googleb9057964f851c52c.html']);
+  const PAT = /data:(image\/[a-zA-Z+]+);base64,([A-Za-z0-9+/=]+)/g;
+  (async function () {
+    const outDir = pathP.join(__dirname, OUT);
+    try { fsP.mkdirSync(outDir, { recursive: true }); } catch (e) {}
+    let pagesDone = 0, imagesDone = 0, bytesIn = 0, bytesOut = 0;
+    for (const page of fsP.readdirSync(__dirname).filter(f => f.endsWith('.html') && !skipP.has(f))) {
+      const fp = pathP.join(__dirname, page);
+      let html;
+      try { html = fsP.readFileSync(fp, 'utf8'); } catch (e) { continue; }
+      if (html.indexOf('data:image/') < 0) continue;
+      const slug = page.replace(/\.html$/, '');
+      const matches = [...html.matchAll(PAT)];
+      if (!matches.length) continue;
+      const done = [];
+      let failed = false;
+      for (let i = 0; i < matches.length; i++) {
+        const raw = Buffer.from(matches[i][2], 'base64');
+        try {
+          const buf = await sharp(raw).resize({ width: WIDTH, withoutEnlargement: true }).webp({ quality: QUALITY }).toBuffer();
+          done.push({ match: matches[i][0], buf: buf });
+          bytesIn += raw.length; bytesOut += buf.length;
+        } catch (e) {
+          console.log('preview shrink: image ' + (i + 1) + ' on ' + page + ' failed: ' + e.message);
+          failed = true; break;
+        }
+      }
+      if (failed) continue;
+      let newHtml = html, n = 0, writeFailed = false;
+      for (const d of done) {
+        n++;
+        const name = slug + '-' + n + '.webp';
+        try { fsP.writeFileSync(pathP.join(outDir, name), d.buf); }
+        catch (e) { console.log('preview shrink: could not write ' + name + ': ' + e.message); writeFailed = true; break; }
+        newHtml = newHtml.split(d.match).join('/' + OUT + '/' + name);
+      }
+      if (writeFailed) continue;
+      try { fsP.writeFileSync(fp, newHtml); pagesDone++; imagesDone += n; }
+      catch (e) { console.log('preview shrink: could not write ' + page + ': ' + e.message); }
+    }
+    console.log('preview shrink: ' + imagesDone + ' images on ' + pagesDone + ' pages, '
+      + (bytesIn / 1048576).toFixed(1) + ' MB -> ' + (bytesOut / 1048576).toFixed(1) + ' MB');
+  })().catch(e => console.log('preview shrink stopped: ' + (e && e.message)));
+})();
+
 // Second GTM pass: all-courses.html and any other page written later in this script get the same tags.
 try { shcInjectGtm(); } catch (e) { console.log('gtm second pass skipped: ' + e.message); }
