@@ -801,9 +801,31 @@ function addOfficialPaper() {
 // (linked in the official-paper block). Kept as exact-string fixes so nothing
 // else on the page changes. Idempotent: a page with the fixed text is skipped.
 const PAPER_CLAIM_FIXES = {
-  // Empty on purpose. BEGC-103 was briefly 'corrected' to six questions from a
-  // truncated text extraction; the printed paper has eight (verified from the
-  // page image on 2026-12-10). No page currently needs a claim fix.
+  // BEGC-108: the page described the sold PDF as a 2025-26 paper, so the buy
+  // card showed last year's session next to the price while the official-paper
+  // block above it quoted IGNOU's July 2026 / January 2027 paper. The questions
+  // are identical in both printings (checked on 2026-12-11), so the card now
+  // names the session the questions belong to and the cover note moves into the
+  // body, where the explanation already sits.
+  'begc-108-assignment-english': [
+    ['BEGC-108 Solved Assignment English Medium 2025-26 as printed on the PDF cover | British Literature: 18th Century',
+     'BEGC-108 Solved Assignment English Medium 2026-27 | British Literature: 18th Century'],
+    ["BEGC-108 British Literature: 18th Century solved assignment 2025-26 as printed on the PDF cover, English medium: typed PDF, Rs 25. Source year note: the cover of this PDF prints the July 2025 and January 2026 sessions, not 2026-27. Check the current session with your study centre before relying on it. Preview of the first 3 pages included. For study and reference.",
+     "BEGC-108 British Literature: 18th Century solved assignment 2026-27, English medium: typed PDF, Rs 25. The questions are IGNOU's July 2026 and January 2027 paper; this PDF's own cover prints the earlier July 2025 and January 2026 sessions, and IGNOU's 2026-27 paper carries the same questions. Preview of the first 3 pages included. For study and reference."],
+    ['BEGC-108 2025-26 as printed on the PDF cover', 'BEGC-108 2026-27'],
+    ['Solved IGNOU BEGC-108 assignment for 2025-26 as printed on the PDF cover in English medium: study and reference material.',
+     'Solved IGNOU BEGC-108 assignment for the 2026-27 paper in English medium: study and reference material.'],
+    ['IGNOU &bull; English medium &bull; Solved assignment 2025-26 as printed on the PDF cover',
+     'IGNOU &bull; English medium &bull; Solved assignment 2026-27'],
+    ['Source year note: the cover of this PDF prints the July 2025 and January 2026 sessions, not 2026-27. Check the current session with your study centre before relying on it.',
+     "Session note: the questions are the ones IGNOU prints for July 2026 and January 2027; this PDF's own cover prints the earlier July 2025 and January 2026 sessions."],
+    ['>2025-26 as printed on the PDF cover</p>', '>2026-27</p>'],
+    ["BEGC-108 (Assignment for July 2025 and January 2026 Sessions, as printed)",
+     "BEGC-108/July 2026-Jan. 27 (as printed on IGNOU's 2026-27 paper)"],
+    ['Session 2025-26 as printed on the PDF cover', 'Session 2026-27'],
+    ['All printed questions are solved. The cover prints the 2025-26 sessions, shown as printed.',
+     "All printed questions are solved. The questions match IGNOU's July 2026 and January 2027 paper; this PDF's own cover prints the earlier 2025-26 sessions."],
+  ],
 };
 
 function fixPaperClaims() {
