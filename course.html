@@ -286,7 +286,7 @@
 
             // DYNAMIC SEO TITLE & META DESCRIPTION UPDATE
             const seoType = (typeParam || '').toUpperCase().trim();
-            const newTitle = seoType.length <= 10 ? `IGNOU ${seoType} Study & Reference PDFs | Student Help Club` : "IGNOU Study & Reference PDFs | Student Help Club";
+            const newTitle = !seoType ? "IGNOU Solved Assignment 2026-27 PDFs by Course Code | Student Help Club" : (seoType.length <= 10 ? `IGNOU ${seoType} Study & Reference PDFs | Student Help Club` : "IGNOU Study & Reference PDFs | Student Help Club");
             const newDesc = "Browse paid study and reference PDFs for IGNOU courses from an independent student-run service. Confirm course, session, medium and price before ordering.";
             
             document.title = newTitle;
