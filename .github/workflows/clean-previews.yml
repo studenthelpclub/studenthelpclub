@@ -1,0 +1,46 @@
+name: Clean inline previews
+
+# One-off maintenance job: moves the inline base64 PDF previews out of the committed
+# HTML into /pv/ files, so the repo stops carrying the same pictures twice.
+# Run it from the Actions tab with the arguments you want, e.g. "--no-compress --limit 5"
+# for a trial, or "--compress" for the full pass. Delete this file when it is done.
+
+on:
+  workflow_dispatch:
+    inputs:
+      args:
+        description: 'Arguments for shc_clean_previews.py'
+        required: true
+        default: '--dry-run'
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Pillow
+        run: pip install pillow
+
+      - name: Run the cleanup
+        run: python3 shc_clean_previews.py ${{ inputs.args }}
+
+      - name: Commit and push
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+          else
+            git commit -m "Move inline PDF previews to /pv (${{ inputs.args }})"
+            git push
+          fi
