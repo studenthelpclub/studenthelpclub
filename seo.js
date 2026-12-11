@@ -470,6 +470,20 @@ function addHomeStaticLinks() {
 // instructions and submission deadlines. Nothing here is generated or reworded
 // from another page. Add a course only after reading its PDF.
 const OFFICIAL_PAPER = {
+  'bhic-110-assignment-english': {
+    code: 'BHIC-110',
+    title: 'History of India: 1757-1857',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOSS/assignments/BHIC-110-E-26-27.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks in three sections, all questions to be attempted: Assignment I 2x20=40 (about 500 words each), Assignment II 3x10=30 (about 250 words each), Assignment III 5x6=30 (about 100 words each).',
+    items: [
+      'Assignment I (2x20=40, about 500 words): the impact of the commercialisation of agriculture; the differences between the Orientalists and the Utilitarians.',
+      'Assignment II (3x10=30, about 250 words): whether the Ryotwari System succeeded in its objectives; what deindustrialisation is, in the colonial context; the causes of the Revolt of 1857.',
+      'Assignment III (5x6=30, about 100 words): the rise of the novel; the Mahalwari Settlement; Halipratha; city and countryside in the 19th century; the beginnings of indentured labour.'
+    ],
+    deadlines: 'The paper prints its own last dates: 31st March 2027 for July 2026 students and 30th September 2027 for January 2027 students, to the Coordinator of your Study Centre. It also notes your Regional Centre may allow online submission, to be checked on that Centre\'s website.',
+    foot: ' Write the answers in your own hand and in your own words; keep a copy and take a receipt from your Study Centre.',
+  },
   'mpse-003-assignment': {
     code: 'MPSE-003',
     title: 'पाश्चात्य राजनीतिक चिंतन (प्लेटो से मार्क्स तक)',
