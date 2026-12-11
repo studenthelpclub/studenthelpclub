@@ -514,6 +514,20 @@ const OFFICIAL_PAPER = {
     deadlines: 'The paper prints its own last dates: 30 March 2027 for the July 2026 batch (June examination) and 30 September 2027 for the January batch (December term end examination). Note that this course prints 30 March, not 31 March like most courses.',
     foot: ' The paper asks for a handwritten assignment in your own words; keep a copy and take a receipt from your Study Centre.',
   },
+  'bhic-101-assignment-english': {
+    code: 'BHIC-101',
+    title: 'History of India-I',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOSS/assignments/BHIC-101-E-26-27.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks in three assignments, all questions to be attempted: Assignment I two questions at 2x20=40 in about 500 words each; Assignment II three questions at 3x10=30 in about 250 words each; Assignment III five questions at 5x6=30 in about 100 words each. The paper is based on Blocks 1 to 4.',
+    items: [
+      'Assignment I (about 500 words each, 2x20=40): the literary and archaeological sources used in reconstructing ancient Indian history; the Neolithic revolution and the major sites of Neolithic culture in India.',
+      'Assignment II (about 250 words each, 3x10=30): the changes in religion, society and economy from the pre-Vedic to the post-Vedic phase; science and technology in ancient India; Maurya administration.',
+      'Assignment III (about 100 words each, 5x6=30): rock paintings; the famous Iron Age site of north India; Indian philosophy and its vision of environment; the Saptang theory; the position of women in early India.'
+    ],
+    deadlines: 'The paper prints its own schedule: 31 March 2027 for July 2026 session students and 30 September 2027 for January 2027 session students, to the Coordinator of your Study Centre. The assignment code is printed as BHIC-101/ASST/TMA/2026-2027.',
+    foot: ' The paper asks for answers in your own words within its word limits, a receipt from your Study Centre and a copy kept for yourself. Its introductory paragraph still describes the questions as economics questions (DCQ, MCQ, SCQ), a leftover in IGNOU\u2019s own file; the questions themselves are history questions.',
+  },
   'begc-101-assignment-english': {
     code: 'BEGC-101',
     title: 'Indian Classical Literature',
