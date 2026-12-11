@@ -17,6 +17,27 @@ try {
   console.log('adsense injected/updated on ' + adsAdded + ' pages');
 } catch (e) { console.log('adsense inject skipped: ' + e.message); }
 
+// Google Analytics (GA4 G-WKEZF1XEMF): build-time tag on every public page that lacks one.
+// Same pattern as the AdSense injector above. Pages that already carry a gtag or a G- id are left alone.
+try {
+  const _fs2 = require('fs'), _p2 = require('path'), _R2 = __dirname;
+  const GA_TAG = 'G-WKEZF1XEMF';
+  const skip = new Set(['blog-template.html', '404.html', 'dashboard.html', 'login.html', 'vishal.html', 'googleb9057964f851c52c.html']);
+  let gaAdded = 0;
+  const snippet = '<script async src="https://www.googletagmanager.com/gtag/js?id=' + GA_TAG + '"></script>\n'
+    + "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','" + GA_TAG + "');</script>\n";
+  for (const f of _fs2.readdirSync(_R2).filter(x => x.endsWith('.html') && !skip.has(x))) {
+    const fp = _p2.join(_R2, f);
+    let h = _fs2.readFileSync(fp, 'utf8');
+    if (h.indexOf('googletagmanager.com/gtag') >= 0 || /gtag\(/.test(h) || /G-[A-Z0-9]{8,}/.test(h)) continue;
+    if (!/<\/head>/i.test(h)) continue;
+    h = h.replace(/<\/head>/i, () => snippet + '</head>');
+    _fs2.writeFileSync(fp, h);
+    gaAdded++;
+  }
+  console.log('ga tag added to ' + gaAdded + ' pages');
+} catch (e) { console.log('ga inject skipped: ' + e.message); }
+
 // Student Help Club: build-time AEO/SEO injector. Runs after build.js and optimize.js.
 // 1) Course pages: mirrors the already-visible FAQ section into FAQPage JSON-LD.
 // 2) Older guides: mirrors their visible question-answer sections into FAQPage JSON-LD.
