@@ -984,6 +984,22 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "brl-114-assignment-english": {
+    "t": "BRL-114 IGNOU Assignment 2026-27: Visual Merchandising",
+    "d": "BRL-114 Visual Merchandising solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bsoe-144-assignment-english": {
+    "t": "BSOE-144 IGNOU Assignment 2026-27: Reading Ethnographies",
+    "d": "BSOE-144 Reading Ethnographies solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bsoc-101-assignment-english": {
+    "t": "BSOC-101 IGNOU Assignment 2026-27: Intro to Sociology-I",
+    "d": "BSOC-101 Introduction to Sociology-I solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bsoc-106-assignment-english": {
+    "t": "BSOC-106 IGNOU Assignment 2026-27: Sociology of Religion",
+    "d": "BSOC-106 Sociology of Religion solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
   "begc-107-assignment-english": {
     "t": "BEGC-107 IGNOU Assignment 2026-27 | British Poetry PDF",
     "d": "BEGC-107 British Poetry and Drama solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
