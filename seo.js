@@ -514,6 +514,34 @@ const OFFICIAL_PAPER = {
     deadlines: 'The paper prints its own last dates: 30 March 2027 for the July 2026 batch (June examination) and 30 September 2027 for the January batch (December term end examination). Note that this course prints 30 March, not 31 March like most courses.',
     foot: ' The paper asks for a handwritten assignment in your own words; keep a copy and take a receipt from your Study Centre.',
   },
+  'begc-101-assignment-english': {
+    code: 'BEGC-101',
+    title: 'Indian Classical Literature',
+    session: 'July 2026 session',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-101-2026.pdf',
+    pattern: 'Tutor Marked Assignment, Max Marks 100, in two sections, all questions to be attempted: Section A four reference-to-context passages in about 100 words each, 4x5=20; Section B four questions in about 350 words each, 4x20=80. The paper is based on Blocks 1 to 4.',
+    items: [
+      'Section A (about 100 words each, 4x5=20): explain with reference to the context - "you shall be lost in his thoughts: though you goad his memory hard he shall fail to remember you"; "Today Brahmins representing all four Vedas shall consecrate you, assisted by the very priest of the Pandavas, while you are seated on the tiger skin"; the exchange between Madanika and Vasantasena ("it is my love that prompts me to inquire, and not the disposition to find faults"), and Cattan\u2019s reply beginning "Listen, holy one! One night, in the ancient city of Maturai of immaculate fame".',
+      'Section B (about 350 words each, 4x20=80): the role of nature as an active participant in the development of the plot in Abhijnana Shakuntalam; Vidura\u2019s wisdom and ethical counsel in The Mahabharata, and why his warnings fail to prevent the Kurukshetra war.',
+      'Section B continued: the portrayal of friendship, loyalty and sacrifice in Mrichchhakatika; and Kannagi as a symbol of justice, feminine strength and moral authority in Cilappatikaram.'
+    ],
+    deadlines: 'The paper prints its own last dates: 31 March for the June examination and 30 September for the December examination. The course code on the inner page is printed as "BEGC-101/2026 - 26".',
+    foot: ' The paper asks for a handwritten assignment in your own words, and for a copy of the assignment and a receipt from your Study Centre when you submit it.',
+  },
+  'begc-106-assignment-english': {
+    code: 'BEGC-106',
+    title: 'Popular Literature',
+    session: 'July 2026 session',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-106-2026.pdf',
+    pattern: 'Tutor Marked Assignment, Max Marks 100, in two sections, all questions to be attempted: Section A four short notes in about 100 words each, 4x5=20; Section B four questions in about 300 words each, printed as 16x5=80 even though the paper prints four questions. The paper is based on Blocks 1 to 4.',
+    items: [
+      'Section A (short notes, about 100 words each, 4x5=20): Mass Culture and Popular Culture; Fairy Tales in Children\u2019s Literature; The Unreliable Narrator; Graphic Memoir.',
+      'Section B (about 300 words each, printed as 16x5=80): the relationship between popular literature and the literary canon, with examples from the course; Alice\u2019s journey of identity and self-discovery in Through the Looking-Glass.',
+      'Section B continued: how Agatha Christie creates suspense and misdirection in The Murder of Roger Ackroyd; and Bhimayana as a graphic narrative that combines visual storytelling with social protest.'
+    ],
+    deadlines: 'The paper prints its own last dates: 31 March for the June TEE and 30 September for the December TEE.',
+    foot: ' The paper asks for a handwritten assignment in your own words, and for a copy of the assignment and a receipt from your Study Centre when you submit it.',
+  },
   'bpsc-105-assignment-english': {
     code: 'BPSC-105',
     title: 'Introduction to Comparative Government and Politics',
