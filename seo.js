@@ -226,11 +226,19 @@ function trustBlock() {
     '</ul>\n<p class="text-[10px] text-gray-400 font-bold mt-4">Not affiliated with IGNOU. Study and reference material only. No marks or results are guaranteed. <a class="underline" href="/about">About us</a></p></section>\n\n';
 }
 const COURSE_LINE = '<p id="course-assurance" class="text-center text-xs font-bold text-slate-500">Wrong or unreadable file? Free replacement within 1 hour. Paid but not delivered? Refund within 3 hours. <a href="/refund-policy" class="text-[#d32f2f]">Refund policy</a> | <a href="/update-policy" class="text-[#d32f2f]">Updates and corrections</a> | <a href="/contact" class="text-[#d32f2f]">Support</a></p>';
+const COURSE_LINE_HI = '<p id="course-assurance" class="text-center text-xs font-bold text-slate-500">फ़ाइल गलत या खुल न रहे? 1 घंटे में मुफ़्त रिप्लेसमेंट। भुगतान हो गया पर PDF नहीं मिली? 3 घंटे में रिफंड। <a href="/refund-policy" class="text-[#d32f2f]">रिफंड नीति</a> | <a href="/update-policy" class="text-[#d32f2f]">अपडेट और सुधार</a> | <a href="/contact" class="text-[#d32f2f]">सहायता</a></p>';
 function trustSeo(f, h) {
+  const isHindiPage = /-assignment\.html$/.test(f);
   if (f === 'index.html' && !/id="home-trust"/.test(h) && /<section id="home-faq"/.test(h)) {
     h = h.replace('<section id="home-faq"', trustBlock() + '<section id="home-faq"');
-  } else if (/"@type"\s*:\s*"Product"/.test(h) && !/id="course-assurance"/.test(h)) {
-    h = h.replace(/(<section id="buy">[\s\S]*?<\/section>)/, '$1\n\n  ' + COURSE_LINE);
+  } else if (/"@type"\s*:\s*"Product"/.test(h)) {
+    const line = isHindiPage ? COURSE_LINE_HI : COURSE_LINE;
+    if (!/id="course-assurance"/.test(h)) {
+      h = h.replace(/(<section id="buy">[\s\S]*?<\/section>)/, '$1\n\n  ' + line);
+    } else if (isHindiPage && h.indexOf(COURSE_LINE) >= 0) {
+      // Hindi page still carrying the English assurance line: swap it in place.
+      h = h.replace(COURSE_LINE, COURSE_LINE_HI);
+    }
   }
   return h;
 }
@@ -332,8 +340,8 @@ function generateAllCourses() {
   const html = '<!DOCTYPE html>\n<html lang="en-IN">\n<head>\n<meta charset="utf-8"/>\n'
     + '<meta content="width=device-width, initial-scale=1.0" name="viewport"/>\n'
     + '<title>' + title + '</title>\n'
-    + '<meta content="' + desc + '" name="description"/>\n'
-    + '<link href="https://www.studenthelpclub.in/all-courses" rel="canonical"/>\n'
+    + '<meta name="description" content="' + desc + '">\n'
+    + '<link rel="canonical" href="https://www.studenthelpclub.in/all-courses">\n'
     + '<script src="https://cdn.tailwindcss.com"></script>\n'
     + '<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f8fafc;color:#1e293b;}</style>\n'
     + '</head>\n<body>\n<main class="max-w-6xl mx-auto px-4 py-10">\n'
@@ -1074,6 +1082,10 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "bpce-143-assignment-english": {
+    "t": "BPCE-143 IGNOU Assignment 2026-27: Solved PDF",
+    "d": "BPCE-143 IGNOU solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages free to preview."
+  },
   "brl-114-assignment-english": {
     "t": "BRL-114 IGNOU Assignment 2026-27: Visual Merchandising",
     "d": "BRL-114 Visual Merchandising solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
