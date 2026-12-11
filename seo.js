@@ -38,6 +38,31 @@ try {
   console.log('ga tag added to ' + gaAdded + ' pages');
 } catch (e) { console.log('ga inject skipped: ' + e.message); }
 
+// Google Tag Manager (GTM-TCJBKLB4): build-time head tag, added to the homepage only for now.
+// Vishal asked for the container on studenthelpclub.in and nowhere else, and wants to verify it
+// on the homepage before it goes sitewide. Idempotent: a page already carrying the container is
+// left alone. The homepage is the only slug in GTM_PAGES until he approves the rest.
+try {
+  const _fsG = require('fs'), _pG = require('path'), _RG = __dirname;
+  const GTM_ID = 'GTM-TCJBKLB4';
+  const GTM_PAGES = ['index.html'];
+  const gtmSnippet = '<script async src="https://www.googletagmanager.com/gtm.js?id=' + GTM_ID + '"></script>\n'
+    + "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());</script>\n";
+  let gtmAdded = 0;
+  for (const f of GTM_PAGES) {
+    const fp = _pG.join(_RG, f);
+    if (!_fsG.existsSync(fp)) { console.log('gtm: no page for ' + f); continue; }
+    let h = _fsG.readFileSync(fp, 'utf8');
+    if (h.indexOf(GTM_ID) >= 0) continue;
+    if (!/<\/head>/i.test(h)) { console.log('gtm: no head on ' + f); continue; }
+    h = h.replace(/<\/head>/i, () => gtmSnippet + '</head>');
+    _fsG.writeFileSync(fp, h);
+    gtmAdded++;
+    console.log('gtm tag added to ' + f);
+  }
+  console.log('gtm tag added to ' + gtmAdded + ' page(s)');
+} catch (e) { console.log('gtm inject skipped: ' + e.message); }
+
 // Student Help Club: build-time AEO/SEO injector. Runs after build.js and optimize.js.
 // 1) Course pages: mirrors the already-visible FAQ section into FAQPage JSON-LD.
 // 2) Older guides: mirrors their visible question-answer sections into FAQPage JSON-LD.
