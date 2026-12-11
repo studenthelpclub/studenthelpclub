@@ -470,6 +470,20 @@ function addHomeStaticLinks() {
 // instructions and submission deadlines. Nothing here is generated or reworded
 // from another page. Add a course only after reading its PDF.
 const OFFICIAL_PAPER = {
+  'begc-105-assignment-english': {
+    code: 'BEGC-105',
+    title: 'American Literature',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-105-26-27.pdf',
+    pattern: 'Tutor Marked Assignment, Max Marks 100, in three sections, all questions to be attempted: Section A reference to context, marked 5x4=20 (the paper prints four passages); Section B four questions in about 300 words each, marked 5x4=20; Section C four questions in about 600 words each, 4x15=60.',
+    items: [
+      'Section A (marked 5x4=20, four passages printed): explain with reference to the context - Emily Dickinson, "\u201cHope\u201d is the thing with feathers"; Walt Whitman, "O Captain! my Captain!"; Ralph Waldo Emerson, "Earth laughs in flowers, to see her boastful boys"; and "Far or forgot to me is near; shadow and sunlight are the same".',
+      'Section B (about 300 words each): the use of symbols in The Scarlet Letter; a critical appreciation of "Because I could not stop for Death"; Hemingway\u2019s "iceberg" technique of narration with reference to his short stories; the beginnings of American drama and the influences that shaped its growth.',
+      'Section C (about 600 words each, 4x15=60): All My Sons as a critique of the American Dream; the character of Hester Prynne and her transformation in The Scarlet Letter; the growth and development of the American short story and its prominent practitioners; the Native American experience in Sherman Alexie\u2019s poetry, with reference to the prescribed poem.'
+    ],
+    deadlines: 'The paper prints its own last dates: 30 March 2027 for the July 2026 batch (June examination) and 30 September 2027 for the January batch (December term end examination). Note that this course prints 30 March, not 31 March like most courses.',
+    foot: ' The paper asks for a handwritten assignment in your own words; keep a copy and take a receipt from your Study Centre.',
+  },
   'bpsc-105-assignment-english': {
     code: 'BPSC-105',
     title: 'Introduction to Comparative Government and Politics',
