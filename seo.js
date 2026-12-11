@@ -17,51 +17,59 @@ try {
   console.log('adsense injected/updated on ' + adsAdded + ' pages');
 } catch (e) { console.log('adsense inject skipped: ' + e.message); }
 
-// Google Analytics (GA4 G-WKEZF1XEMF): build-time tag on every public page that lacks one.
-// Same pattern as the AdSense injector above. Pages that already carry a gtag or a G- id are left alone.
+// Google Analytics (GA4 G-WKEZF1XEMF): retired on 2026-12-11. Vishal moved studenthelpclub.in to
+// GTM-TCJBKLB4 only ("pahle wala hatao ye lagao sab jagah"), so this block now strips the old gtag
+// loader and its config call from every page instead of adding it. Idempotent: a page without the
+// tag is untouched.
 try {
   const _fs2 = require('fs'), _p2 = require('path'), _R2 = __dirname;
   const GA_TAG = 'G-WKEZF1XEMF';
   const skip = new Set(['blog-template.html', '404.html', 'dashboard.html', 'login.html', 'vishal.html', 'googleb9057964f851c52c.html']);
-  let gaAdded = 0;
-  const snippet = '<script async src="https://www.googletagmanager.com/gtag/js?id=' + GA_TAG + '"></script>\n'
-    + "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','" + GA_TAG + "');</script>\n";
-  for (const f of _fs2.readdirSync(_R2).filter(x => x.endsWith('.html') && !skip.has(x))) {
+  let gaRemoved = 0;
+  for (const f of _fs2.readdirSync(_R2).filter(x => x.endsWith('.html'))) {
     const fp = _p2.join(_R2, f);
     let h = _fs2.readFileSync(fp, 'utf8');
-    if (h.indexOf('googletagmanager.com/gtag') >= 0 || /gtag\(/.test(h) || /G-[A-Z0-9]{8,}/.test(h)) continue;
-    if (!/<\/head>/i.test(h)) continue;
-    h = h.replace(/<\/head>/i, () => snippet + '</head>');
-    _fs2.writeFileSync(fp, h);
-    gaAdded++;
+    if (h.indexOf(GA_TAG) < 0) continue;
+    const orig = h;
+    h = h.replace(/<script\b[^>]*>[\s\S]*?<\/script>\s*/gi, function (blk) {
+      return blk.indexOf('G-WKEZF1XEMF') >= 0 ? '' : blk;
+    });
+    h = h.replace(/<script\b[^>]*G-WKEZF1XEMF[^>]*><\/script>\s*/gi, '');
+    if (h !== orig) { _fs2.writeFileSync(fp, h); gaRemoved++; }
   }
-  console.log('ga tag added to ' + gaAdded + ' pages');
-} catch (e) { console.log('ga inject skipped: ' + e.message); }
+  console.log('ga tag removed from ' + gaRemoved + ' pages');
+} catch (e) { console.log('ga remove skipped: ' + e.message); }
 
-// Google Tag Manager (GTM-TCJBKLB4): build-time head tag, added to the homepage only for now.
-// Vishal asked for the container on studenthelpclub.in and nowhere else, and wants to verify it
-// on the homepage before it goes sitewide. Idempotent: a page already carrying the container is
-// left alone. The homepage is the only slug in GTM_PAGES until he approves the rest.
-try {
+// Google Tag Manager (GTM-TCJBKLB4): build-time head tag on every public page, plus the standard
+// noscript iframe right after <body>. Vishal asked for the container on studenthelpclub.in and
+// nowhere else; it is now the site's only analytics, so the noscript half matters for JS-off
+// visitors. Same skip list as the retired GA injector, so exactly the pages GA covered are covered.
+function shcInjectGtm() {
   const _fsG = require('fs'), _pG = require('path'), _RG = __dirname;
   const GTM_ID = 'GTM-TCJBKLB4';
-  const GTM_PAGES = ['index.html'];
+  const gtmSkip = new Set(['blog-template.html', '404.html', 'dashboard.html', 'login.html', 'vishal.html', 'googleb9057964f851c52c.html']);
   const gtmSnippet = '<script async src="https://www.googletagmanager.com/gtm.js?id=' + GTM_ID + '"></script>\n'
     + "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());</script>\n";
-  let gtmAdded = 0;
-  for (const f of GTM_PAGES) {
+  const gtmNoScript = '<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=' + GTM_ID + '" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>';
+  let gtmAdded = 0, gtmNsAdded = 0;
+  for (const f of _fsG.readdirSync(_RG).filter(x => x.endsWith('.html') && !gtmSkip.has(x))) {
     const fp = _pG.join(_RG, f);
-    if (!_fsG.existsSync(fp)) { console.log('gtm: no page for ' + f); continue; }
     let h = _fsG.readFileSync(fp, 'utf8');
-    if (h.indexOf(GTM_ID) >= 0) continue;
-    if (!/<\/head>/i.test(h)) { console.log('gtm: no head on ' + f); continue; }
-    h = h.replace(/<\/head>/i, () => gtmSnippet + '</head>');
-    _fsG.writeFileSync(fp, h);
-    gtmAdded++;
-    console.log('gtm tag added to ' + f);
+    const orig = h;
+    if (h.indexOf(GTM_ID) < 0) {
+      if (!/<\/head>/i.test(h)) { console.log('gtm: no head on ' + f); continue; }
+      h = h.replace(/<\/head>/i, () => gtmSnippet + '</head>');
+      gtmAdded++;
+    }
+    if (h.indexOf('googletagmanager.com/ns.html?id=' + GTM_ID) < 0) {
+      const m = h.match(/<body[^>]*>/i);
+      if (m) { h = h.replace(m[0], m[0] + gtmNoScript); gtmNsAdded++; }
+    }
+    if (h !== orig) _fsG.writeFileSync(fp, h);
   }
-  console.log('gtm tag added to ' + gtmAdded + ' page(s)');
-} catch (e) { console.log('gtm inject skipped: ' + e.message); }
+  console.log('gtm tag added to ' + gtmAdded + ' pages, noscript added to ' + gtmNsAdded + ' pages');
+}
+try { shcInjectGtm(); } catch (e) { console.log('gtm inject skipped: ' + e.message); }
 
 // Student Help Club: build-time AEO/SEO injector. Runs after build.js and optimize.js.
 // 1) Course pages: mirrors the already-visible FAQ section into FAQPage JSON-LD.
@@ -928,3 +936,6 @@ addHomeStaticLinks();
 addOfficialPaper();
 fixPaperClaims();
 addVideoBlock();
+
+// Second GTM pass: all-courses.html and any other page written later in this script get the same tags.
+try { shcInjectGtm(); } catch (e) { console.log('gtm second pass skipped: ' + e.message); }
