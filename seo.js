@@ -449,6 +449,22 @@ function addHomeStaticLinks() {
 // instructions and submission deadlines. Nothing here is generated or reworded
 // from another page. Add a course only after reading its PDF.
 const OFFICIAL_PAPER = {
+  'bpsc-103-assignment': {
+    code: 'BPSC-103',
+    title: 'राजनीतिक सिद्धांत - अवधारणाएँ एवं बहसें',
+    session: 'जुलाई 2026 तथा जनवरी 2027 सत्र',
+    src: 'https://www.ignou.ac.in/viewFile/SOSS/assignments/BPSC-103-E-H-26-27.pdf',
+    label: 'सत्रीय कार्य',
+    intro: 'IGNOU के अपने सत्रीय कार्य पेपर से (नीचे लिंक): ',
+    pattern: 'कुल 100 अंक, तीन असाइनमेंट में। सभी प्रश्नों के उत्तर दीजिए: असाइनमेंट I में दो प्रश्न (2x20=40, लगभग 500 शब्द), असाइनमेंट II में तीन प्रश्न (3x10=30, लगभग 250 शब्द), असाइनमेंट III में पाँच लघु प्रश्न (5x6=30, लगभग 100 शब्द)।',
+    items: [
+      'असाइनमेंट I (2x20=40, लगभग 500 शब्द): स्वतंत्रता की सकारात्मक और नकारात्मक अवधारणाओं के बीच अंतर स्पष्ट कीजिए। अलगाव (Alienation) को परिभाषित कीजिए तथा चर्चा कीजिए कि यह वस्तु-पूजा (Fetishism) और वस्तुकरण (Objectification) से किस प्रकार भिन्न है।',
+      'असाइनमेंट II (3x10=30, लगभग 250 शब्द): जॉन रॉल्स की स्वतंत्रता संबंधी अवधारणा क्या है? नॉजिक के अनुसार, समतावादी समाज किस प्रकार लोगों को उनके आत्मसम्मान से वंचित करता है? स्पष्ट कीजिए। चर्चा कीजिए कि योग्यता (Merit) और अधिकार-प्राप्ति (Entitlement), पात्रता अथवा अपने कर्मों के अनुरूप प्राप्ति (Desert) से किस प्रकार भिन्न हैं।',
+      'असाइनमेंट III (5x6=30, लगभग 100 शब्द): सामाजिक न्याय (Social Justice)। जलवायु परिवर्तन (Climate Change)। राजनीतिक दायित्व (Political Obligation)। सविनय अवज्ञा (Civil Disobedience)। सहिष्णुता (Tolerance)।'
+    ],
+    deadlines: 'पेपर पर छपी अंतिम तिथियाँ: जुलाई 2026 सत्र के लिए 31 मार्च 2027, और जनवरी 2027 सत्र के लिए 30 सितंबर 2027। असाइनमेंट अपने अध्ययन केंद्र के समन्वयक को जमा करें।',
+    foot: ' उत्तर अपने हाथ से और अपने शब्दों में लिखें; सत्रीय कार्य की एक प्रति अपने पास रखें और अध्ययन केंद्र से रसीद लें।',
+  },
   'begc-103-assignment-english': {
     code: 'BEGC-103',
     title: 'Indian Writing in English',
@@ -690,63 +706,7 @@ function addVideoBlock() {
   }
 }
 
-
-// 8) Title/description rewrite for pages that get impressions but few clicks in Search Console.
-// Titles lead with what students actually type (course code + "assignment 2026" / "question paper").
-// Body copy is untouched; nothing here calls the paid PDF free.
-const TITLE_FIX = {
-  'begc-103-assignment-english.html': {
-    title: 'BEGC-103 Assignment 2026-27 & Question Paper | IGNOU English',
-    desc: 'IGNOU BEGC-103 (Indian Writing in English) 2026-27: the printed assignment question paper, plus a typed reference answer PDF for Rs 25 in English medium. First 3 pages shown before payment. Study and reference material.'
-  },
-  'bhdc-104-assignment.html': {
-    title: 'BHDC-104 Assignment 2026-27 in Hindi | IGNOU Solved PDF',
-    desc: 'IGNOU BHDC-104 (\u0906\u0927\u0941\u0928\u093f\u0915 \u0939\u093f\u0902\u0926\u0940 \u0915\u0935\u093f\u0924\u093e) 2026-27 assignment in Hindi medium: printed question paper and typed reference answers PDF for Rs 25, first 3 pages shown before payment. Study and reference material.'
-  },
-  'bhds-184-assignment.html': {
-    title: 'BHDS-184 Assignment 2026-27 in Hindi | IGNOU Solved PDF',
-    desc: 'IGNOU BHDS-184 (\u0930\u0947\u0921\u093f\u092f\u094b \u0932\u0947\u0916\u0928) 2026-27 assignment in Hindi medium: printed question paper and typed reference answers PDF for Rs 25, first 3 pages shown before payment. Study and reference material.'
-  },
-  'begc-107-assignment-english.html': {
-    title: 'BEGC-107 Assignment 2026-27 | IGNOU English Solved PDF',
-    desc: 'IGNOU BEGC-107 (British Poetry and Drama, 17th-18th Century) 2026-27 assignment in English medium: printed question paper and typed reference answers PDF for Rs 25, first 3 pages shown before payment. Study and reference material.'
-  },
-  'bhic-106-assignment.html': {
-    title: 'BHIC-106 Assignment 2026-27 in Hindi | IGNOU Solved PDF',
-    desc: 'IGNOU BHIC-106 (\u0906\u0927\u0941\u0928\u093f\u0915 \u092a\u0936\u094d\u091a\u093f\u092e \u0915\u093e \u0909\u0926\u092f - I) 2026-27 assignment in Hindi medium: printed question paper and typed reference answers PDF for Rs 25, first 3 pages shown before payment. Study and reference material.'
-  },
-  'begc-131-assignment-english.html': {
-    title: 'BEGC-131 Assignment 2026-27 | IGNOU English Solved PDF',
-    desc: 'IGNOU BEGC-131 (Individual and Society) 2026-27 assignment in English medium: printed question paper and typed reference answers PDF for Rs 25, first 3 pages shown before payment. Study and reference material.'
-  },
-  'bhie-143-assignment-english.html': {
-    title: 'BHIE-143 Assignment 2026-27 | IGNOU History Solved PDF',
-    desc: 'IGNOU BHIE-143 (History of Environment) 2026-27 assignment in English medium: printed question paper and typed reference answers PDF for Rs 25, first 3 pages shown before payment. Study and reference material.'
-  }
-};
-function fixTitles() {
-  const fsT = require('fs'), pathT = require('path');
-  let n = 0;
-  for (const f of Object.keys(TITLE_FIX)) {
-    const fp = pathT.join(ROOT, f);
-    if (!fsT.existsSync(fp)) continue;
-    let h = fsT.readFileSync(fp, 'utf8');
-    const orig = h;
-    const t = TITLE_FIX[f].title.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    const d = TITLE_FIX[f].desc.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-    h = h.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + t + '</title>');
-    h = h.replace(/<meta[^>]*name=["']description["'][^>]*>/i, '<meta name="description" content="' + d + '">');
-    h = h.replace(/<meta[^>]*property=["']og:title["'][^>]*>/i, '<meta property="og:title" content="' + t + '">');
-    h = h.replace(/<meta[^>]*property=["']og:description["'][^>]*>/i, '<meta property="og:description" content="' + d + '">');
-    h = h.replace(/<meta[^>]*name=["']twitter:title["'][^>]*>/i, '<meta name="twitter:title" content="' + t + '">');
-    h = h.replace(/<meta[^>]*name=["']twitter:description["'][^>]*>/i, '<meta name="twitter:description" content="' + d + '">');
-    if (h !== orig) { fsT.writeFileSync(fp, h); n++; }
-  }
-  console.log('SHC titles: rewritten on ' + n + ' pages');
-}
-
 main();
-fixTitles();
 addRelatedLinks();
 addHomeDescription();
 generateAllCourses();
