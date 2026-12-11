@@ -690,7 +690,63 @@ function addVideoBlock() {
   }
 }
 
+
+// 8) Title/description rewrite for pages that get impressions but few clicks in Search Console.
+// Titles lead with what students actually type (course code + "assignment 2026" / "question paper").
+// Body copy is untouched; nothing here calls the paid PDF free.
+const TITLE_FIX = {
+  'begc-103-assignment-english.html': {
+    title: 'BEGC-103 Assignment 2026-27 & Question Paper | IGNOU English',
+    desc: 'IGNOU BEGC-103 (Indian Writing in English) 2026-27: the printed assignment question paper, plus a typed reference answer PDF for Rs 25 in English medium. First 3 pages shown before payment. Study and reference material.'
+  },
+  'bhdc-104-assignment.html': {
+    title: 'BHDC-104 Assignment 2026-27 in Hindi | IGNOU Solved PDF',
+    desc: 'IGNOU BHDC-104 (\u0906\u0927\u0941\u0928\u093f\u0915 \u0939\u093f\u0902\u0926\u0940 \u0915\u0935\u093f\u0924\u093e) 2026-27 assignment in Hindi medium: printed question paper and typed reference answers PDF for Rs 25, first 3 pages shown before payment. Study and reference material.'
+  },
+  'bhds-184-assignment.html': {
+    title: 'BHDS-184 Assignment 2026-27 in Hindi | IGNOU Solved PDF',
+    desc: 'IGNOU BHDS-184 (\u0930\u0947\u0921\u093f\u092f\u094b \u0932\u0947\u0916\u0928) 2026-27 assignment in Hindi medium: printed question paper and typed reference answers PDF for Rs 25, first 3 pages shown before payment. Study and reference material.'
+  },
+  'begc-107-assignment-english.html': {
+    title: 'BEGC-107 Assignment 2026-27 | IGNOU English Solved PDF',
+    desc: 'IGNOU BEGC-107 (British Poetry and Drama, 17th-18th Century) 2026-27 assignment in English medium: printed question paper and typed reference answers PDF for Rs 25, first 3 pages shown before payment. Study and reference material.'
+  },
+  'bhic-106-assignment.html': {
+    title: 'BHIC-106 Assignment 2026-27 in Hindi | IGNOU Solved PDF',
+    desc: 'IGNOU BHIC-106 (\u0906\u0927\u0941\u0928\u093f\u0915 \u092a\u0936\u094d\u091a\u093f\u092e \u0915\u093e \u0909\u0926\u092f - I) 2026-27 assignment in Hindi medium: printed question paper and typed reference answers PDF for Rs 25, first 3 pages shown before payment. Study and reference material.'
+  },
+  'begc-131-assignment-english.html': {
+    title: 'BEGC-131 Assignment 2026-27 | IGNOU English Solved PDF',
+    desc: 'IGNOU BEGC-131 (Individual and Society) 2026-27 assignment in English medium: printed question paper and typed reference answers PDF for Rs 25, first 3 pages shown before payment. Study and reference material.'
+  },
+  'bhie-143-assignment-english.html': {
+    title: 'BHIE-143 Assignment 2026-27 | IGNOU History Solved PDF',
+    desc: 'IGNOU BHIE-143 (History of Environment) 2026-27 assignment in English medium: printed question paper and typed reference answers PDF for Rs 25, first 3 pages shown before payment. Study and reference material.'
+  }
+};
+function fixTitles() {
+  const fsT = require('fs'), pathT = require('path');
+  let n = 0;
+  for (const f of Object.keys(TITLE_FIX)) {
+    const fp = pathT.join(ROOT, f);
+    if (!fsT.existsSync(fp)) continue;
+    let h = fsT.readFileSync(fp, 'utf8');
+    const orig = h;
+    const t = TITLE_FIX[f].title.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const d = TITLE_FIX[f].desc.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    h = h.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + t + '</title>');
+    h = h.replace(/<meta[^>]*name=["']description["'][^>]*>/i, '<meta name="description" content="' + d + '">');
+    h = h.replace(/<meta[^>]*property=["']og:title["'][^>]*>/i, '<meta property="og:title" content="' + t + '">');
+    h = h.replace(/<meta[^>]*property=["']og:description["'][^>]*>/i, '<meta property="og:description" content="' + d + '">');
+    h = h.replace(/<meta[^>]*name=["']twitter:title["'][^>]*>/i, '<meta name="twitter:title" content="' + t + '">');
+    h = h.replace(/<meta[^>]*name=["']twitter:description["'][^>]*>/i, '<meta name="twitter:description" content="' + d + '">');
+    if (h !== orig) { fsT.writeFileSync(fp, h); n++; }
+  }
+  console.log('SHC titles: rewritten on ' + n + ' pages');
+}
+
 main();
+fixTitles();
 addRelatedLinks();
 addHomeDescription();
 generateAllCourses();
