@@ -1007,6 +1007,30 @@ const TITLE_DESC_FIX = {
   "bpsc-103-assignment": {
     "t": "BPSC-103 IGNOU Assignment 2026-27 Hindi Solved PDF",
     "d": "BPSC-103 Political Theory: Concepts and Debates solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, पहले 3 पेज देखें।"
+  },
+  "msoe-105-assignment-english": {
+    "t": "MSOE-105 IGNOU Assignment 2026-27 | Urban Sociology PDF",
+    "d": "MSOE-105 Introduction to Urban Sociology solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "begc-105-assignment-english": {
+    "t": "BEGC-105 IGNOU Assignment 2026-27 | American Literature PDF",
+    "d": "BEGC-105 American Literature solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bsss-183-assignment-english": {
+    "t": "BSSS-183 IGNOU Assignment 2026-27 English Solved PDF",
+    "d": "BSSS-183 Life Skills solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview before buying."
+  },
+  "mpse-003-assignment": {
+    "t": "MPSE-003 IGNOU Assignment 2026-27 Hindi Solved PDF",
+    "d": "MPSE-003 पाश्चात्य राजनीतिक चिंतन solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज देखें।"
+  },
+  "bhic-110-assignment-english": {
+    "t": "BHIC-110 IGNOU Assignment 2026-27 English Solved PDF",
+    "d": "BHIC-110 History of India 1757-1857 solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "begc-132-assignment-english": {
+    "t": "BEGC-132 IGNOU Assignment 2026-27 | Indian Writing PDF",
+    "d": "BEGC-132 Selections from Indian Writing solved assignment 2026-27, English medium: every question solved, typed PDF Rs 25, first 3 pages to preview."
   }
 };
 
