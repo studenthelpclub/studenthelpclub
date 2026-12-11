@@ -371,6 +371,45 @@ function addHomeDescription() {
   }
 }
 
+// 10) Syllabus pages: each syllabus page is linked from its course assignment page, so the
+// two halves (structure and questions) point at each other. Idempotent via data-shc-syllabus.
+const SYLLABUS_LINKS = {
+  'begc-107-assignment-english.html': { code: 'BEGC-107', href: '/begc-107-syllabus' },
+  'begc-103-assignment-english.html': { code: 'BEGC-103', href: '/begc-103-syllabus' }
+};
+function addSyllabusLinks() {
+  const fs6 = require('fs');
+  const path6 = require('path');
+  let done = 0;
+  for (const file of Object.keys(SYLLABUS_LINKS)) {
+    const p = path6.join(ROOT, file);
+    let h;
+    try { h = fs6.readFileSync(p, 'utf8'); } catch (e) { continue; }
+    if (h.indexOf('data-shc-syllabus') >= 0) continue;
+    const d = SYLLABUS_LINKS[file];
+    const block = '<p data-shc-syllabus="1" style="margin:18px 0;padding:14px 16px;background:#eef2ff;border-radius:10px;font-size:15px">'
+      + '<strong>Before you write:</strong> read the <a href="' + d.href + '">' + d.code + ' syllabus structure</a> - the official blocks and what each one covers - so your answers match the blocks the questions come from.</p>';
+    const idx = h.lastIndexOf('</main>');
+    if (idx < 0) continue;
+    h = h.slice(0, idx) + block + h.slice(idx);
+    fs6.writeFileSync(p, h);
+    done++;
+  }
+  // keep both syllabus pages in the sitemap
+  try {
+    const smP = path6.join(ROOT, 'sitemap.xml');
+    let sm = fs6.readFileSync(smP, 'utf8');
+    let changed = false;
+    for (const slug of ['begc-107-syllabus', 'begc-103-syllabus']) {
+      if (sm.indexOf('studenthelpclub.in/' + slug + '<') >= 0) continue;
+      sm = sm.replace('</urlset>', '  <url>\n    <loc>https://www.studenthelpclub.in/' + slug + '</loc>\n    <lastmod>' + new Date().toISOString().slice(0, 10) + '</lastmod>\n  </url>\n</urlset>');
+      changed = true;
+    }
+    if (changed) fs6.writeFileSync(smP, sm);
+  } catch (e) { console.log('SHC syllabus: sitemap not updated (' + e.message + ')'); }
+  console.log('SHC syllabus links: added to ' + done + ' course pages');
+}
+
 // 5) Related-course internal links: every course page links to its siblings in the
 // same course family, so the ~476 course pages are crawlable as clusters instead of
 // dead ends. Built only from pages that exist in the repo; nothing is invented.
@@ -928,6 +967,7 @@ function addVideoBlock() {
 
 main();
 addRelatedLinks();
+try { addSyllabusLinks(); } catch (e) { console.log('syllabus links skipped: ' + e.message); }
 addHomeDescription();
 generateAllCourses();
 normaliseInternalLinks();
