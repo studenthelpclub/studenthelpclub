@@ -392,7 +392,7 @@
   import { getAuth, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
   import {
     getFirestore, doc, getDoc, setDoc, addDoc, getDocs, serverTimestamp,
-    collection, onSnapshot, query, where
+    collection, onSnapshot, query, where, getCountFromServer
   } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
   /* =========================================================
@@ -533,18 +533,21 @@
         ping();
         setInterval(ping, 45000);
 
-        const q = query(collection(db, "live_presence"));
-        onSnapshot(q, (snap) => {
-          const now = Date.now();
-          let activeCount = 0;
-          snap.forEach(d => {
-            const ts = d.data()?.lastSeen?.toMillis?.();
-            if (ts && (now - ts) < 180000) activeCount++;
-          });
-          document.getElementById('liveUsersCount').innerText = Math.max(activeCount, 1);
-        }, () => {
-          document.getElementById('liveUsersCount').innerText = "1";
-        });
+        // Online count without reading the collection: an aggregation query over the
+        // last three minutes costs one read per 1000 documents, not one per document,
+        // and it polls once a minute instead of re-reading on every heartbeat.
+        const countActive = async () => {
+          try {
+            const cutoff = new Date(Date.now() - 180000);
+            const q = query(collection(db, "live_presence"), where("lastSeen", ">", cutoff));
+            const snap = await getCountFromServer(q);
+            document.getElementById('liveUsersCount').innerText = Math.max(snap.data().count, 1);
+          } catch (e) {
+            document.getElementById('liveUsersCount').innerText = "1";
+          }
+        };
+        countActive();
+        setInterval(countActive, 60000);
       } catch (e) {
         document.getElementById('liveUsersCount').innerText = "1";
       }
