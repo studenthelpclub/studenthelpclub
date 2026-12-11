@@ -470,6 +470,20 @@ function addHomeStaticLinks() {
 // instructions and submission deadlines. Nothing here is generated or reworded
 // from another page. Add a course only after reading its PDF.
 const OFFICIAL_PAPER = {
+  'bpag-171-assignment-english': {
+    code: 'BPAG-171',
+    title: 'Disaster Management',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOSS/assignments/BPAG-171-English-2026-27.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks in three sections, all questions to be attempted: Section A 2x20=40, Section B 3x10=30, Section C 5x6=30.',
+    items: [
+      'Section A (2x20=40): the concepts of risk and vulnerability and their significance in disaster management; the institutional framework established under the National Disaster Management Act, 2005.',
+      'Section B (3x10=30): a note on climatological disasters; the disaster management cycle and its major phases; the frameworks and methods of damage assessment.',
+      'Section C (5x6=30): a note on earthquake and tsunami; heat waves and cold waves; the importance of shelter during a disaster; what is meant by climate change; the concept of Community Based Disaster Management.'
+    ],
+    deadlines: 'The paper prints its own last dates, and they are later than most courses: 30 April 2027 for students enrolled in July 2026 and 31 October 2027 for students enrolled in January 2027, to the Coordinator of your Study Centre.',
+    foot: ' Write the answers in your own hand and in your own words; keep a copy and take a receipt from your Study Centre.',
+  },
   'begc-105-assignment-english': {
     code: 'BEGC-105',
     title: 'American Literature',
