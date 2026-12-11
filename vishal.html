@@ -605,7 +605,7 @@
         };
 
         onAuthStateChanged(auth, (user) => { 
-            if (user) {
+            if (user && user.uid === 'c49ZcCcbftZR8WHQ8ctXdx1s1VA3') {
                 document.getElementById('adminPanel').classList.remove('hidden');
                 document.getElementById('currentYearLabel').innerText = new Date().getFullYear();
                 loadRealDashboardMetrics();
@@ -615,7 +615,7 @@
                 loadUsersDirectory();
                 loadSiteSettings();
             } else { 
-                window.location.href = "login.html"; 
+                window.location.replace(user ? "dashboard.html" : "login.html"); 
             } 
         });
 
