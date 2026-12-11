@@ -280,11 +280,12 @@
         async function initCourse() {
             // FIX: Reverted to extracting exact string to ensure DB query matches flawlessly
             const params = new URLSearchParams(window.location.search);
-            const type = params.get('type') || 'BAG';
-            document.getElementById('navCourseName').innerText = type;
+            const typeParam = params.get('type');
+            const type = typeParam || null;
+            document.getElementById('navCourseName').innerText = typeParam || 'All courses';
 
             // DYNAMIC SEO TITLE & META DESCRIPTION UPDATE
-            const seoType = type.toUpperCase().trim();
+            const seoType = (typeParam || '').toUpperCase().trim();
             const newTitle = seoType.length <= 10 ? `IGNOU ${seoType} Study & Reference PDFs | Student Help Club` : "IGNOU Study & Reference PDFs | Student Help Club";
             const newDesc = "Browse paid study and reference PDFs for IGNOU courses from an independent student-run service. Confirm course, session, medium and price before ordering.";
             
@@ -292,11 +293,13 @@
             document.getElementById('dynamic-desc').setAttribute("content", newDesc);
             document.getElementById('og-title').setAttribute("content", newTitle);
             document.getElementById('og-desc').setAttribute("content", newDesc);
-            document.getElementById('canonical-link').setAttribute("href", `https://www.studenthelpclub.in/course.html?type=${encodeURIComponent(type)}`);
+            document.getElementById('canonical-link').setAttribute("href", typeParam ? `https://www.studenthelpclub.in/course.html?type=${encodeURIComponent(type)}` : "https://www.studenthelpclub.in/course");
 
             try {
                 // FIX: Query uses the exact original "type" string to match your database properly
-                const snap = await getDocs(query(collection(db, "pdf_store"), where("courseName", "==", type)));
+                const snap = typeParam
+                    ? await getDocs(query(collection(db, "pdf_store"), where("courseName", "==", type)))
+                    : await getDocs(collection(db, "pdf_store"));
                 fetchedData = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
                 document.getElementById('loader').style.display = 'none';
 
@@ -345,7 +348,7 @@
                                             "priceCurrency": "INR",
                                             "price": currentPrice,
                                             
-                                            "url": `https://www.studenthelpclub.in/course.html?type=${encodeURIComponent(type)}`
+                                            "url": typeParam ? `https://www.studenthelpclub.in/course.html?type=${encodeURIComponent(type)}` : "https://www.studenthelpclub.in/course"
                                         }
                                     });
 
