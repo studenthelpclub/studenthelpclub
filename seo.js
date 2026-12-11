@@ -554,6 +554,20 @@ const OFFICIAL_PAPER = {
     deadlines: 'पेपर पर छपी अंतिम तिथियाँ: जुलाई 2026 सत्र के लिए 31 मार्च 2027, और जनवरी 2027 सत्र के लिए 30 सितंबर 2027।',
     foot: ' उत्तर अपने हाथ से और अपने शब्दों में लिखें; सत्रीय कार्य की एक प्रति अपने पास रखें और अध्ययन केंद्र से रसीद लें।',
   },
+  'begc-131-assignment-english': {
+    code: 'BEGC-131',
+    title: 'Individual and Society',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-131-26-27.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks in three sections, all sections to be attempted: Section A 20 marks (reading comprehension 5x2=10 and a vocabulary matching exercise 5x2=10), Section B 3x10=30 (speech, dialogue, report), Section C 50 marks (email 10, essay 20, letter 20).',
+    items: [
+      'Section A, question 1 (5x2=10): read the passage on travel and responsible tourism, then answer five questions - how travel helps us understand other ways of life; two problems caused by excessive tourism; what responsible tourism means; how travel teaches adaptability; a suitable title for the passage.',
+      'Section A, question 2 (5x2=10): match five words with their meanings - perspective, customs, resources, adaptability, responsible, against a particular way of looking at something, traditions and accepted practices, useful materials or supplies, ability to adjust to change, acting with care and awareness.',
+      'Section B (3x10=30): a speech on "Small Steps towards a Healthy Lifestyle"; a dialogue between two friends planning an affordable holiday together; a report on a cultural festival organised in your institution or locality.',
+      'Section C (10+20+20=50): an email to a tourist information centre asking about accommodation and local transport; an essay on "Cultural Diversity Makes Society Richer"; a letter to a friend recovering from an illness suggesting simple ways to regain health and fitness.'
+    ],
+    deadlines: 'The paper prints its own last dates without years: 31st March for the June examination and 30th September for the December examination, plus the instruction to submit before the Term End Examination, keep a copy and take a receipt from your Study Centre.',
+  },
   'begc-133-assignment-english': {
     code: 'BEGC-133',
     title: 'British Literature (BAG third semester)',
