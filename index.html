@@ -572,12 +572,27 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
       } catch (e) {}
     }
 
-    // 2. Background Fresh Sync from Firebase Firestore
-    const snap = await getDocs(collection(db, "pdf_store"));
-    cacheData = snap.docs.map(doc => ({ ...doc.data(), id: doc.id }));
-    try {
-      localStorage.setItem('shc_pdf_cache_v1', JSON.stringify(cacheData));
-    } catch (e) {}
+    // 2. Catalog sync: one read pass per session, not per page view.
+    // A visitor who already has a fresh copy in localStorage costs zero reads; the
+    // catalog is re-read only when the copy is stale, when ?refresh=1 is passed, or
+    // when the visitor uses the refresh button.
+    const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+    let cachedAt = 0;
+    try { cachedAt = Number(localStorage.getItem('shc_pdf_cache_at_v1') || 0); } catch (e) {}
+    const forceRefresh = new URLSearchParams(location.search).get('refresh') === '1';
+    const cacheFresh = cacheData.length > 0 && cachedAt > 0 && (Date.now() - cachedAt) < CACHE_TTL_MS;
+    if (!cacheFresh || forceRefresh) {
+      try {
+        const snap = await getDocs(collection(db, "pdf_store"));
+        cacheData = snap.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+        try {
+          localStorage.setItem('shc_pdf_cache_v1', JSON.stringify(cacheData));
+          localStorage.setItem('shc_pdf_cache_at_v1', String(Date.now()));
+        } catch (e) {}
+      } catch (e) {
+        console.warn('Catalog refresh failed, serving the cached copy.', e);
+      }
+    }
 
     const activeSearch = document.getElementById('searchInput').value.trim();
     if (activeSearch) {
@@ -1160,23 +1175,33 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
     if (!container) return;
 
     const cachedRev = localStorage.getItem('shc_reviews_cache_v1');
+    let reviewsAt = 0;
+    try { reviewsAt = Number(localStorage.getItem('shc_reviews_cache_at_v1') || 0); } catch (e) {}
     if (cachedRev) {
       try {
         const parsed = JSON.parse(cachedRev);
         if (Array.isArray(parsed)) renderReviewsList(container, parsed);
       } catch (e) {}
     }
+    // Same rule as the catalog: one read pass per session, not per page view.
+    if (cachedRev && reviewsAt > 0 && (Date.now() - reviewsAt) < 6 * 60 * 60 * 1000) return;
 
     try {
-      let docs;
+      let docs = [];
       try {
         const q = query(collection(db, "reviews_store"), where("status", "==", "approved"), orderBy("timestamp", "desc"));
         docs = (await getDocs(q)).docs;
       } catch (err) {
-        docs = (await getDocs(collection(db, "reviews_store"))).docs.filter(d => d.data().status === 'approved');
+        // No full-collection fallback: if the indexed query fails we show the cached
+        // reviews (already rendered above) and read nothing else. A silent read of the
+        // whole collection on every page view is what burns the daily quota.
+        console.warn('Reviews query failed; showing cached reviews only.', err);
       }
       const freshList = docs.map(d => d.data());
-      try { localStorage.setItem('shc_reviews_cache_v1', JSON.stringify(freshList)); } catch (e) {}
+      try {
+        localStorage.setItem('shc_reviews_cache_v1', JSON.stringify(freshList));
+        localStorage.setItem('shc_reviews_cache_at_v1', String(Date.now()));
+      } catch (e) {}
       renderReviewsList(container, freshList);
     } catch (e) {
       if (!cachedRev) {
