@@ -902,10 +902,20 @@ function addCourseStructure() {
     const cards = d.blocks.map(b => '<div class="bg-white rounded-2xl border p-5"><h3 class="font-extrabold text-slate-900 mb-2">' + b.name + '</h3>'
       + (b.units.length ? '<ul class="text-sm text-slate-600 list-disc pl-5 space-y-1">' + b.units.map(u => '<li>' + u + '</li>').join('') + '</ul>' : '')
       + '</div>').join('');
+    const nB = d.blocks.length;
     const unitCount = d.blocks.reduce((n, b) => n + b.units.length, 0);
+    const blockWord = nB === 1 ? ' block' : ' blocks';
+    const src = '<a class="text-[#d32f2f] font-bold" href="' + (d.href.indexOf('http') === 0 ? d.href : 'https://egyankosh.ac.in' + d.href) + '" rel="nofollow noopener" target="_blank">eGyankosh listing for ' + d.code + '</a>';
+    const provenance = d.translated
+      ? 'The block and unit titles below are translated from IGNOU\'s Hindi listing on the ' + src + '.'
+      : 'The block and unit titles below are IGNOU\'s own, taken from the ' + src + '.';
+    const lead = 'IGNOU publishes ' + d.code + ' ' + d.title + ' as ' + nB + blockWord
+      + (unitCount ? ', with ' + unitCount + (unitCount === 1 ? ' unit' : ' units') + ' across them' : '') + '. '
+      + (unitCount ? provenance : 'The block titles below are IGNOU\'s own, taken from the ' + src + '.')
+      + ' Units are listed in the order IGNOU numbers them, and the blocks run in the order the course is meant to be studied.';
     const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-structure="1" aria-labelledby="shc-structure-h">'
       + '<h2 id="shc-structure-h" class="text-2xl font-black uppercase italic text-slate-800 mb-3">' + d.code + ' course structure: blocks and units</h2>'
-      + '<p class="text-sm text-slate-600 mb-4">IGNOU publishes ' + d.code + ' ' + d.title + ' as ' + d.blocks.length + ' blocks' + (unitCount ? ', with ' + unitCount + ' units across them' : '') + '. The block and unit titles below are IGNOU\'s own, taken from the <a class="text-[#d32f2f] font-bold" href="' + d.href + '" rel="nofollow noopener" target="_blank">eGyankosh listing for ' + d.code + '</a>. Units are listed in the order IGNOU numbers them, and the blocks run in the order the course is meant to be studied.</p>'
+      + '<p class="text-sm text-slate-600 mb-4">' + lead + '</p>'
       + '<div class="grid gap-4 sm:grid-cols-2">' + cards + '</div>'
       + '</section>';
     h = h.slice(0, anchor) + block + h.slice(anchor);
