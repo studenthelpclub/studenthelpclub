@@ -470,6 +470,20 @@ function addHomeStaticLinks() {
 // instructions and submission deadlines. Nothing here is generated or reworded
 // from another page. Add a course only after reading its PDF.
 const OFFICIAL_PAPER = {
+  'bpsc-105-assignment-english': {
+    code: 'BPSC-105',
+    title: 'Introduction to Comparative Government and Politics',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOSS/assignments/BPSC-105-E-26-27.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks in three assignments, all questions to be attempted: Assignment I 2x20=40 (about 500 words each), Assignment II 3x10=30 (about 250 words each), Assignment III 5x6=30 (about 100 words each).',
+    items: [
+      'Assignment I (2x20=40, about 500 words): the comparative method and the principal strategies of comparison, and their utility in political analysis; capitalism and liberal democracy compared with socialism and the working of the socialist state.',
+      'Assignment II (3x10=30, about 250 words): the main features of the systems approach in comparative politics; decolonisation and the emergence of the state in the developing world; parliamentary supremacy and the rule of law in the United Kingdom.',
+      'Assignment III (5x6=30, about 100 words): nature, scope and utility of the comparative study of politics; the institutional approach; dependency and development in Brazil; federalism in Brazil and Nigeria; the role of the Communist Party in China.'
+    ],
+    deadlines: 'The paper prints its own last dates: 31 March 2027 for the July 2026 session and 30 September 2027 for the January 2027 session, submitted to the Coordinator of the Study Centre allotted to you.',
+    foot: ' Write the answers in your own hand and in your own words; keep a copy and take a receipt from your Study Centre.',
+  },
   'bhic-110-assignment-english': {
     code: 'BHIC-110',
     title: 'History of India: 1757-1857',
