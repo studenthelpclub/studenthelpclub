@@ -975,6 +975,38 @@ const TITLE_DESC_FIX = {
   "bhdc-105-assignment": {
     "t": "BHDC-105 IGNOU Assignment 2026-27 Hindi Solved PDF",
     "d": "BHDC-105 छायावादोत्तर हिंदी कविता solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज देखें।"
+  },
+  "begc-131-assignment-english": {
+    "t": "BEGC-131 IGNOU Assignment 2026-27 | Individual and Society",
+    "d": "BEGC-131 Individual and Society solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bhie-143-assignment-english": {
+    "t": "BHIE-143 IGNOU Assignment 2026-27 English Solved PDF",
+    "d": "BHIE-143 History of Environment solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bhic-106-assignment": {
+    "t": "BHIC-106 IGNOU Assignment 2026-27 Hindi Solved PDF",
+    "d": "BHIC-106 आधुनिक पश्चिम का उदय - I solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज देखें।"
+  },
+  "bhic-102-assignment-english": {
+    "t": "BHIC-102 IGNOU Assignment 2026-27 English Solved PDF",
+    "d": "BHIC-102 Social Formations of the Ancient World solved assignment 2026-27, English medium: every question solved, typed PDF Rs 25, 3-page preview."
+  },
+  "ignou-assignment-writing-in-your-own-words": {
+    "t": "Write IGNOU Assignment in Your Own Words: 2026-27 Guide",
+    "d": "How to write IGNOU assignment answers in your own words for 2026-27: read the question, plan points, use sources properly and avoid copy-paste flags."
+  },
+  "ignou-assignment-handwriting-and-presentation": {
+    "t": "IGNOU Assignment Handwriting & Presentation Guide 2026-27",
+    "d": "How to present a handwritten IGNOU assignment in 2026-27: paper, margins, headings, diagrams, page order and the presentation mistakes that cost marks."
+  },
+  "mso-107-assignment-english": {
+    "t": "MSO-107 IGNOU Assignment 2026-27 English Solved PDF",
+    "d": "MSO-107 Foundations of Social Science Research solved assignment 2026-27, English medium: every question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bpsc-103-assignment": {
+    "t": "BPSC-103 IGNOU Assignment 2026-27 Hindi Solved PDF",
+    "d": "BPSC-103 Political Theory: Concepts and Debates solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, पहले 3 पेज देखें।"
   }
 };
 
