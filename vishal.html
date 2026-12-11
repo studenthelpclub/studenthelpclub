@@ -565,7 +565,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { getFirestore, collection, addDoc, setDoc, deleteDoc, doc, getDoc, getDocs, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, setDoc, deleteDoc, doc, getDoc, getDocs, onSnapshot, serverTimestamp, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyADB27lDGXm0g52dEErHUpPse-omSH1pA8",
@@ -608,7 +608,9 @@
             if (user && user.uid === 'c49ZcCcbftZR8WHQ8ctXdx1s1VA3') {
                 document.getElementById('adminPanel').classList.remove('hidden');
                 document.getElementById('currentYearLabel').innerText = new Date().getFullYear();
-                loadRealDashboardMetrics();
+                // Metrics are on demand now: the admin panel used to scan users, orders,
+                // pdf_store and promos in full on every open. Use the Sync button (or open
+                // the inventory/orders/demand tab) when you actually want fresh numbers.
                 startRealTimeLiveVisitorsListener();
                 listenStudentRequests();
                 loadActivePromos();
@@ -650,29 +652,25 @@
                 updateLiveChart();
             };
 
-            onSnapshot(collection(db, "live_visitors"), (snap) => {
-                const now = Date.now();
-                let count = 0;
-                snap.forEach(d => {
-                    const data = d.data();
-                    if (data.lastActive && (now - Number(data.lastActive)) <= 120000) count++;
-                });
-                storeActive = count;
+            const countLive = async () => {
+                try {
+                    const now = Date.now();
+                    const vq = query(collection(db, "live_visitors"), where("lastActive", ">", now - 120000));
+                    const pCut = new Date(now - 180000);
+                    const pq = query(collection(db, "live_presence"), where("lastSeen", ">", pCut));
+                    const [vs, ps] = await Promise.all([getCountFromServer(vq), getCountFromServer(pq)]);
+                    storeActive = vs.data().count;
+                    dashboardActive = ps.data().count;
+                } catch (e) {
+                    storeActive = 0; dashboardActive = 0;
+                }
                 refreshChart();
-            });
-
-            onSnapshot(collection(db, "live_presence"), (snap) => {
-                const now = Date.now();
-                let count = 0;
-                snap.forEach(d => {
-                    const ts = d.data()?.lastSeen?.toMillis?.();
-                    if (ts && (now - ts) <= 180000) count++;
-                });
-                dashboardActive = count;
-                refreshChart();
-            }, () => {});
+            };
+            // Aggregation queries cost one read per 1000 documents and run once a minute,
+            // instead of re-reading both collections on every visitor heartbeat.
+            countLive();
+            setInterval(countLive, 60000);
         }
-
         function updateLiveChart() {
             const liveCtx = document.getElementById('liveUsersChart').getContext('2d');
             if (liveChartInstance) {
