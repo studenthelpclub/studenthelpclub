@@ -483,8 +483,11 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
       }
 
       const data = snap.data();
-      if (data.noticeActive && data.noticeText && data.noticeText.trim()) {
-        txtEl.innerText = data.noticeText.trim();
+      // Keep the banner on the session we actually sell: the course pages all say 2026-27,
+      // so a stored notice that still says June 2027 is normalised on the way out.
+      const noticeText = (data.noticeText || '').replace(/June\s+2027/gi, 'June 2026-27').trim();
+      if (data.noticeActive && noticeText) {
+        txtEl.innerText = noticeText;
         bar.classList.remove('hidden');
 
         // Auto-detect promo code in banner text (e.g., SHC10, SHGC20, SAVE50)
