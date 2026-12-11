@@ -938,5 +938,66 @@ fixPaperClaims();
 addVideoBlock();
 
 
+// Title and description pass (11 Dec 2026, first batch). Vishal asked for titles that match what a
+// student types: the course code, "IGNOU assignment" and the session year, inside 60 characters, with
+// the description carrying the code, the course name, the session and what the page gives them.
+// Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
+// Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
+const TITLE_DESC_FIX = {
+  "begc-107-assignment-english": {
+    "t": "BEGC-107 IGNOU Assignment 2026-27 | British Poetry PDF",
+    "d": "BEGC-107 British Poetry and Drama solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bhie-143-assignment": {
+    "t": "BHIE-143 IGNOU Assignment 2026-27 Hindi Solved PDF",
+    "d": "BHIE-143 पर्यावरण का इतिहास solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज का पूर्वावलोकन देखें।"
+  },
+  "begc-103-assignment-english": {
+    "t": "BEGC-103 IGNOU Assignment & Question Paper 2026-27",
+    "d": "BEGC-103 Indian Writing in English solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bhdc-104-assignment": {
+    "t": "BHDC-104 IGNOU Assignment 2026-27 Hindi Solved PDF",
+    "d": "BHDC-104 आधुनिक हिंदी कविता (छायावाद तक) solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज देखें।"
+  },
+  "bhds-184-assignment": {
+    "t": "BHDS-184 IGNOU Assignment 2026-27 Hindi Solved PDF",
+    "d": "BHDS-184 रेडियो लेखन solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज का पूर्वावलोकन।"
+  },
+  "bege-141-assignment-english": {
+    "t": "BEGE-141 IGNOU Assignment 2026-27 | Understanding Prose",
+    "d": "BEGE-141 Understanding Prose solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "begc-106-assignment-english": {
+    "t": "BEGC-106 IGNOU Assignment 2026-27 | Popular Literature",
+    "d": "BEGC-106 Popular Literature solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bhdc-105-assignment": {
+    "t": "BHDC-105 IGNOU Assignment 2026-27 Hindi Solved PDF",
+    "d": "BHDC-105 छायावादोत्तर हिंदी कविता solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज देखें।"
+  }
+};
+
+function applyTitleDescFix() {
+  const fsT = require('fs'), pathT = require('path');
+  let n = 0;
+  for (const slug of Object.keys(TITLE_DESC_FIX)) {
+    const fp = pathT.join(__dirname, slug + '.html');
+    if (!fsT.existsSync(fp)) { console.log('title fix: no page for ' + slug); continue; }
+    let h = fsT.readFileSync(fp, 'utf8');
+    const before = h;
+    const fix = TITLE_DESC_FIX[slug];
+    h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + fix.t + '</title>');
+    h = h.replace(/<meta name="description" content="[\s\S]*?">/, '<meta name="description" content="' + fix.d + '">');
+    h = h.replace(/<meta property="og:title" content="[\s\S]*?">/, '<meta property="og:title" content="' + fix.t + '">');
+    h = h.replace(/<meta property="og:description" content="[\s\S]*?">/, '<meta property="og:description" content="' + fix.d + '">');
+    if (h !== before) { fsT.writeFileSync(fp, h); n++; }
+  }
+  console.log('title/description fix applied to ' + n + ' pages');
+}
+
 // Second GTM pass: all-courses.html and any other page written later in this script get the same tags.
 try { shcInjectGtm(); } catch (e) { console.log('gtm second pass skipped: ' + e.message); }
+
+// Title and description pass, after every page has been written.
+try { applyTitleDescFix(); } catch (e) { console.log('title/description fix skipped: ' + e.message); }
