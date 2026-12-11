@@ -542,6 +542,46 @@ function addHomeStaticLinks() {
 // instructions and submission deadlines. Nothing here is generated or reworded
 // from another page. Add a course only after reading its PDF.
 const OFFICIAL_PAPER = {
+  "begc-109-assignment-english": {
+    code: "BEGC-109",
+    title: "British Romantic Literature",
+    session: "July 2026 and January 2027 sessions",
+    src: "https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-109-26-27.pdf",
+    pattern: "Tutor Marked Assignment, Max Marks 100: answer any five questions, all questions carry equal marks (20 x 5 = 100). The booklet states that the assignment covers the entire course.",
+    items: [
+      "What do you understand by the term ‘Romanticism’? Discuss the historical and intellectual background of the British Romantic movement.",
+      "Would you consider Thomas Gray and William Collins precursors of the Romantic movement? Give reasons for your answer.",
+      "Compare and contrast the two ‘contrary states of the human soul’ as presented in Blake’s Songs of Innocence and Songs of Experience.",
+      "Discuss Wordsworth’s views on the language of poetry and poetic diction as set out in the Preface to Lyrical Ballads.",
+      "Discuss the role of the supernatural in “The Rime of the Ancient Mariner”.",
+      "Critically analyse the theme of sin, suffering and redemption in “The Rime of the Ancient Mariner”.",
+      "Write a critical appreciation of Shelley’s “Ode to the West Wind”."
+    ]
+  },
+  "begc-111-assignment-english": {
+    code: "BEGC-111",
+    title: "Women’s Writing",
+    session: "July 2026 and January 2027 sessions",
+    src: "https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-111-26-27.pdf",
+    pattern: "Tutor Marked Assignment, Max Marks 100, in three sections, all sections to be attempted: Section A explanation of the given passages with reference to context; Section B four questions at 10 marks each (4x10=40); Section C two questions at 20 marks each (2x20=40). The paper is based on Blocks 1 to 4.",
+    items: [
+      "Section A: explain the given passages with reference to context, for example the lines beginning “See how the letters move / in the eyes of the mind” and “My nights passed reciting holy verses for you”.",
+      "Section B (10 marks each): how Pandita Ramabai’s early life experiences shaped her journey as a social reformer; critically evaluate Mary Wollstonecraft’s views on female education; the transformation of the wallpaper in “The Yellow Wallpaper” and how the narrator’s changing perception mirrors her mental state; how Virginia Woolf’s “The Legacy” reflects her concerns about marriage and the hidden lives of women.",
+      "Section C (20 marks each): why it is important to rewrite historical and mythological narratives from women’s perspectives, with reference to Nabaneeta Deb Sen, Lakshmi Kannan and Naseem Shafaie; the portrayal of women characters in Sunlight on a Broken Column."
+    ]
+  },
+  "begc-132-assignment-english": {
+    code: "BEGC-132",
+    title: "Selections from Indian Writing: Cultural Diversity",
+    session: "July 2026 and January 2027 sessions",
+    src: "https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-132-26-27.pdf",
+    pattern: "Tutor Marked Assignment, Max Marks 100, in three sections, all sections to be attempted: Section A four passages to explain at 10 marks each (4x10=40); Section B two questions at 10 marks each (2x10=20); Section C two questions at 20 marks each (2x20=40). The paper is based on Blocks 1 to 4.",
+    items: [
+      "Section A (4x10=40): explain the given passages with reference to context, including lines such as “Those the masters are slaves / Their slaves are those who are not masters” and “These are the colours of destiny”.",
+      "Section B (2x10=20): how a change in perspective affects the impact of a narrative, with reference to ‘Sapa Vimochanam’; the importance of oral tradition with reference to the literature of North East India.",
+      "Section C (2x20=40): the relevance of Indian English literature with reference to the views of M. K. Naik and Raja Rao; the employment of secular legends and stories by medieval Bhakti and Sufi poets and the commonalities between the two movements."
+    ]
+  },
   'bhdc-108-assignment': {
     code: 'BHDC-108',
     title: 'भाषा विज्ञान और हिंदी भाषा',
