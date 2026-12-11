@@ -514,6 +514,20 @@ const OFFICIAL_PAPER = {
     deadlines: 'The paper prints its own last dates: 30 March 2027 for the July 2026 batch (June examination) and 30 September 2027 for the January batch (December term end examination). Note that this course prints 30 March, not 31 March like most courses.',
     foot: ' The paper asks for a handwritten assignment in your own words; keep a copy and take a receipt from your Study Centre.',
   },
+  'begc-108-assignment-english': {
+    code: 'BEGC-108',
+    title: 'British Literature: 18th Century',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-108-BAFEG-2026-27.pdf',
+    pattern: 'Tutor Marked Assignment, Max Marks 100, in three sections, all sections to be attempted: Section A four short notes at 4x5=20; Section B five questions at 5x10=50; Section C two questions at 2x15=30. The paper is based on Blocks 1 to 4.',
+    items: [
+      'Section A (short notes, 4x5=20): realism in Robinson Crusoe; travel writing in the eighteenth century; Comedy of Manners; Graveyard Poetry.',
+      'Section B (5x10=50): the importance of labour and self-reliance in Robinson Crusoe; Gulliver as the narrator of Gulliver\u2019s Travels; the portrayal of the Houyhnhnms and the Yahoos in Gulliver\u2019s Travels; the character of Millamant in The Way of the World; how Thomas Gray uses nature and evening imagery in Elegy Written in a Country Churchyard.',
+      'Section C (2x15=30): compare Robinson Crusoe and Gulliver as travellers, and how their journeys change their understanding of themselves and the world; the themes of death, memory and human equality in Gray\u2019s Elegy Written in a Country Churchyard.'
+    ],
+    deadlines: 'The paper prints its own last dates: 31 March for the June examination and 30 September for the December examination.',
+    foot: ' The paper asks for a handwritten assignment in your own words. IGNOU prints these same questions for July 2026 and January 2027 in the copy filed for the BA (FEG) programme; the copy filed for BA English (Hons) still carries the previous year\u2019s session heading inside, which is why the questions are quoted from the first.',
+  },
   'bhic-101-assignment-english': {
     code: 'BHIC-101',
     title: 'History of India-I',
