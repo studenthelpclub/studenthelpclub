@@ -432,6 +432,13 @@
                                     const currentPrice = getPrice(p); 
                                      
                                     const sessionOptions = p.sessions ? p.sessions.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('') : `<option value="${escapeHTML(p.session || '')}">${escapeHTML(p.session || 'Confirm session before ordering')}</option>`;
+                                    // Only offer a medium this subject actually has. A card that offers
+                                    // English on a Hindi-only subject sends the buyer to a file they did
+                                    // not choose, so the list comes from the product, never from a constant.
+                                    const mediumList = (Array.isArray(p.mediums) && p.mediums.length)
+                                        ? [...new Set(p.mediums)]
+                                        : [p.medium || 'Hindi Medium'];
+                                    const mediumOptions = mediumList.map(m => `<option value="${escapeHTML(m)}">${escapeHTML(m)}</option>`).join('');
                                     
                                     let modeSelect = "";
                                     if(p.typedPDF || p.handwrittenPDF) {
@@ -470,10 +477,7 @@
                                             <div class="space-y-1 mb-3 mt-2">
                                                 ${modeSelect}
                                                 <select aria-label="Academic session for ${escapeHTML(p.subjectCode)}" id="ses-${p.id}" class="w-full bg-gray-50 border p-2 rounded-lg text-[9px] font-bold outline-none">${sessionOptions}</select>
-                                                <select aria-label="Medium for ${escapeHTML(p.subjectCode)}" id="med-${p.id}" class="w-full bg-gray-50 border p-2 rounded-lg text-[9px] font-bold outline-none">
-                                                    <option value="Hindi Medium">Hindi Medium</option>
-                                                    <option value="English Medium">English Medium</option>
-                                                </select>
+                                                <select aria-label="Medium for ${escapeHTML(p.subjectCode)}" id="med-${p.id}" class="w-full bg-gray-50 border p-2 rounded-lg text-[9px] font-bold outline-none">${mediumOptions}</select>
                                             </div>
                                         </div>
                                         <div class="flex gap-1">
