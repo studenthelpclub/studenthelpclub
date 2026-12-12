@@ -116,21 +116,41 @@ function makeProduct(id, code, fields) {
   };
 }
 
+// The merge Vishal set: Firestore wins wherever it has the subject, and the Sheet only
+// supplies subjects Firestore does not have. A subject Firestore knows about is served
+// entirely from the map, so its title, course grouping, price and mediums are exactly
+// what the site shows today. A subject only in the Sheet gets the Sheet's mediums and the
+// defaults the backend has always used.
 function buildProducts(sheet, map) {
   const products = [];
+  let fromFirestore = 0;
+  let fromSheet = 0;
   for (const s of sheet.subjects.values()) {
-    const meta = map[s.code] || {};
-    products.push(makeProduct(meta.docId || s.code, s.code, {
-      subjectCode: s.code,
-      subjectName: meta.subjectName,
-      courseName: meta.courseName,
-      courses: meta.courses,
-      price: meta.price,
-      mediums: s.mediums
-    }));
+    const meta = map[s.code];
+    if (meta && meta.docId) {
+      fromFirestore++;
+      products.push(makeProduct(meta.docId, s.code, {
+        subjectCode: s.code,
+        subjectName: meta.subjectName,
+        courseName: meta.courseName,
+        courses: meta.courses,
+        price: meta.price,
+        mediums: (Array.isArray(meta.mediums) && meta.mediums.length) ? meta.mediums : s.mediums,
+        sessions: meta.sessions,
+        session: meta.session,
+        typedPDF: meta.typedPDF,
+        ytLink: meta.ytLink
+      }));
+    } else {
+      fromSheet++;
+      products.push(makeProduct(s.code, s.code, {
+        subjectCode: s.code,
+        mediums: s.mediums
+      }));
+    }
   }
   products.sort((a, b) => a.subjectCode.localeCompare(b.subjectCode));
-  return products;
+  return { products, fromFirestore, fromSheet };
 }
 
 function noStore(res) {
@@ -160,11 +180,11 @@ module.exports = async (req, res) => {
     return res.status(503).json({ error: 'catalog unavailable', detail: String((e && e.message) || e) });
   }
 
-  let sheet, products;
+  let sheet, built;
   try {
     sheet = readSheet(csv);
-    products = buildProducts(sheet, loadMap());
-    if (!products.length) throw new Error('no products could be built from the sheet');
+    built = buildProducts(sheet, loadMap());
+    if (!built.products.length) throw new Error('no products could be built from the sheet');
   } catch (e) {
     noStore(res);
     return res.status(503).json({ error: 'catalog build failed', detail: String((e && e.message) || e) });
@@ -177,14 +197,16 @@ module.exports = async (req, res) => {
   return res.status(200).json({
     generatedAt: new Date().toISOString(),
     source: 'sheet',
-    count: products.length,
+    count: built.products.length,
     stats: {
       rows: sheet.dataRows,
-      subjects: products.length,
+      subjects: built.products.length,
       skipped: sheet.skipped,
-      multiFormat: sheet.multiFormat.length
+      multiFormat: sheet.multiFormat.length,
+      fromFirestore: built.fromFirestore,
+      fromSheet: built.fromSheet
     },
-    products
+    products: built.products
   });
 };
 
