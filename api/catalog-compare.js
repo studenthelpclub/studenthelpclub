@@ -1,8 +1,12 @@
-// Read-only comparison between the Google Sheet, the Firestore catalog and the promo
-// codes. It writes nothing: the point is to show Vishal the differences and let him
-// decide which side is right before anything changes.
+// Compares the Google Sheet with the Firestore catalog, and can insert the subjects the
+// Sheet has and Firestore does not.
 //
-// POST with header x-shc-compare: catalog. GET returns 405.
+// POST with header x-shc-compare: catalog, body {"mode": "..."}:
+//   report    (default) read-only difference list, writes nothing
+//   snapshot  the current pdf_store documents verbatim, so a backup exists before any write
+//   insert    insert-only backfill of the Sheet-only subjects; never updates or deletes an
+//             existing document, so a second run inserts nothing
+// GET returns 405.
 const admin = require('firebase-admin');
 
 const SHEET_ID = '1vKEf37-F10t_gL7qKzzG9GgiVHfHRT4--uYBp0IwLhM';
@@ -71,9 +75,11 @@ function readSheetSubjects(csvText) {
     const fileId = String(r[2] || '').trim();
     if (!code || !medium || !fileId) { skipped++; continue; }
     let s = out.get(code);
-    if (!s) { s = { code, mediums: [], rows: 0 }; out.set(code, s); }
+    if (!s) { s = { code, mediums: [], rows: 0, hindiFileId: '', englishFileId: '' }; out.set(code, s); }
     s.rows++;
     if (!s.mediums.includes(medium)) s.mediums.push(medium);
+    if (medium === 'English Medium') { if (!s.englishFileId) s.englishFileId = fileId; }
+    else if (!s.hindiFileId) s.hindiFileId = fileId;
   }
   return { subjects: out, dataRows, skipped };
 }
@@ -87,9 +93,18 @@ module.exports = async (req, res) => {
   let db;
   try { db = initFirebase(); } catch (e) { return res.status(503).json({ error: 'firebase init failed: ' + (e && e.message) }); }
 
+  const mode = String((req.body && req.body.mode) || 'report');
+  if (mode !== 'report' && mode !== 'snapshot' && mode !== 'insert') {
+    return res.status(400).json({ error: 'unknown mode: ' + mode });
+  }
+
   try {
     const snap = await db.collection('pdf_store').get();
     const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    if (mode === 'snapshot') {
+      return res.status(200).json({ readOnly: true, mode, documents: docs.length, docs });
+    }
 
     const csvRes = await fetch(SHEET_CSV, { redirect: 'follow' });
     if (!csvRes.ok) throw new Error('sheet export returned ' + csvRes.status);
@@ -112,7 +127,11 @@ module.exports = async (req, res) => {
           courseName: d.courseName || '',
           courses: Array.isArray(d.courses) ? d.courses : [],
           price: Number(d.price || PRICE),
-          mediums
+          mediums,
+          sessions: Array.isArray(d.sessions) ? d.sessions : [],
+          session: d.session || '',
+          typedPDF: d.typedPDF !== false,
+          ytLink: d.ytLink || ''
         });
       } else {
         entry.docIds.push(d.id);
@@ -160,13 +179,72 @@ module.exports = async (req, res) => {
 
     const map = {};
     for (const [code, f] of fsByCode) {
+      // Everything the catalog needs for a subject Firestore already has, so the catalog
+      // can serve it without reading Firestore. Never a Drive file id.
       map[code] = {
         docId: f.docId,
         subjectName: f.subjectName,
         courseName: f.courseName,
         courses: f.courses,
-        price: f.price
+        price: f.price,
+        mediums: f.mediums,
+        sessions: f.sessions,
+        session: f.session,
+        typedPDF: f.typedPDF,
+        ytLink: f.ytLink
       };
+    }
+
+    if (mode === 'insert') {
+      // Insert-only: a subject that already has a document is left exactly as it is.
+      const toInsert = [...sheet.subjects.values()].filter(s => !fsByCode.has(s.code));
+      const inserted = [];
+      const failed = [];
+      for (let i = 0; i < toInsert.length; i += 100) {
+        const chunk = toInsert.slice(i, i + 100);
+        const batch = db.batch();
+        for (const s of chunk) {
+          const letters = s.code.replace(/[^A-Z]/g, '') || 'IGNOU';
+          const mediums = s.mediums.length ? s.mediums : ['Hindi Medium'];
+          const fileId = s.hindiFileId || s.englishFileId;
+          batch.set(db.collection('pdf_store').doc(s.code), {
+            subjectCode: s.code,
+            subjectName: s.code + ' Solved Assignment',
+            courseName: letters,
+            courses: [letters],
+            price: PRICE,
+            mediums,
+            medium: mediums[0],
+            sessions: ['June', 'December'],
+            session: 'June',
+            typedPDF: true,
+            hindiFileId: s.hindiFileId,
+            englishFileId: s.englishFileId,
+            fileId,
+            driveId: fileId,
+            ytLink: '',
+            hindiYtLink: '',
+            englishYtLink: '',
+            timestamp: admin.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+        }
+        try {
+          await batch.commit();
+          inserted.push(...chunk.map(s => s.code));
+        } catch (e) {
+          failed.push({ codes: chunk.map(s => s.code), error: String((e && e.message) || e) });
+        }
+      }
+      return res.status(200).json({
+        mode,
+        documentsBefore: docs.length,
+        sheetSubjects: sheet.subjects.size,
+        firestoreSubjects: fsByCode.size,
+        toInsert: toInsert.length,
+        inserted: inserted.length,
+        insertedCodes: inserted,
+        failed
+      });
     }
 
     return res.status(200).json({
