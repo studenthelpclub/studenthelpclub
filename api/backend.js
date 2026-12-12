@@ -27,6 +27,21 @@ function initFirebase() {
 // deadline can be tight on a warm instance and generous on a cold one.
 let READS_WARM = false;
 
+// The Firestore SDK retries RESOURCE_EXHAUSTED with backoff, which held buyers for 9 to 13
+// seconds during a quota blip. Every checkout read phase runs against this instead: a cold
+// instance gets room, a warm one fails in about a second, and the page shows its card at once.
+const readDeadlineMs = () => (READS_WARM ? 2500 : 6000);
+
+function deadlineAfter(ms) {
+  return new Promise((_, reject) => {
+    setTimeout(() => {
+      const err = new Error('checkout deadline ' + ms + 'ms exceeded');
+      err.deadline = true;
+      reject(err);
+    }, ms);
+  });
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -308,33 +323,49 @@ module.exports = async (req, res) => {
       if (!uid || !cartList.length) return res.status(400).json({ error: 'Cart is empty' });
 
       const userRef = db.collection('users').doc(uid);
-      const userDoc = await userRef.get();
-      if (!userDoc.exists) return res.status(404).json({ error: 'User not found' });
-      const user = userDoc.data();
-
-      let total = 0;
-      const purchasedItems = [];
-      for (const cItem of cartList) {
-        const pdfDoc = await db.collection('pdf_store').doc(cItem.id).get();
-        if (pdfDoc.exists) {
-          const d = pdfDoc.data();
-          total += Number(d.price || 25);
-          purchasedItems.push({
-            docId: cItem.id,
-            subjectCode: d.subjectCode || 'IGNOU',
-            subjectName: d.subjectName || 'Assignment PDF',
-            medium: cItem.medium || d.medium || 'Hindi Medium',
-            session: cItem.session || 'June'
-          });
+      // Only the reads are on a deadline. Everything below the balance check writes money, and
+      // a write phase must never be cut off halfway, so it runs unbounded as before.
+      let readPhase;
+      try {
+        readPhase = await Promise.race([(async () => {
+          const userDoc = await userRef.get();
+          if (!userDoc.exists) return { missingUser: true };
+          const u = userDoc.data();
+          let sum = 0;
+          const items = [];
+          for (const cItem of cartList) {
+            const pdfDoc = await db.collection('pdf_store').doc(cItem.id).get();
+            if (pdfDoc.exists) {
+              const d = pdfDoc.data();
+              sum += Number(d.price || 25);
+              items.push({
+                docId: cItem.id,
+                subjectCode: d.subjectCode || 'IGNOU',
+                subjectName: d.subjectName || 'Assignment PDF',
+                medium: cItem.medium || d.medium || 'Hindi Medium',
+                session: cItem.session || 'June'
+              });
+            }
+          }
+          if (promoCode) {
+            const pDoc = await db.collection('promo_codes').doc(promoCode.toUpperCase()).get();
+            if (pDoc.exists && pDoc.data().active && sum >= (pDoc.data().minAmount || 0)) {
+              sum = Math.max(0, sum - Number(pDoc.data().discount));
+            }
+          }
+          READS_WARM = true;
+          return { user: u, total: sum, purchasedItems: items };
+        })(), deadlineAfter(readDeadlineMs())]);
+      } catch (e) {
+        if (e && e.deadline) {
+          return res.status(503).json({ error: 'Checkout is taking too long right now. Your bag is saved, please try again in a moment or message us on WhatsApp.' });
         }
+        throw e;
       }
-
-      if (promoCode) {
-        const pDoc = await db.collection('promo_codes').doc(promoCode.toUpperCase()).get();
-        if (pDoc.exists && pDoc.data().active && total >= (pDoc.data().minAmount || 0)) {
-          total = Math.max(0, total - Number(pDoc.data().discount));
-        }
-      }
+      if (readPhase.missingUser) return res.status(404).json({ error: 'User not found' });
+      const user = readPhase.user;
+      let total = readPhase.total;
+      const purchasedItems = readPhase.purchasedItems;
 
       if (Number(user.walletBalance || 0) < total) {
         return res.status(400).json({ error: 'Wallet mein balance kam hai! Pehle Add Money karein.' });
@@ -486,19 +517,6 @@ module.exports = async (req, res) => {
       // the buyer for 9 to 13 seconds before the page gave up. The reads now run against a hard
       // deadline: if they are not back in time the request fails at once and the page shows its
       // WhatsApp card. A healthy checkout never reaches the deadline, so its timing is unchanged.
-      // Measured live: a cold instance can spend 3 to 4 seconds before the first Firestore read
-      // returns, so a flat short deadline would abort checkouts that were about to succeed. The
-      // first call in an instance therefore gets a generous bound, and once this instance has
-      // completed a read the bound tightens to something close to a second.
-      const READ_DEADLINE_MS = READS_WARM ? 2500 : 6000;
-      const deadline = (ms) => new Promise((_, reject) => {
-        setTimeout(() => {
-          const err = new Error('checkout deadline ' + ms + 'ms exceeded');
-          err.deadline = true;
-          reject(err);
-        }, ms);
-      });
-
       let total;
       try {
         total = await Promise.race([(async () => {
@@ -515,7 +533,7 @@ module.exports = async (req, res) => {
           }
           READS_WARM = true;
           return sum;
-        })(), deadline(READ_DEADLINE_MS)]);
+        })(), deadlineAfter(readDeadlineMs())]);
       } catch (e) {
         if (e && e.deadline) {
           return res.status(503).json({ error: 'Checkout is taking too long right now. Your bag is saved, please try again in a moment or message us on WhatsApp.' });
