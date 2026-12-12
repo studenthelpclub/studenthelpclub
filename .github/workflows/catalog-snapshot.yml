@@ -1,0 +1,33 @@
+name: Catalog snapshot
+
+# Reads the Firestore catalog once per run and commits catalog.json, so visitors
+# never pay for a catalog read. One read per document per run, not per visit.
+on:
+  schedule:
+    - cron: '7 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build catalog.json
+        run: node scripts/build-catalog.mjs
+      - name: Commit if changed
+        run: |
+          git config user.name "shc-catalog-bot"
+          git config user.email "actions@users.noreply.github.com"
+          if [ -n "$(git status --porcelain catalog.json)" ]; then
+            git add catalog.json
+            git commit -m "Catalog snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          else
+            echo "catalog.json unchanged"
+          fi
