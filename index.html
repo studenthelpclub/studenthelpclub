@@ -447,23 +447,10 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
   /* =========================================================
      1. REAL-TIME LIVE VISITOR TRACKING (Syncs with Admin Panel)
   ========================================================= */
+  // The visitor heartbeat is gone: it wrote a document every 30 seconds for every open
+  // tab, and the only thing that read it was the admin live counter, which is now off.
   function startLiveVisitorHeartbeat() {
-    let vid = localStorage.getItem('shc_visitor_id');
-    if (!vid) {
-      vid = 'vis_' + Math.random().toString(36).substring(2, 12) + '_' + Date.now();
-      localStorage.setItem('shc_visitor_id', vid);
-    }
-
-    const ping = () => {
-      setDoc(doc(db, "live_visitors", vid), {
-        lastActive: Date.now(),
-        page: 'store_home',
-        uid: currentUser ? currentUser.uid : null
-      }, { merge: true }).catch(() => {});
-    };
-
-    ping();
-    setInterval(ping, 30000); // Updates every 30s so Admin Panel shows exact live count
+    return;
   }
 
   /* =========================================================
@@ -471,39 +458,73 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
   ========================================================= */
   let detectedBannerPromoCode = '';
 
-  function listenAdminAnnouncementBanner() {
-    onSnapshot(doc(db, "site_settings", "main"), (snap) => {
-      const bar = document.getElementById('topAnnouncementBar');
-      const txtEl = document.getElementById('topAnnouncementText');
-      const copyBtn = document.getElementById('copyBannerPromoBtn');
+  // Renders the announcement bar from whatever settings we have (or hides it).
+  function renderAnnouncementBanner(data) {
+    const bar = document.getElementById('topAnnouncementBar');
+    const txtEl = document.getElementById('topAnnouncementText');
+    const copyBtn = document.getElementById('copyBannerPromoBtn');
 
-      if (!snap.exists()) {
-        bar.classList.add('hidden');
-        return;
-      }
+    if (!data) {
+      bar.classList.add('hidden');
+      return;
+    }
 
-      const data = snap.data();
-      // Keep the banner on the session we actually sell: the course pages all say 2026-27,
-      // so a stored notice that still says June 2027 is normalised on the way out.
-      const noticeText = (data.noticeText || '').replace(/June\s+2027/gi, 'June 2026-27').trim();
-      if (data.noticeActive && noticeText) {
-        txtEl.innerText = noticeText;
-        bar.classList.remove('hidden');
+    // Keep the banner on the session we actually sell: the course pages all say 2026-27,
+    // so a stored notice that still says June 2027 is normalised on the way out.
+    const noticeText = (data.noticeText || '').replace(/June\s+2027/gi, 'June 2026-27').trim();
+    if (data.noticeActive && noticeText) {
+      txtEl.innerText = noticeText;
+      bar.classList.remove('hidden');
 
-        // Auto-detect promo code in banner text (e.g., SHC10, SHGC20, SAVE50)
-        const match = data.noticeText.match(/\b[A-Z]{2,8}[0-9]{1,4}\b/);
-        if (match) {
-          detectedBannerPromoCode = match[0];
-          copyBtn.innerHTML = `<i class="fas fa-copy mr-1"></i> Copy ${detectedBannerPromoCode}`;
-          copyBtn.classList.remove('hidden');
-        } else {
-          detectedBannerPromoCode = '';
-          copyBtn.classList.add('hidden');
-        }
+      // Auto-detect promo code in banner text (e.g., SHC10, SHGC20, SAVE50)
+      const match = (data.noticeText || '').match(/\b[A-Z]{2,8}[0-9]{1,4}\b/);
+      if (match) {
+        detectedBannerPromoCode = match[0];
+        copyBtn.innerHTML = `<i class="fas fa-copy mr-1"></i> Copy ${detectedBannerPromoCode}`;
+        copyBtn.classList.remove('hidden');
       } else {
-        bar.classList.add('hidden');
+        detectedBannerPromoCode = '';
+        copyBtn.classList.add('hidden');
       }
-    }, () => {});
+    } else {
+      bar.classList.add('hidden');
+    }
+  }
+
+  // Cached read instead of a live listener. The listener used to hold a connection open
+  // on every visitor's browser and re-read the document on every settings change; this is
+  // one read per visitor per six hours, and it works from the cached copy if the read fails.
+  async function listenAdminAnnouncementBanner() {
+    const KEY = 'shc_settings_v1';
+    const AT = 'shc_settings_at_v1';
+    const TTL = 6 * 60 * 60 * 1000;
+    let data = null;
+    let fromCache = false;
+    try {
+      const raw = localStorage.getItem(KEY);
+      const at = Number(localStorage.getItem(AT) || 0);
+      if (raw && at && (Date.now() - at) < TTL) { data = JSON.parse(raw); fromCache = true; }
+    } catch (e) { data = null; }
+
+    if (fromCache) { renderAnnouncementBanner(data); return; }
+
+    try {
+      const snap = await getDoc(doc(db, "site_settings", "main"));
+      data = snap.exists() ? snap.data() : null;
+      if (data) {
+        try {
+          localStorage.setItem(KEY, JSON.stringify(data));
+          localStorage.setItem(AT, String(Date.now()));
+        } catch (e) {}
+      }
+    } catch (e) {
+      console.warn('Announcement settings unavailable; using the cached copy if there is one.', e);
+      try {
+        const raw = localStorage.getItem(KEY);
+        data = raw ? JSON.parse(raw) : null;
+      } catch (e2) { data = null; }
+    }
+    renderAnnouncementBanner(data);
   }
 
   window.copyTopBannerCode = async () => {
