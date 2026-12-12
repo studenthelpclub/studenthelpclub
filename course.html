@@ -318,6 +318,7 @@
                     fetchedData = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
                 }
                 document.getElementById('loader').style.display = 'none';
+                setMaintenance(fetchedData.length);
 
                 if(fetchedData.length === 0) {
                     document.getElementById('noData').classList.remove('hidden');
@@ -416,7 +417,7 @@
                 }
 
                 updateUI();
-            } catch (e) { console.error(e); document.getElementById("loader").style.display = "none"; document.getElementById("yearContent").innerHTML = '<p role="status" class="text-sm text-gray-600">Study PDFs could not load. Please <a class="underline" href="contact.html">contact us</a> to check availability.</p>'; updateUI(); }
+            } catch (e) { console.error(e); setMaintenance(0); document.getElementById("loader").style.display = "none"; document.getElementById("yearContent").innerHTML = '<p role="status" class="text-sm text-gray-600">Study PDFs could not load. Please <a class="underline" href="contact.html">contact us</a> to check availability.</p>'; updateUI(); }
         }
 
         window.addToCart = (id) => {
@@ -454,6 +455,14 @@
             
             window.open(`https://wa.me/919776986830?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
         };
+
+        // Maintenance banner: markup is in the HTML but hidden; shown only when this page
+        // ended up with no products after the static catalog, the cache and Firestore.
+        function setMaintenance(count) {
+            const el = document.getElementById('shc-maintenance');
+            if (!el) return;
+            el.classList.toggle('shc-maint-on', !(Number(count) > 0));
+        }
 
         window.updateUI = () => {
             document.getElementById('cartCount').innerText = cart.length;
