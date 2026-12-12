@@ -531,7 +531,52 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
     return savedFp;
   }
 
-  let cart = JSON.parse(localStorage.getItem('shc_cart_v2') || '[]');
+
+  // One bag for the whole site. The homepage and the course pages used to keep separate
+  // bags (shc_cart_v2 and shc_final_v15), so a bag filled on one page looked empty on the
+  // other. Everything is stored under shc_cart_v2 in one shape, and an old course-page bag
+  // is merged in and cleared on first load so nobody loses what they already had.
+  const BAG_KEY = 'shc_cart_v2';
+  const LEGACY_BAG_KEYS = ['shc_final_v15'];
+  function normaliseBagItem(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const id = String(raw.id || raw.subjectCode || '').trim();
+    if (!id) return null;
+    const price = Number(raw.price);
+    return {
+      id: id,
+      subjectCode: String(raw.subjectCode || id).trim(),
+      medium: String(raw.medium || 'Hindi Medium').trim(),
+      session: String(raw.session || '').trim(),
+      mode: String(raw.mode || 'Study PDF').trim(),
+      price: Number.isFinite(price) && price >= 0 ? price : 25,
+      ytLink: String(raw.ytLink || '')
+    };
+  }
+  function loadBag() {
+    let bag = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(BAG_KEY) || '[]');
+      if (Array.isArray(saved)) bag = saved.map(normaliseBagItem).filter(Boolean);
+    } catch (e) { bag = []; }
+    for (const key of LEGACY_BAG_KEYS) {
+      let old = null;
+      try { old = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { old = null; }
+      if (Array.isArray(old)) {
+        for (const item of old.map(normaliseBagItem)) {
+          if (!item) continue;
+          const dup = bag.some(c => c.id === item.id && c.medium === item.medium && c.session === item.session && c.mode === item.mode);
+          if (!dup) bag.push(item);
+        }
+        try { localStorage.setItem(BAG_KEY, JSON.stringify(bag)); } catch (e) {}
+      }
+      try { localStorage.removeItem(key); } catch (e) {}
+    }
+    return bag;
+  }
+  function saveBag() { try { localStorage.setItem(BAG_KEY, JSON.stringify(cart)); } catch (e) {} }
+
+  let cart = loadBag();
   let cacheData = [];
 
   // Maintenance banner: the markup is in the HTML but hidden. It is shown only when the
@@ -726,13 +771,13 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
     const ses = document.getElementById(`ses-${id}`).value;
     if (!cart.find(c => c.id === id && c.medium === med && c.session === ses)) {
       cart.push({ id: p.id, subjectCode: p.subjectCode, medium: med, session: ses, price: Number(p.price) || 25, ytLink: p.ytLink || '' });
-      localStorage.setItem('shc_cart_v2', JSON.stringify(cart));
+      saveBag();
       updateCartUI();
     }
   };
 
   window.instantBuy = (id) => { window.addToCart(id); window.toggleCart(); };
-  window.remCart = (i) => { cart.splice(i, 1); localStorage.setItem('shc_cart_v2', JSON.stringify(cart)); updateCartUI(); };
+  window.remCart = (i) => { cart.splice(i, 1); saveBag(); updateCartUI(); };
 
   /* =========================================================
      PROMO EVALUATION & RE-CALCULATION (LIMITS + FREE PDF RATIO)
@@ -1440,7 +1485,7 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
         }
       });
 
-      localStorage.setItem('shc_cart_v2', JSON.stringify(cart));
+      saveBag();
       updateCartUI();
 
       resBox.innerHTML = `
