@@ -1,0 +1,1337 @@
+// 6) Google AdSense (publisher ca-pub-4753285621603785): meta tag + script on every public page, added at build time.
+try {
+  const _fs = require('fs'), _p = require('path'), _R = __dirname;
+  const NEW_ID = 'ca-pub-4753285621603785', OLD_ID = 'ca-pub-7332493779076670';
+  let adsAdded = 0;
+  for (const f of _fs.readdirSync(_R).filter(x => x.endsWith('.html') && x !== 'blog-template.html' && !/^google[0-9a-z]+\.html$/i.test(x))) {
+    const fp = _p.join(_R, f);
+    let h = _fs.readFileSync(fp, 'utf8');
+    const orig = h;
+    h = h.split(OLD_ID).join(NEW_ID);
+    let add = '';
+    if (!/name=["']google-adsense-account["']/i.test(h)) add += '<meta name="google-adsense-account" content="' + NEW_ID + '">\n';
+    if (h.indexOf('adsbygoogle.js?client=' + NEW_ID) < 0) add += '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + NEW_ID + '" crossorigin="anonymous"></script>\n';
+    if (add && /<\/head>/i.test(h)) h = h.replace(/<\/head>/i, () => add + '</head>');
+    if (h !== orig) { _fs.writeFileSync(fp, h); adsAdded++; }
+  }
+  console.log('adsense injected/updated on ' + adsAdded + ' pages');
+} catch (e) { console.log('adsense inject skipped: ' + e.message); }
+
+// Google Analytics (GA4 G-WKEZF1XEMF): retired on 2026-12-11. Vishal moved studenthelpclub.in to
+// GTM-TCJBKLB4 only ("pahle wala hatao ye lagao sab jagah"), so this block now strips the old gtag
+// loader and its config call from every page instead of adding it. Idempotent: a page without the
+// tag is untouched.
+try {
+  const _fs2 = require('fs'), _p2 = require('path'), _R2 = __dirname;
+  const GA_TAG = 'G-WKEZF1XEMF';
+  const skip = new Set(['blog-template.html', '404.html', 'dashboard.html', 'login.html', 'vishal.html', 'googleb9057964f851c52c.html']);
+  let gaRemoved = 0;
+  for (const f of _fs2.readdirSync(_R2).filter(x => x.endsWith('.html'))) {
+    const fp = _p2.join(_R2, f);
+    let h = _fs2.readFileSync(fp, 'utf8');
+    if (h.indexOf(GA_TAG) < 0) continue;
+    const orig = h;
+    h = h.replace(/<script\b[^>]*>[\s\S]*?<\/script>\s*/gi, function (blk) {
+      return blk.indexOf('G-WKEZF1XEMF') >= 0 ? '' : blk;
+    });
+    h = h.replace(/<script\b[^>]*G-WKEZF1XEMF[^>]*><\/script>\s*/gi, '');
+    if (h !== orig) { _fs2.writeFileSync(fp, h); gaRemoved++; }
+  }
+  console.log('ga tag removed from ' + gaRemoved + ' pages');
+} catch (e) { console.log('ga remove skipped: ' + e.message); }
+
+// Google Tag Manager (GTM-TCJBKLB4): build-time head tag on every public page, plus the standard
+// noscript iframe right after <body>. Vishal asked for the container on studenthelpclub.in and
+// nowhere else; it is now the site's only analytics, so the noscript half matters for JS-off
+// visitors. Same skip list as the retired GA injector, so exactly the pages GA covered are covered.
+function shcInjectGtm() {
+  const _fsG = require('fs'), _pG = require('path'), _RG = __dirname;
+  const GTM_ID = 'GTM-TCJBKLB4';
+  const gtmSkip = new Set(['blog-template.html', '404.html', 'dashboard.html', 'login.html', 'vishal.html', 'googleb9057964f851c52c.html']);
+  const gtmSnippet = '<script async src="https://www.googletagmanager.com/gtm.js?id=' + GTM_ID + '"></script>\n'
+    + "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());</script>\n";
+  const gtmNoScript = '<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=' + GTM_ID + '" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>';
+  let gtmAdded = 0, gtmNsAdded = 0;
+  for (const f of _fsG.readdirSync(_RG).filter(x => x.endsWith('.html') && !gtmSkip.has(x))) {
+    const fp = _pG.join(_RG, f);
+    let h = _fsG.readFileSync(fp, 'utf8');
+    const orig = h;
+    if (h.indexOf(GTM_ID) < 0) {
+      if (!/<\/head>/i.test(h)) { console.log('gtm: no head on ' + f); continue; }
+      h = h.replace(/<\/head>/i, () => gtmSnippet + '</head>');
+      gtmAdded++;
+    }
+    if (h.indexOf('googletagmanager.com/ns.html?id=' + GTM_ID) < 0) {
+      const m = h.match(/<body[^>]*>/i);
+      if (m) { h = h.replace(m[0], m[0] + gtmNoScript); gtmNsAdded++; }
+    }
+    if (h !== orig) _fsG.writeFileSync(fp, h);
+  }
+  console.log('gtm tag added to ' + gtmAdded + ' pages, noscript added to ' + gtmNsAdded + ' pages');
+}
+try { shcInjectGtm(); } catch (e) { console.log('gtm inject skipped: ' + e.message); }
+
+// Student Help Club: build-time AEO/SEO injector. Runs after build.js and optimize.js.
+// 1) Course pages: mirrors the already-visible FAQ section into FAQPage JSON-LD.
+// 2) Older guides: mirrors their visible question-answer sections into FAQPage JSON-LD.
+// 3) Policy pages (terms, privacy, refund, disclaimer): adds WebPage JSON-LD.
+// 4) Pages without a keywords meta get IGNOU-focused keywords.
+// Nothing visible changes. Source rules: never invent schema for content that is not on the page.
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = __dirname;
+const SITE = 'https://www.studenthelpclub.in';
+const SKIP = new Set(['blog-template.html', 'blog.html', '404.html', 'dashboard.html', 'login.html', 'vishal.html', 'googleb9057964f851c52c.html']);
+const POLICY = ['terms.html', 'privacy-policy.html', 'refund-policy.html', 'disclaimer.html'];
+const HOME_KW = 'IGNOU solved assignment, IGNOU solved assignment 2026-27, IGNOU assignment PDF download, IGNOU handwritten assignment PDF, IGNOU TMA solutions, IGNOU assignment answers PDF, IGNOU study material, IGNOU guess paper, IGNOU previous year question papers, IGNOU notes PDF';
+const HOME_PAGES = new Set(['index.html', 'about.html', 'contact.html', 'course.html']);
+
+let faqCourse = 0, faqGuide = 0, policyDone = 0, kwDone = 0;
+const skipped = [];
+
+function stripTags(s) {
+  return s
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#x27;|&#39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+function metaContent(html, name) {
+  const re = /<meta[^>]*>/gi;
+  let m;
+  while ((m = re.exec(html))) {
+    const tag = m[0];
+    if (new RegExp('name=["\']' + name + '["\']', 'i').test(tag)) {
+      const c = tag.match(/content=["']([\s\S]*?)["']\s*\/?>/i) || tag.match(/content=["']([^"']*)["']/i);
+      if (c) return c[1];
+    }
+  }
+  return '';
+}
+function faqScript(qa) {
+  const json = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: qa.map(([q, a]) => ({
+      '@type': 'Question',
+      name: q,
+      acceptedAnswer: { '@type': 'Answer', text: a },
+    })),
+  }).replace(/</g, '\\u003c');
+  return '<script type="application/ld+json">\n' + json + '\n</script>\n</head>';
+}
+
+// Course pages: the visible FAQ is the last <section> before </main>, a list of
+// <details><summary>question</summary><p>answer</p></details>.
+function extractCourseFaq(h) {
+  const end = h.lastIndexOf('</main>');
+  if (end < 0) return null;
+  const secStart = h.lastIndexOf('<section', end);
+  if (secStart < 0) return null;
+  const sec = h.slice(secStart, end);
+  if (!/<details/i.test(sec) || !/पूछे जाने|Frequently asked/i.test(sec)) return null;
+  const qa = [];
+  const re = /<details[^>]*>\s*<summary[^>]*>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/gi;
+  let m;
+  while ((m = re.exec(sec)) && qa.length < 10) {
+    const q = stripTags(m[1]);
+    const a = stripTags(m[2]).slice(0, 800);
+    if (q && a) qa.push([q, a]);
+  }
+  return qa.length ? qa : null;
+}
+
+// Older guides: question-shaped <h2> sections, answer is the section text.
+function extractGuideFaq(h) {
+  const qa = [];
+  const re = /<section[^>]*>\s*<h2[^>]*>([^<>]*\?[^<>]*)<\/h2>([\s\S]*?)<\/section>/gi;
+  let m;
+  while ((m = re.exec(h)) && qa.length < 8) {
+    const q = stripTags(m[1]);
+    const a = stripTags(m[2]).slice(0, 800);
+    if (q && a.length > 40) qa.push([q, a]);
+  }
+  return qa.length ? qa : null;
+}
+
+function addKeywords(h, kw) {
+  if (/name=["']keywords["']/i.test(h)) return h;
+  const tag = '<meta name="keywords" content="' + kw.replace(/["<>]/g, '') + '">\n';
+  const desc = h.match(/<meta[^>]*name=["']description["'][^>]*>\s*/i);
+  if (desc) return h.replace(desc[0], desc[0] + tag);
+  const t = h.match(/<title>[\s\S]*?<\/title>\s*/i);
+  if (t) return h.replace(t[0], t[0] + tag);
+  return h.replace(/<\/head>/i, tag + '</head>');
+}
+
+function guideKeywords(h) {
+  let base = '';
+  const t = h.match(/<title>([\s\S]*?)<\/title>/i);
+  if (t) base = t[1].split('|')[0].trim();
+  if (!base) return null;
+  if (!/ignou/i.test(base)) base = 'IGNOU ' + base;
+  return base + ', IGNOU study guide, IGNOU exam preparation, IGNOU assignment help, IGNOU 2026-27';
+}
+
+
+// 5) Homepage + catalog: IGNOU solved assignment 2026-27 title/description, homepage FAQ section.
+const HOME_TITLE = 'IGNOU Solved Assignment 2026-27 PDF (Hindi & English) | Student Help Club';
+const HOME_DESC = 'IGNOU solved assignment 2026-27 PDFs and reference study PDFs by course code, in Hindi and English medium, with instant download after payment. Independent service, not affiliated with IGNOU.';
+const COURSE_TITLE = 'IGNOU Solved Assignment 2026-27 by Course Code | Student Help Club';
+const HOME_QA = [
+  ['Which IGNOU assignment session is current?', 'The current session is 2026-27, for July 2026 and January 2027 admissions. Each course page shows the session printed on its PDF. Confirm the last submission date with your Study Centre or the official IGNOU website.'],
+  ['How do I get an IGNOU solved assignment PDF here?', 'Search your course code, open the course page, check the medium and price, pay online, and download the PDF after payment.'],
+  ['Is the IGNOU solved assignment available in Hindi and English?', 'Yes. Hindi and English medium have separate course pages where both are offered. Pick the page that matches your medium.'],
+  ['Is Student Help Club an official IGNOU website?', 'No. Student Help Club is an independent student-run service and is not affiliated with, endorsed by or an official portal of IGNOU. The PDFs are study and reference material to help you write answers in your own words.'],
+];
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function homeSeo(f, h) {
+  if (f === 'index.html') {
+    h = h.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + esc(HOME_TITLE) + '</title>');
+    h = h.replace(/<meta content="[^"]*" name="description"\s*\/?>/i, '<meta content="' + esc(HOME_DESC) + '" name="description"/>');
+    if (!/id="home-faq"/.test(h) && /<section class="reviews-section/.test(h)) {
+      const items = HOME_QA.map(q => '<section class="mb-6"><h3 class="text-sm font-black text-slate-800 mb-1">' + esc(q[0]) + '</h3><p class="text-xs text-gray-600 leading-relaxed">' + esc(q[1]) + '</p></section>').join('\n');
+      const faq = '<section id="home-faq" class="mt-10 px-6 max-w-3xl mx-auto"><h2 class="text-xl font-black uppercase italic text-slate-800 mb-4">IGNOU Solved Assignment 2026-27: Common Questions</h2>\n' + items + '\n</section>\n\n';
+      h = h.replace(/<section class="reviews-section/, faq + '<section class="reviews-section');
+      if (!/FAQPage/.test(h)) h = h.replace(/<\/head>/i, faqScript(HOME_QA));
+    }
+  } else if (f === 'course.html') {
+    h = h.replace(/(<title id="dynamic-title">)[^<]*(<\/title>)/i, '$1' + esc(COURSE_TITLE) + '$2');
+    h = h.replace(/(<meta property="og:title" id="og-title" content=")[^"]*(")/i, '$1' + esc(COURSE_TITLE) + '$2');
+    h = h.replace(/(<meta name="description" id="dynamic-desc" content=")[^"]*(")/i, '$1' + esc(HOME_DESC) + '$2');
+    h = h.replace(/(<meta property="og:description" id="og-desc" content=")[^"]*(")/i, '$1' + esc(HOME_DESC) + '$2');
+  }
+  return h;
+}
+
+
+// 6) Trust block on the homepage and a support line on course pages. Facts come from the live policy pages
+// (refund-policy, contact). No ratings, counts or guarantees.
+function trustBlock() {
+  const li = t => '<li class="flex items-start gap-3 text-xs text-gray-600 leading-relaxed"><i aria-hidden="true" class="fas fa-check-circle text-[#d32f2f] mt-0.5"></i><span>' + t + '</span></li>';
+  return '<section id="home-trust" class="mt-10 px-6 max-w-3xl mx-auto"><h2 class="text-xl font-black uppercase italic text-slate-800 mb-2">How It Works, Support and Refunds</h2>\n' +
+    '<p class="text-xs text-gray-600 leading-relaxed mb-4">Student Help Club is a trusted, independent student-run service for IGNOU study and reference PDFs, run by Vishal Kumar from Delhi.</p>\n<ul class="space-y-3">\n' +
+    li('<b>How it works:</b> search your course code, choose the medium, pay online, and the PDF is delivered instantly after payment in your dashboard.') + '\n' +
+    li('<b>Replacement:</b> a corrupt, blank or unreadable file, or a wrong subject code, gets a free replacement within 1 hour.') + '\n' +
+    li('<b>Refund:</b> if you paid and the PDF was not delivered, you get a refund within 3 hours. Details in the <a class="text-[#d32f2f] font-bold" href="/refund-policy">refund policy</a>.') + '\n' +
+    li('<b>Support:</b> WhatsApp +91 97769 86830 or email, Monday to Saturday 9AM-8PM, Sunday support only. See <a class="text-[#d32f2f] font-bold" href="/contact">contact</a>.') + '\n' +
+    li('<b>Session:</b> the current session is 2026-27. Each course page shows the session printed on its PDF. See <a class="text-[#d32f2f] font-bold" href="/update-policy">updates and corrections</a>.') + '\n' +
+    '</ul>\n<p class="text-[10px] text-gray-400 font-bold mt-4">Not affiliated with IGNOU. Study and reference material only. No marks or results are guaranteed. <a class="underline" href="/about">About us</a></p></section>\n\n';
+}
+const COURSE_LINE = '<p id="course-assurance" class="text-center text-xs font-bold text-slate-500">Wrong or unreadable file? Free replacement within 1 hour. Paid but not delivered? Refund within 3 hours. <a href="/refund-policy" class="text-[#d32f2f]">Refund policy</a> | <a href="/update-policy" class="text-[#d32f2f]">Updates and corrections</a> | <a href="/contact" class="text-[#d32f2f]">Support</a></p>';
+const COURSE_LINE_HI = '<p id="course-assurance" class="text-center text-xs font-bold text-slate-500">फ़ाइल गलत या खुल न रहे? 1 घंटे में मुफ़्त रिप्लेसमेंट। भुगतान हो गया पर PDF नहीं मिली? 3 घंटे में रिफंड। <a href="/refund-policy" class="text-[#d32f2f]">रिफंड नीति</a> | <a href="/update-policy" class="text-[#d32f2f]">अपडेट और सुधार</a> | <a href="/contact" class="text-[#d32f2f]">सहायता</a></p>';
+function trustSeo(f, h) {
+  const isHindiPage = /-assignment\.html$/.test(f);
+  if (f === 'index.html' && !/id="home-trust"/.test(h) && /<section id="home-faq"/.test(h)) {
+    h = h.replace('<section id="home-faq"', trustBlock() + '<section id="home-faq"');
+  } else if (/"@type"\s*:\s*"Product"/.test(h)) {
+    const line = isHindiPage ? COURSE_LINE_HI : COURSE_LINE;
+    if (!/id="course-assurance"/.test(h)) {
+      h = h.replace(/(<section id="buy">[\s\S]*?<\/section>)/, '$1\n\n  ' + line);
+    } else if (isHindiPage && h.indexOf(COURSE_LINE) >= 0) {
+      // Hindi page still carrying the English assurance line: swap it in place.
+      h = h.replace(COURSE_LINE, COURSE_LINE_HI);
+    }
+  }
+  return h;
+}
+
+function main() {
+  const files = fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && !SKIP.has(f));
+  for (const f of files) {
+    const fp = path.join(ROOT, f);
+    let h;
+    try {
+      h = fs.readFileSync(fp, 'utf8');
+      const orig = h;
+
+      // 1+2) FAQPage schema, mirroring visible Q&A only.
+      if (!/FAQPage/.test(h)) {
+        let qa = null;
+        if (/"@type"\s*:\s*"Product"/.test(h)) qa = extractCourseFaq(h);
+        else if (/"@type"\s*:\s*"(Article|BlogPosting)"/.test(h)) qa = extractGuideFaq(h);
+        if (qa) {
+          h = h.replace(/<\/head>/i, faqScript(qa));
+          if (/"@type"\s*:\s*"Product"/.test(h)) faqCourse++; else faqGuide++;
+        }
+      }
+
+      // 3) Policy pages: WebPage JSON-LD.
+      if (POLICY.includes(f) && !/"@type"\s*:\s*"WebPage"/.test(h)) {
+        const title = (h.match(/<title>([\s\S]*?)<\/title>/i) || [, ''])[1].split('|')[0].trim();
+        const desc = metaContent(h, 'description');
+        const json = JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          name: title,
+          description: desc,
+          url: SITE + '/' + f.replace(/\.html$/, ''),
+          isPartOf: { '@type': 'WebSite', name: 'Student Help Club', url: SITE + '/' },
+          publisher: { '@type': 'Organization', name: 'Student Help Club', url: SITE + '/' },
+        }).replace(/</g, '\\u003c');
+        h = h.replace(/<\/head>/i, '<script type="application/ld+json">\n' + json + '\n</script>\n</head>');
+        policyDone++;
+      }
+
+      // 4) Keywords where missing.
+      if (!/name=["']keywords["']/i.test(h)) {
+        let kw = null;
+        if (HOME_PAGES.has(f)) kw = HOME_KW;
+        else if (/"@type"\s*:\s*"(Article|BlogPosting)"/.test(h)) kw = guideKeywords(h);
+        if (kw) {
+          const before = h;
+          h = addKeywords(h, kw);
+          if (h !== before) kwDone++;
+        }
+      }
+
+      if (f === 'index.html' || f === 'course.html') h = homeSeo(f, h);
+      h = trustSeo(f, h);
+
+      if (h !== orig) fs.writeFileSync(fp, h);
+      else skipped.push(f);
+    } catch (e) {
+      // One bad file must not fail the deploy; log and continue.
+      console.log('SHC seo: skipped ' + f + ' (' + e.message + ')');
+      skipped.push(f);
+    }
+  }
+  console.log('SHC seo: FAQPage added to ' + faqCourse + ' course pages and ' + faqGuide + ' guides');
+  console.log('SHC seo: WebPage schema added to ' + policyDone + ' policy pages, keywords added to ' + kwDone + ' pages');
+  if (skipped.length) console.log('SHC seo: unchanged files: ' + skipped.length);
+}
+
+// 7) Static "all courses" index. /course.html builds its list in the browser from
+// Firestore, so it carries no crawlable links. This writes a plain HTML index of every
+// course page that exists in the repo (real pages only), adds it to the sitemap, and is
+// regenerated on every deploy. Idempotent by rewrite.
+function generateAllCourses() {
+  const fs4 = require('fs');
+  const path4 = require('path');
+  const RE = /^([a-z]{3,5})-(\d{3})-assignment(-english)?\.html$/;
+  const items = [];
+  for (const f of fs4.readdirSync(ROOT)) {
+    const m = f.match(RE);
+    if (!m) continue;
+    items.push({ file: f, prefix: m[1], code: (m[1] + '-' + m[2]).toUpperCase(), eng: !!m[3] });
+  }
+  if (!items.length) return;
+  const groups = {};
+  for (const it of items) (groups[it.prefix] = groups[it.prefix] || []).push(it);
+  const prefixes = Object.keys(groups).sort();
+  let body = '';
+  for (const pre of prefixes) {
+    const rows = groups[pre].sort((a, b) => a.code.localeCompare(b.code) || (a.eng === b.eng ? 0 : a.eng ? -1 : 1));
+    body += '<h2 class="text-lg font-bold text-slate-900 mt-8 mb-2">' + pre.toUpperCase() + ' <span class="text-slate-400 font-normal text-sm">(' + rows.length + ')</span></h2>'
+      + '<ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 text-sm">'
+      + rows.map(r => '<li><a class="text-indigo-600 hover:underline" href="/' + r.file.replace(/\.html$/, '') + '">' + r.code + ' &ndash; ' + (r.eng ? 'English' : 'Hindi') + '</a></li>').join('')
+      + '</ul>';
+  }
+  const total = items.length;
+  const title = 'All IGNOU Solved Assignments 2026-27 (Hindi & English) | Student Help Club';
+  const desc = 'Every IGNOU course code with a solved assignment page on Student Help Club, ' + total + ' pages in Hindi and English for the 2026-27 session, listed by course code.';
+  const html = '<!DOCTYPE html>\n<html lang="en-IN">\n<head>\n<meta charset="utf-8"/>\n'
+    + '<meta content="width=device-width, initial-scale=1.0" name="viewport"/>\n'
+    + '<title>' + title + '</title>\n'
+    + '<meta name="description" content="' + desc + '">\n'
+    + '<link rel="canonical" href="https://www.studenthelpclub.in/all-courses">\n'
+    + '<script src="https://cdn.tailwindcss.com"></script>\n'
+    + '<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f8fafc;color:#1e293b;}</style>\n'
+    + '</head>\n<body>\n<main class="max-w-6xl mx-auto px-4 py-10">\n'
+    + '<nav class="text-sm mb-6"><a class="text-indigo-600 hover:underline" href="/">Home</a> &rsaquo; <a class="text-indigo-600 hover:underline" href="/course">All courses</a></nav>\n'
+    + '<h1 class="text-2xl font-bold text-slate-900 mb-2">All IGNOU solved assignments (2026-27)</h1>\n'
+    + '<p class="text-slate-600 text-sm max-w-3xl">Every course code we publish a solved assignment page for, in Hindi and English. ' + total + ' pages. Each page shows the course details, the question list and how to order. This is study and reference material; write your answers in your own words.</p>\n'
+    + body + '\n</main>\n</body>\n</html>\n';
+  fs4.writeFileSync(path4.join(ROOT, 'all-courses.html'), html);
+  const smPath = path4.join(ROOT, 'sitemap.xml');
+  try {
+    let sm = fs4.readFileSync(smPath, 'utf8');
+    if (sm.indexOf('studenthelpclub.in/all-courses<') < 0) {
+      const entry = '  <url>\n    <loc>https://www.studenthelpclub.in/all-courses</loc>\n    <lastmod>' + new Date().toISOString().slice(0, 10) + '</lastmod>\n  </url>\n';
+      sm = sm.replace('</urlset>', entry + '</urlset>');
+      fs4.writeFileSync(smPath, sm);
+    }
+  } catch (e) { console.log('SHC all-courses: sitemap not updated (' + e.message + ')'); }
+  console.log('SHC all-courses: wrote all-courses.html with ' + total + ' links in ' + prefixes.length + ' groups');
+}
+
+// 6) Homepage meta description: index.html shipped without one. Added at build time
+// with copy that is true of the site as it stands. Idempotent.
+function addHomeDescription() {
+  const fs3 = require('fs');
+  const path3 = require('path');
+  const DESC = 'IGNOU solved assignment 2026-27 PDFs in Hindi and English, one page per course code, plus IGNOU study guides and exam updates. Independent, student-run; not affiliated with IGNOU.';
+  const fp = path3.join(ROOT, 'index.html');
+  let h = fs3.readFileSync(fp, 'utf8');
+  if (/<meta[^>]*name=["']description["']/i.test(h)) return;
+  const tag = '<meta name="description" content="' + DESC + '"/>\n';
+  if (h.indexOf('</head>') >= 0) {
+    h = h.replace('</head>', tag + '</head>');
+    fs3.writeFileSync(fp, h);
+    console.log('SHC home description: added');
+  }
+}
+
+// 10) Syllabus pages: each syllabus page is linked from its course assignment page, so the
+// two halves (structure and questions) point at each other. Idempotent via data-shc-syllabus.
+const SYLLABUS_LINKS = {
+  'begc-107-assignment-english.html': { code: 'BEGC-107', href: '/begc-107-syllabus' },
+  'begc-103-assignment-english.html': { code: 'BEGC-103', href: '/begc-103-syllabus' }
+};
+function addSyllabusLinks() {
+  const fs6 = require('fs');
+  const path6 = require('path');
+  let done = 0;
+  for (const file of Object.keys(SYLLABUS_LINKS)) {
+    const p = path6.join(ROOT, file);
+    let h;
+    try { h = fs6.readFileSync(p, 'utf8'); } catch (e) { continue; }
+    if (h.indexOf('data-shc-syllabus') >= 0) continue;
+    const d = SYLLABUS_LINKS[file];
+    const block = '<p data-shc-syllabus="1" style="margin:18px 0;padding:14px 16px;background:#eef2ff;border-radius:10px;font-size:15px">'
+      + '<strong>Before you write:</strong> read the <a href="' + d.href + '">' + d.code + ' syllabus structure</a> - the official blocks and what each one covers - so your answers match the blocks the questions come from.</p>';
+    const idx = h.lastIndexOf('</main>');
+    if (idx < 0) continue;
+    h = h.slice(0, idx) + block + h.slice(idx);
+    fs6.writeFileSync(p, h);
+    done++;
+  }
+  // keep both syllabus pages in the sitemap
+  try {
+    const smP = path6.join(ROOT, 'sitemap.xml');
+    let sm = fs6.readFileSync(smP, 'utf8');
+    let changed = false;
+    for (const slug of ['begc-107-syllabus', 'begc-103-syllabus']) {
+      if (sm.indexOf('studenthelpclub.in/' + slug + '<') >= 0) continue;
+      sm = sm.replace('</urlset>', '  <url>\n    <loc>https://www.studenthelpclub.in/' + slug + '</loc>\n    <lastmod>' + new Date().toISOString().slice(0, 10) + '</lastmod>\n  </url>\n</urlset>');
+      changed = true;
+    }
+    if (changed) fs6.writeFileSync(smP, sm);
+  } catch (e) { console.log('SHC syllabus: sitemap not updated (' + e.message + ')'); }
+  console.log('SHC syllabus links: added to ' + done + ' course pages');
+}
+
+// 5) Related-course internal links: every course page links to its siblings in the
+// same course family, so the ~476 course pages are crawlable as clusters instead of
+// dead ends. Built only from pages that exist in the repo; nothing is invented.
+// Idempotent: a page that already carries the block is skipped.
+function addRelatedLinks() {
+  const fs2 = require('fs');
+  const path2 = require('path');
+  const RE = /^([a-z]{3,5})-(\d{3})-assignment(-english)?\.html$/;
+  const HUBS = {
+    bag: 'bag-solved-assignments.html',
+    bam: 'bam-solved-assignments.html',
+    bcomg: 'bcomg-solved-assignments.html',
+    mhd: 'mhd-solved-assignments.html',
+    mps: 'mps-solved-assignments.html',
+    mso: 'mso-solved-assignments.html'
+  };
+  const pages = [];
+  for (const f of fs2.readdirSync(ROOT)) {
+    const m = f.match(RE);
+    if (!m) continue;
+    pages.push({ file: f, prefix: m[1], code: (m[1] + '-' + m[2]).toUpperCase(), eng: !!m[3] });
+  }
+  const byPrefix = {};
+  for (const p of pages) (byPrefix[p.prefix] = byPrefix[p.prefix] || []).push(p);
+  let done = 0;
+  for (const p of pages) {
+    const fp = path2.join(ROOT, p.file);
+    let h = fs2.readFileSync(fp, 'utf8');
+    if (h.indexOf('data-shc-related') >= 0) continue;
+    if (h.indexOf('</main>') < 0) continue;
+    const sibs = (byPrefix[p.prefix] || [])
+      .filter(x => x.file !== p.file)
+      .sort((a, b) => (a.eng === p.eng ? 0 : 1) - (b.eng === p.eng ? 0 : 1) || a.code.localeCompare(b.code))
+      .slice(0, 10);
+    if (!sibs.length) continue;
+    const items = sibs.map(s => '<li><a class="text-indigo-600 hover:underline" href="/' + s.file.replace(/\.html$/, '') + '">' +
+      s.code + ' Solved Assignment ' + (s.eng ? 'English' : 'Hindi') + ' 2026-27</a></li>').join('');
+    const hub = HUBS[p.prefix];
+    const hubLink = hub ? '<a class="text-indigo-600 hover:underline" href="/' + hub + '">All ' +
+      p.prefix.toUpperCase() + ' solved assignments</a> &middot; ' : '';
+    const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-related="1" aria-labelledby="shc-related-h">'
+      + '<h2 id="shc-related-h" class="text-xl font-bold text-slate-900 mb-3">Other ' + p.prefix.toUpperCase() + ' solved assignments (2026-27)</h2>'
+      + '<ul class="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">' + items + '</ul>'
+      + '<p class="mt-4 text-sm">' + hubLink + '<a class="text-indigo-600 hover:underline" href="/all-courses">All IGNOU courses</a></p>'
+      + '</section>\n';
+    h = h.replace('</main>', block + '</main>');
+    fs2.writeFileSync(fp, h);
+    done++;
+  }
+  console.log('SHC related links: added to ' + done + ' course pages');
+}
+
+// 8) Internal link normaliser: every internal href should point at the final URL
+// (https://www.studenthelpclub.in, no .html). Vercel 308s .html and 307s non-www, so
+// each of those links costs a redirect hop for users and crawlers alike.
+function normaliseInternalLinks() {
+  const fs5 = require('fs');
+  const path5 = require('path');
+  let touched = 0;
+  for (const f of fs5.readdirSync(ROOT)) {
+    if (!f.endsWith('.html')) continue;
+    const fp = path5.join(ROOT, f);
+    let h = fs5.readFileSync(fp, 'utf8');
+    const before = h;
+    h = h.replace(/https:\/\/www\.studenthelpclub\.in\/([A-Za-z0-9._\/-]+?)\.html/g, 'https://www.studenthelpclub.in/$1');
+    h = h.replace(/https:\/\/studenthelpclub\.in\//g, 'https://www.studenthelpclub.in/');
+    h = h.replace(/href="\/([A-Za-z0-9._\/-]+?)\.html"/g, 'href="/$1"');
+    h = h.replace(/href="([A-Za-z0-9._-]+?)\.html"/g, function (m, p1) { return p1 === 'index' ? 'href="/"' : 'href="' + p1 + '"'; });
+    if (h !== before) { fs5.writeFileSync(fp, h); touched++; }
+  }
+  console.log('SHC internal links: normalised on ' + touched + ' pages');
+}
+
+// 9) Homepage H1: the live H1 read "IGNOU Study PDFs", which is not what anyone
+// searches for. Give it the term the page competes for, still honest about what
+// is sold: solved assignment PDFs in Hindi and English. Idempotent.
+function fixHomeH1() {
+  const fs6 = require('fs');
+  const path6 = require('path');
+  const fp = path6.join(ROOT, 'index.html');
+  let h = fs6.readFileSync(fp, 'utf8');
+  const OLD = 'IGNOU <span class="text-yellow-400">Study PDFs</span>';
+  const NEW = 'IGNOU Solved Assignment 2026-27 PDF <span class="text-yellow-400">(Hindi &amp; English)</span>';
+  if (h.indexOf(OLD) < 0) return;
+  h = h.replace(OLD, NEW);
+  fs6.writeFileSync(fp, h);
+  console.log('SHC home h1: updated');
+}
+
+// 10) Homepage static links: the course grid is rendered client-side, so the
+// homepage shipped only ~28 crawlable internal links. Add a compact block of
+// plain links (programme hubs, the all-courses index, and the course codes with
+// the most real Search Console impressions) so crawlers reach the pages and a
+// phone visitor gets a usable index. Only links to pages that exist. Idempotent.
+function addHomeStaticLinks() {
+  const fs7 = require('fs');
+  const path7 = require('path');
+  const fp = path7.join(ROOT, 'index.html');
+  let h = fs7.readFileSync(fp, 'utf8');
+  if (h.indexOf('data-shc-home-links') >= 0) return;
+  const HUBS = [['bag', 'BAG'], ['bam', 'BAM'], ['bcomg', 'BCOMG'], ['mhd', 'MHD'], ['mps', 'MPS'], ['mso', 'MSO']];
+  const hubItems = HUBS.filter(x => fs7.existsSync(path7.join(ROOT, x[0] + '-solved-assignments.html')))
+    .map(x => '<li><a class="text-indigo-600 hover:underline" href="/' + x[0] + '-solved-assignments">' + x[1] + ' solved assignments</a></li>').join('');
+  const TOP = ['BEGC-103', 'BHDC-104', 'BEGC-107', 'BHDC-105', 'BEGE-141', 'BEGC-133', 'BHIE-143', 'BHDS-184'];
+  const topItems = TOP.map(code => {
+    const slug = code.toLowerCase();
+    const cands = [slug + '-assignment-english.html', slug + '-assignment.html'];
+    const f = cands.filter(c => fs7.existsSync(path7.join(ROOT, c)))[0];
+    if (!f) return '';
+    return '<li><a class="text-indigo-600 hover:underline" href="/' + f.replace(/\.html$/, '') + '">' + code + ' solved assignment 2026-27</a></li>';
+  }).join('');
+  const block = '<section class="max-w-7xl mx-auto px-4 sm:px-6 pb-10" data-shc-home-links="1" aria-labelledby="shc-home-links-h">'
+    + '<h2 id="shc-home-links-h" class="text-xl md:text-2xl font-black uppercase italic text-slate-800 mb-4">IGNOU solved assignments by course</h2>'
+    + '<div class="grid grid-cols-1 sm:grid-cols-2 gap-6">'
+    + '<div><h3 class="text-sm font-black uppercase tracking-wide text-slate-700 mb-2">By programme</h3>'
+    + '<ul class="grid grid-cols-1 sm:grid-cols-2 gap-y-1 text-sm">' + hubItems
+    + '<li><a class="text-indigo-600 hover:underline" href="/all-courses">All IGNOU courses</a></li></ul></div>'
+    + '<div><h3 class="text-sm font-black uppercase tracking-wide text-slate-700 mb-2">Most searched course codes</h3>'
+    + '<ul class="grid grid-cols-1 sm:grid-cols-2 gap-y-1 text-sm">' + topItems + '</ul></div>'
+    + '</div></section>\n';
+  if (h.indexOf('</main>') < 0) return;
+  h = h.replace('</main>', block + '</main>');
+  fs7.writeFileSync(fp, h);
+  console.log('SHC home links: static block added');
+}
+
+// 11) Official assignment paper, per course. The text below is read from that
+// course's own assignment PDF on ignou.ac.in (the exact URL is in `src`), so it
+// is unique per page and checkable by the student: printed questions, marks,
+// instructions and submission deadlines. Nothing here is generated or reworded
+// from another page. Add a course only after reading its PDF.
+const OFFICIAL_PAPER = {
+  "begc-109-assignment-english": {
+    code: "BEGC-109",
+    title: "British Romantic Literature",
+    session: "July 2026 and January 2027 sessions",
+    src: "https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-109-26-27.pdf",
+    pattern: "Tutor Marked Assignment, Max Marks 100: answer any five questions, all questions carry equal marks (20 x 5 = 100). The booklet states that the assignment covers the entire course.",
+    items: [
+      "What do you understand by the term ‘Romanticism’? Discuss the historical and intellectual background of the British Romantic movement.",
+      "Would you consider Thomas Gray and William Collins precursors of the Romantic movement? Give reasons for your answer.",
+      "Compare and contrast the two ‘contrary states of the human soul’ as presented in Blake’s Songs of Innocence and Songs of Experience.",
+      "Discuss Wordsworth’s views on the language of poetry and poetic diction as set out in the Preface to Lyrical Ballads.",
+      "Discuss the role of the supernatural in “The Rime of the Ancient Mariner”.",
+      "Critically analyse the theme of sin, suffering and redemption in “The Rime of the Ancient Mariner”.",
+      "Write a critical appreciation of Shelley’s “Ode to the West Wind”."
+    ]
+  },
+  "begc-111-assignment-english": {
+    code: "BEGC-111",
+    title: "Women’s Writing",
+    session: "July 2026 and January 2027 sessions",
+    src: "https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-111-26-27.pdf",
+    pattern: "Tutor Marked Assignment, Max Marks 100, in three sections, all sections to be attempted: Section A explanation of the given passages with reference to context; Section B four questions at 10 marks each (4x10=40); Section C two questions at 20 marks each (2x20=40). The paper is based on Blocks 1 to 4.",
+    items: [
+      "Section A: explain the given passages with reference to context, for example the lines beginning “See how the letters move / in the eyes of the mind” and “My nights passed reciting holy verses for you”.",
+      "Section B (10 marks each): how Pandita Ramabai’s early life experiences shaped her journey as a social reformer; critically evaluate Mary Wollstonecraft’s views on female education; the transformation of the wallpaper in “The Yellow Wallpaper” and how the narrator’s changing perception mirrors her mental state; how Virginia Woolf’s “The Legacy” reflects her concerns about marriage and the hidden lives of women.",
+      "Section C (20 marks each): why it is important to rewrite historical and mythological narratives from women’s perspectives, with reference to Nabaneeta Deb Sen, Lakshmi Kannan and Naseem Shafaie; the portrayal of women characters in Sunlight on a Broken Column."
+    ]
+  },
+  "begc-132-assignment-english": {
+    code: "BEGC-132",
+    title: "Selections from Indian Writing: Cultural Diversity",
+    session: "July 2026 and January 2027 sessions",
+    src: "https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-132-26-27.pdf",
+    pattern: "Tutor Marked Assignment, Max Marks 100, in three sections, all sections to be attempted: Section A four passages to explain at 10 marks each (4x10=40); Section B two questions at 10 marks each (2x10=20); Section C two questions at 20 marks each (2x20=40). The paper is based on Blocks 1 to 4.",
+    items: [
+      "Section A (4x10=40): explain the given passages with reference to context, including lines such as “Those the masters are slaves / Their slaves are those who are not masters” and “These are the colours of destiny”.",
+      "Section B (2x10=20): how a change in perspective affects the impact of a narrative, with reference to ‘Sapa Vimochanam’; the importance of oral tradition with reference to the literature of North East India.",
+      "Section C (2x20=40): the relevance of Indian English literature with reference to the views of M. K. Naik and Raja Rao; the employment of secular legends and stories by medieval Bhakti and Sufi poets and the commonalities between the two movements."
+    ]
+  },
+  'bhdc-108-assignment': {
+    code: 'BHDC-108',
+    title: 'भाषा विज्ञान और हिंदी भाषा',
+    session: 'जुलाई 2026 और जनवरी 2027 सत्र',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BHDC-108-2026-27.pdf',
+    label: 'सत्रीय कार्य',
+    intro: 'IGNOU के अपने सत्रीय कार्य पेपर से (नीचे लिंक): ',
+    pattern: 'कुल 100 अंक, तीन खंडों में। खंड क में तीन प्रश्न (15x3=45, लगभग 750 शब्द), खंड ख में दो प्रश्न (15x2=30, लगभग 750 शब्द), खंड ग में पाँच लघु विषय (5x5=25, लगभग 250 शब्द)।',
+    items: [
+      'खंड क (15x3=45, लगभग 750 शब्द): आधुनिक काल में हिंदी के विकास के विविध चरणों पर प्रकाश डालिए; स्वनिम का स्वरूप स्पष्ट करते हुए स्वनिम की विशेषताएँ बताइए; संयुक्त वाक्य की रचना प्रक्रिया का विवेचन कीजिए।',
+      'खंड ख (15x2=30, लगभग 750 शब्द): पश्चिमी हिन्दी की बोलियों का परिचय दीजिए; देवनागरी लिपि के संदर्भ में किए गए सुधार के प्रयासों का विस्तार से विवेचन कीजिए।',
+      'खंड ग (5x5=25, लगभग 250 शब्द): भाषा और बोली; संकेत ग्रह; क्रिया विशेषण उपवाक्य; देवनागरी लिपि के गुण एवं दोष; संपर्क भाषा।'
+    ],
+    deadlines: 'पेपर पर छपी अंतिम तिथियाँ बिना वर्ष के: दिसंबर माह की सत्रांत परीक्षा के लिए 31 अक्टूबर और जून माह की सत्रांत परीक्षा के लिए 30 अप्रैल। सत्रीय कार्य अध्ययन केंद्र के संयोजक के पास जमा करें। पेपर में यह भी लिखा है कि परीक्षा में बैठने से पहले सत्रीय कार्य करना अनिवार्य है।',
+    foot: ' उत्तर अपने हाथ से और अपने शब्दों में लिखें।',
+  },
+  'bpag-171-assignment-english': {
+    code: 'BPAG-171',
+    title: 'Disaster Management',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOSS/assignments/BPAG-171-English-2026-27.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks in three sections, all questions to be attempted: Section A 2x20=40, Section B 3x10=30, Section C 5x6=30.',
+    items: [
+      'Section A (2x20=40): the concepts of risk and vulnerability and their significance in disaster management; the institutional framework established under the National Disaster Management Act, 2005.',
+      'Section B (3x10=30): a note on climatological disasters; the disaster management cycle and its major phases; the frameworks and methods of damage assessment.',
+      'Section C (5x6=30): a note on earthquake and tsunami; heat waves and cold waves; the importance of shelter during a disaster; what is meant by climate change; the concept of Community Based Disaster Management.'
+    ],
+    deadlines: 'The paper prints its own last dates, and they are later than most courses: 30 April 2027 for students enrolled in July 2026 and 31 October 2027 for students enrolled in January 2027, to the Coordinator of your Study Centre.',
+    foot: ' Write the answers in your own hand and in your own words; keep a copy and take a receipt from your Study Centre.',
+  },
+  'begc-105-assignment-english': {
+    code: 'BEGC-105',
+    title: 'American Literature',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-105-26-27.pdf',
+    pattern: 'Tutor Marked Assignment, Max Marks 100, in three sections, all questions to be attempted: Section A reference to context, marked 5x4=20 (the paper prints four passages); Section B four questions in about 300 words each, marked 5x4=20; Section C four questions in about 600 words each, 4x15=60.',
+    items: [
+      'Section A (marked 5x4=20, four passages printed): explain with reference to the context - Emily Dickinson, "\u201cHope\u201d is the thing with feathers"; Walt Whitman, "O Captain! my Captain!"; Ralph Waldo Emerson, "Earth laughs in flowers, to see her boastful boys"; and "Far or forgot to me is near; shadow and sunlight are the same".',
+      'Section B (about 300 words each): the use of symbols in The Scarlet Letter; a critical appreciation of "Because I could not stop for Death"; Hemingway\u2019s "iceberg" technique of narration with reference to his short stories; the beginnings of American drama and the influences that shaped its growth.',
+      'Section C (about 600 words each, 4x15=60): All My Sons as a critique of the American Dream; the character of Hester Prynne and her transformation in The Scarlet Letter; the growth and development of the American short story and its prominent practitioners; the Native American experience in Sherman Alexie\u2019s poetry, with reference to the prescribed poem.'
+    ],
+    deadlines: 'The paper prints its own last dates: 30 March 2027 for the July 2026 batch (June examination) and 30 September 2027 for the January batch (December term end examination). Note that this course prints 30 March, not 31 March like most courses.',
+    foot: ' The paper asks for a handwritten assignment in your own words; keep a copy and take a receipt from your Study Centre.',
+  },
+  'begc-108-assignment-english': {
+    code: 'BEGC-108',
+    title: 'British Literature: 18th Century',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-108-BAFEG-2026-27.pdf',
+    pattern: 'Tutor Marked Assignment, Max Marks 100, in three sections, all sections to be attempted: Section A four short notes at 4x5=20; Section B five questions at 5x10=50; Section C two questions at 2x15=30. The paper is based on Blocks 1 to 4.',
+    items: [
+      'Section A (short notes, 4x5=20): realism in Robinson Crusoe; travel writing in the eighteenth century; Comedy of Manners; Graveyard Poetry.',
+      'Section B (5x10=50): the importance of labour and self-reliance in Robinson Crusoe; Gulliver as the narrator of Gulliver\u2019s Travels; the portrayal of the Houyhnhnms and the Yahoos in Gulliver\u2019s Travels; the character of Millamant in The Way of the World; how Thomas Gray uses nature and evening imagery in Elegy Written in a Country Churchyard.',
+      'Section C (2x15=30): compare Robinson Crusoe and Gulliver as travellers, and how their journeys change their understanding of themselves and the world; the themes of death, memory and human equality in Gray\u2019s Elegy Written in a Country Churchyard.'
+    ],
+    deadlines: 'The paper prints its own last dates: 31 March for the June examination and 30 September for the December examination.',
+    foot: ' The paper asks for a handwritten assignment in your own words. IGNOU prints these same questions for July 2026 and January 2027 in the copy filed for the BA (FEG) programme; the copy filed for BA English (Hons) still carries the previous year\u2019s session heading inside, which is why the questions are quoted from the first.',
+  },
+  'bhic-101-assignment-english': {
+    code: 'BHIC-101',
+    title: 'History of India-I',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOSS/assignments/BHIC-101-E-26-27.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks in three assignments, all questions to be attempted: Assignment I two questions at 2x20=40 in about 500 words each; Assignment II three questions at 3x10=30 in about 250 words each; Assignment III five questions at 5x6=30 in about 100 words each. The paper is based on Blocks 1 to 4.',
+    items: [
+      'Assignment I (about 500 words each, 2x20=40): the literary and archaeological sources used in reconstructing ancient Indian history; the Neolithic revolution and the major sites of Neolithic culture in India.',
+      'Assignment II (about 250 words each, 3x10=30): the changes in religion, society and economy from the pre-Vedic to the post-Vedic phase; science and technology in ancient India; Maurya administration.',
+      'Assignment III (about 100 words each, 5x6=30): rock paintings; the famous Iron Age site of north India; Indian philosophy and its vision of environment; the Saptang theory; the position of women in early India.'
+    ],
+    deadlines: 'The paper prints its own schedule: 31 March 2027 for July 2026 session students and 30 September 2027 for January 2027 session students, to the Coordinator of your Study Centre. The assignment code is printed as BHIC-101/ASST/TMA/2026-2027.',
+    foot: ' The paper asks for answers in your own words within its word limits, a receipt from your Study Centre and a copy kept for yourself. Its introductory paragraph still describes the questions as economics questions (DCQ, MCQ, SCQ), a leftover in IGNOU\u2019s own file; the questions themselves are history questions.',
+  },
+  'begc-101-assignment-english': {
+    code: 'BEGC-101',
+    title: 'Indian Classical Literature',
+    session: 'July 2026 session',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-101-2026.pdf',
+    pattern: 'Tutor Marked Assignment, Max Marks 100, in two sections, all questions to be attempted: Section A four reference-to-context passages in about 100 words each, 4x5=20; Section B four questions in about 350 words each, 4x20=80. The paper is based on Blocks 1 to 4.',
+    items: [
+      'Section A (about 100 words each, 4x5=20): explain with reference to the context - "you shall be lost in his thoughts: though you goad his memory hard he shall fail to remember you"; "Today Brahmins representing all four Vedas shall consecrate you, assisted by the very priest of the Pandavas, while you are seated on the tiger skin"; the exchange between Madanika and Vasantasena ("it is my love that prompts me to inquire, and not the disposition to find faults"), and Cattan\u2019s reply beginning "Listen, holy one! One night, in the ancient city of Maturai of immaculate fame".',
+      'Section B (about 350 words each, 4x20=80): the role of nature as an active participant in the development of the plot in Abhijnana Shakuntalam; Vidura\u2019s wisdom and ethical counsel in The Mahabharata, and why his warnings fail to prevent the Kurukshetra war.',
+      'Section B continued: the portrayal of friendship, loyalty and sacrifice in Mrichchhakatika; and Kannagi as a symbol of justice, feminine strength and moral authority in Cilappatikaram.'
+    ],
+    deadlines: 'The paper prints its own last dates: 31 March for the June examination and 30 September for the December examination. The course code on the inner page is printed as "BEGC-101/2026 - 26".',
+    foot: ' The paper asks for a handwritten assignment in your own words, and for a copy of the assignment and a receipt from your Study Centre when you submit it.',
+  },
+  'begc-106-assignment-english': {
+    code: 'BEGC-106',
+    title: 'Popular Literature',
+    session: 'July 2026 session',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-106-2026.pdf',
+    pattern: 'Tutor Marked Assignment, Max Marks 100, in two sections, all questions to be attempted: Section A four short notes in about 100 words each, 4x5=20; Section B four questions in about 300 words each, printed as 16x5=80 even though the paper prints four questions. The paper is based on Blocks 1 to 4.',
+    items: [
+      'Section A (short notes, about 100 words each, 4x5=20): Mass Culture and Popular Culture; Fairy Tales in Children\u2019s Literature; The Unreliable Narrator; Graphic Memoir.',
+      'Section B (about 300 words each, printed as 16x5=80): the relationship between popular literature and the literary canon, with examples from the course; Alice\u2019s journey of identity and self-discovery in Through the Looking-Glass.',
+      'Section B continued: how Agatha Christie creates suspense and misdirection in The Murder of Roger Ackroyd; and Bhimayana as a graphic narrative that combines visual storytelling with social protest.'
+    ],
+    deadlines: 'The paper prints its own last dates: 31 March for the June TEE and 30 September for the December TEE.',
+    foot: ' The paper asks for a handwritten assignment in your own words, and for a copy of the assignment and a receipt from your Study Centre when you submit it.',
+  },
+  'bpsc-105-assignment-english': {
+    code: 'BPSC-105',
+    title: 'Introduction to Comparative Government and Politics',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOSS/assignments/BPSC-105-E-26-27.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks in three assignments, all questions to be attempted: Assignment I 2x20=40 (about 500 words each), Assignment II 3x10=30 (about 250 words each), Assignment III 5x6=30 (about 100 words each).',
+    items: [
+      'Assignment I (2x20=40, about 500 words): the comparative method and the principal strategies of comparison, and their utility in political analysis; capitalism and liberal democracy compared with socialism and the working of the socialist state.',
+      'Assignment II (3x10=30, about 250 words): the main features of the systems approach in comparative politics; decolonisation and the emergence of the state in the developing world; parliamentary supremacy and the rule of law in the United Kingdom.',
+      'Assignment III (5x6=30, about 100 words): nature, scope and utility of the comparative study of politics; the institutional approach; dependency and development in Brazil; federalism in Brazil and Nigeria; the role of the Communist Party in China.'
+    ],
+    deadlines: 'The paper prints its own last dates: 31 March 2027 for the July 2026 session and 30 September 2027 for the January 2027 session, submitted to the Coordinator of the Study Centre allotted to you.',
+    foot: ' Write the answers in your own hand and in your own words; keep a copy and take a receipt from your Study Centre.',
+  },
+  'bhic-110-assignment-english': {
+    code: 'BHIC-110',
+    title: 'History of India: 1757-1857',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOSS/assignments/BHIC-110-E-26-27.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks in three sections, all questions to be attempted: Assignment I 2x20=40 (about 500 words each), Assignment II 3x10=30 (about 250 words each), Assignment III 5x6=30 (about 100 words each).',
+    items: [
+      'Assignment I (2x20=40, about 500 words): the impact of the commercialisation of agriculture; the differences between the Orientalists and the Utilitarians.',
+      'Assignment II (3x10=30, about 250 words): whether the Ryotwari System succeeded in its objectives; what deindustrialisation is, in the colonial context; the causes of the Revolt of 1857.',
+      'Assignment III (5x6=30, about 100 words): the rise of the novel; the Mahalwari Settlement; Halipratha; city and countryside in the 19th century; the beginnings of indentured labour.'
+    ],
+    deadlines: 'The paper prints its own last dates: 31st March 2027 for July 2026 students and 30th September 2027 for January 2027 students, to the Coordinator of your Study Centre. It also notes your Regional Centre may allow online submission, to be checked on that Centre\'s website.',
+    foot: ' Write the answers in your own hand and in your own words; keep a copy and take a receipt from your Study Centre.',
+  },
+  'mpse-003-assignment': {
+    code: 'MPSE-003',
+    title: 'पाश्चात्य राजनीतिक चिंतन (प्लेटो से मार्क्स तक)',
+    session: 'जुलाई 2026 तथा जनवरी 2027 सत्र',
+    src: 'https://www.ignou.ac.in/viewFile/SOSS/assignments/MPSE-003-HINDI-2026-27.pdf',
+    label: 'सत्रीय कार्य',
+    intro: 'IGNOU के अपने सत्रीय कार्य पेपर से (नीचे लिंक): ',
+    pattern: 'कुल 100 अंक। पाँच प्रश्नों के उत्तर दीजिए, प्रत्येक खंड से कम से कम दो प्रश्न चुनिए। प्रत्येक उत्तर लगभग 500 शब्दों में, प्रत्येक प्रश्न 20 अंक का (5x20=100)।',
+    items: [
+      'खंड I, प्रश्न 1-4 (प्रत्येक 20 अंक, लगभग 500 शब्द): प्लेटो के राजनीतिक दर्शन का मूल्यांकन कीजिए और पाश्चात्य राजनीतिक चिंतन में प्लेटो का क्या योगदान है? "Aristotle is a status-quoist" इस कथन के आलोक में क्रांति के संबंध में अरस्तू के विचारों की परीक्षा कीजिए; आस्था (Faith) और तर्क (Reason) के बीच संबंधों पर संत थॉमस एक्विनास के विचार क्या थे? मैकियावेली द्वारा प्रतिपादित शासन के विभिन्न स्वरूपों का वर्गीकरण व्याख्या कीजिए।',
+      'खंड I, प्रश्न 5 (लगभग 250 शब्दों में संक्षिप्त टिप्पणियाँ): थॉमस हॉब्स का सामाजिक अनुबंध; जॉन लॉक की प्राकृतिक अवस्था और प्राकृतिक अधिकार।',
+      'खंड II, प्रश्न 6-10 (प्रत्येक 20 अंक): रूसो की सामान्य इच्छा (General Will) की प्रकृति और प्रमुख विशेषताओं की परीक्षा; नागरिकता और लोकतंत्र के संबंध में बर्क के विचारों पर संक्षिप्त टिप्पणी; उपयुक्त उदाहरणों सहित कांट की "निरपेक्ष आदेश" (Categorical Imperative) की अवधारणा की व्याख्या; "अब तक के विद्यमान समाज का इतिहास वर्ग संघर्ष का इतिहास रहा है" कथन की व्याख्या एवं विवेचना; संक्षिप्त टिप्पणियाँ (लगभग 250 शब्द) - लोकतांत्रिक सरकार और कल्याणकारी राज्य के संबंध में बेंथम के विचार; "राज्य पृथ्वी पर ईश्वर की पदयात्रा है" (The State is the March of God on Earth)।'
+    ],
+    deadlines: 'पेपर पर छपी अंतिम तिथियाँ: जुलाई 2026 सत्र के लिए 31 मार्च 2027, और जनवरी 2027 सत्र के लिए 30 सितंबर 2027। असाइनमेंट अपने अध्ययन केंद्र के समन्वयक को जमा करें, रसीद लें और एक प्रति अपने पास रखें।',
+    foot: ' उत्तर अपने हाथ से और अपने शब्दों में लिखें।',
+  },
+  'bpsc-103-assignment': {
+    code: 'BPSC-103',
+    title: 'राजनीतिक सिद्धांत - अवधारणाएँ एवं बहसें',
+    session: 'जुलाई 2026 तथा जनवरी 2027 सत्र',
+    src: 'https://www.ignou.ac.in/viewFile/SOSS/assignments/BPSC-103-E-H-26-27.pdf',
+    label: 'सत्रीय कार्य',
+    intro: 'IGNOU के अपने सत्रीय कार्य पेपर से (नीचे लिंक): ',
+    pattern: 'कुल 100 अंक, तीन असाइनमेंट में। सभी प्रश्नों के उत्तर दीजिए: असाइनमेंट I में दो प्रश्न (2x20=40, लगभग 500 शब्द), असाइनमेंट II में तीन प्रश्न (3x10=30, लगभग 250 शब्द), असाइनमेंट III में पाँच लघु प्रश्न (5x6=30, लगभग 100 शब्द)।',
+    items: [
+      'असाइनमेंट I (2x20=40, लगभग 500 शब्द): स्वतंत्रता की सकारात्मक और नकारात्मक अवधारणाओं के बीच अंतर स्पष्ट कीजिए। अलगाव (Alienation) को परिभाषित कीजिए तथा चर्चा कीजिए कि यह वस्तु-पूजा (Fetishism) और वस्तुकरण (Objectification) से किस प्रकार भिन्न है।',
+      'असाइनमेंट II (3x10=30, लगभग 250 शब्द): जॉन रॉल्स की स्वतंत्रता संबंधी अवधारणा क्या है? नॉजिक के अनुसार, समतावादी समाज किस प्रकार लोगों को उनके आत्मसम्मान से वंचित करता है? स्पष्ट कीजिए। चर्चा कीजिए कि योग्यता (Merit) और अधिकार-प्राप्ति (Entitlement), पात्रता अथवा अपने कर्मों के अनुरूप प्राप्ति (Desert) से किस प्रकार भिन्न हैं।',
+      'असाइनमेंट III (5x6=30, लगभग 100 शब्द): सामाजिक न्याय (Social Justice)। जलवायु परिवर्तन (Climate Change)। राजनीतिक दायित्व (Political Obligation)। सविनय अवज्ञा (Civil Disobedience)। सहिष्णुता (Tolerance)।'
+    ],
+    deadlines: 'पेपर पर छपी अंतिम तिथियाँ: जुलाई 2026 सत्र के लिए 31 मार्च 2027, और जनवरी 2027 सत्र के लिए 30 सितंबर 2027। असाइनमेंट अपने अध्ययन केंद्र के समन्वयक को जमा करें।',
+    foot: ' उत्तर अपने हाथ से और अपने शब्दों में लिखें; सत्रीय कार्य की एक प्रति अपने पास रखें और अध्ययन केंद्र से रसीद लें।',
+  },
+  'begc-103-assignment-english': {
+    code: 'BEGC-103',
+    title: 'Indian Writing in English',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-103-2026-27.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks, based on Blocks 1 to 4. The paper prints eight questions and says: Answer any five questions. All questions carry equal marks. Each question is worth 20 marks.',
+    items: [
+      "In what ways does the tiger's interactions with other characters reflect their internal conflicts in 'A Tiger for Malgudi'? (20)",
+      "Analyze the character of Raja in 'The Binding Vine'. How does the author portray her complexities and inner conflicts? (20)",
+      "Explain the significance of the title 'The Other Women' in the context of the short story by Dina Mehta. (20)",
+      'Compare and contrast the writing styles of Kamala Das, A K Ramanujan, and Nissim Ezekiel. How do their unique styles contribute to the realm of Indian English poetry? (20)',
+      "Discuss the role of tradition and modernity in 'Swimming Lessons' by Rohinton Mistry. How do these themes shape the narrative and character development? (20)",
+      "Explain the use of symbolism in 'The Lost Child' by Mulk Raj Anand. How does the author enhance the narrative through symbolic elements? (20)",
+      'Identify and discuss the recurring motifs in the poetry of Sarojini Naidu. How do these motifs contribute to the thematic depth of her works? (20)',
+      "Explain the theme of women empowerment as depicted in 'The Binding Vine'. (20)"
+    ],
+    deadlines: 'For the June Term End Examination the last date printed is 30 April; for the December examination it is 31 October.'
+  },
+  'begc-107-assignment-english': {
+    code: 'BEGC-107',
+    title: 'British Poetry and Drama - 17th and 18th Century',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-107-26-27.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks based on Blocks 1 to 4, in three sections: Section A short notes on any four of five topics at 5 marks each (20), Section B any five of six questions at 10 marks each (50), Section C both questions at 15 marks each (30).',
+    items: [
+      'Section A, short notes (5 marks each, any four): Marlowian tragedy; John Webster\'s satire; the Augustan Age; pastoral poetry; the Cardinal in The Duchess of Malfi.',
+      'Section B (10 marks each, any five): themes of power and corruption in The Duchess of Malfi; compare Milton\'s L\'Allegro and Il Penseroso; the central arguments of Pope\'s An Essay on Criticism; poetic diction in Mac Flecknoe; central features of Jacobean drama; the characters of Belinda and Clarissa in The Rape of the Lock.',
+      'Section C (15 marks each, both): comment on Lycidas as a pastoral elegy; compare the mock-heroic elements in Mac Flecknoe and The Rape of the Lock.'
+    ],
+    deadlines: 'The paper prints its own last dates: 31 March for the TEE July session and 30 September for the TEE January session, plus the usual instruction to keep a copy and take a receipt from your study centre.'
+  },
+  'bege-141-assignment-english': {
+    code: 'BEGE-141',
+    title: 'Understanding Prose',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGE-141-26-27.pdf',
+    pattern: 'BAG elective of 100 marks based on Blocks 1 to 4. The paper says to answer all questions: Section A four short notes in about 200 words each at 5 marks (20), Section B four answers in about 350 words each at 7.5 marks (30), Section C five answers in about 600 words each at 10 marks (50).',
+    items: [
+      'Section A, short notes in about 200 words (4 x 5 = 20): the difference between image and symbol; characteristics of expository prose; the travelogue; personification.',
+      'Section B, in about 350 words (4 x 7.5 = 30): how the idea of England is built in the colonised mind and causes a crisis of identity in Jamaica Kincaid\'s "On Seeing England for the First Time"; the significance of the subtitle "To Whom Shall I Tell My Grief?" in Chekhov\'s story; how Bill Aitken turns a railway journey into an exploration of India; Anne Frank as a child, a diarist and a witness to history.',
+      'Section C, in about 600 words (5 x 10 = 50): "Shooting an Elephant" as an expository essay without the argumentative mode; Gandhi\'s journey toward self-knowledge in his autobiography; Margaret Laurence\'s simple but forceful style; "Mother" as a strong, idealistic and uncompromising woman; "The Quest of Man" as a philosophical letter addressed to Indira Gandhi.'
+    ],
+    deadlines: 'IGNOU\'s standard instruction applies: submit before the Term End Examination, keep a copy and take a receipt from your study centre.'
+  },
+  'bhie-143-assignment-english': {
+    code: 'BHIE-143',
+    title: 'History of Environment',
+    session: '2026-27 (assignment code BHIE-143/ASST/TMA/2026-27)',
+    src: 'https://www.ignou.ac.in/viewFile/SOSS/assignments/BHIE-143-26-27-E.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks in three sections, all questions to be answered: Section 1 two answers in about 500 words at 20 marks each (40), Section 2 three answers in about 250 words at 10 marks each (30), Section 3 five short notes in about 100 words at 6 marks each (30).',
+    items: [
+      'Section 1, about 500 words each (20 x 2): what you understand by the term "Ecofeminism", with particular reference to ecofeminism in the Indian context; the role NGOs and environmental movements have played in India in protecting the environment.',
+      'Section 2, about 250 words each (10 x 3): the man-environment relationship, interaction and interface during medieval India; define "Green Imperialism" and assess the attitude of European colonialism towards it; how environmental elements such as forests and lakes are envisioned in Indian philosophy.',
+      'Section 3, short notes in about 100 words each (6 x 5): environmental history; the role of water resources in river-valley civilizations during ancient India; animal hunting under the East India Company; biodiversity and environmental protection; the Tinai concept during the Sangam age.'
+    ],
+    deadlines: 'The paper repeats IGNOU\'s standard instruction: submit through your study centre by the date fixed for your session, keep a copy of the assignment and insist on the study centre returning your evaluated script.'
+  },
+  'bhdc-104-assignment': {
+    code: 'BHDC-104',
+    title: 'आधुनिक हिंदी कविता (छायावाद तक)',
+    session: 'जुलाई 2026 तथा जनवरी 2027 सत्र',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BHDC-104-BAHDH-2026.pdf',
+    label: 'सत्रीय कार्य',
+    intro: 'IGNOU के अपने सत्रीय कार्य पेपर से (नीचे लिंक): ',
+    pattern: 'कुल 100 अंक, तीन खंडों में। नोट: सभी प्रश्नों के उत्तर दीजिए। खंड क में चार पद्यांशों की ससंदर्भ व्याख्या (10x4=40), खंड ख में चार प्रश्न लगभग 500 शब्दों में (10x4=40), खंड ग में चार प्रश्न लगभग 200 शब्दों में (5x4=20)।',
+    items: [
+      'खंड क (10x4=40), ससंदर्भ व्याख्या: पेपर में चार पद्यांश दिए गए हैं और हर एक की व्याख्या करनी है। पहला पद्यांश "अति ही सरल पंथ यह सुधो छल नहिं जाके माही..." से शुरू होता है, दूसरा "दिवसावसान का समय / मेघमय आसमान से उतर रही है..." से, तीसरा "मौन निमंत्रण / स्तब्ध ज्योत्स्ना में जब संसार..." से और चौथा "मैं क्षितिज मैं क्षितिज-भृकुटि पर घिर घूमिल..." से।',
+      'खंड ख (10x4=40, लगभग 500 शब्द): भारतेंदु का काव्य अलंकारों की भाषा से मुक्त है। कैसे? स्पष्ट कीजिए। द्विवेदी युगीन काव्य की साहित्यिक प्रवृत्तियों पर विचार कीजिए। मैथिलीशरण गुप्त के काव्य में व्यक्त युगीन संदर्भ पर प्रकाश डालिए। रामनरेश त्रिपाठी के जीवन, व्यक्तित्व और रचना संसार का परिचय दीजिए।',
+      'खंड ग (5x4=20, लगभग 200 शब्द): छायावाद की अंतर्वस्तु पर संक्षेप में विचार कीजिए। जयशंकर प्रसाद के काव्य की प्रमुख विशेषताओं को रेखांकित कीजिए। पंत जी के काव्य की अंतर्वस्तु पर संक्षेप में प्रकाश डालिए। महादेवी के काव्य पर संक्षेप में विचार कीजिए।'
+    ],
+    deadlines: 'पेपर पर छपी अंतिम तिथियाँ: जुलाई 2026 सत्र के लिए 31 मार्च 2027 (जून 2027 सत्रांत परीक्षा), और जनवरी 2027 सत्र के लिए 30 सितंबर 2027 (दिसंबर 2027 सत्रांत परीक्षा)।',
+    foot: ' उत्तर अपने हाथ से और अपने शब्दों में लिखें; सत्रीय कार्य की एक प्रति अपने पास रखें और अध्ययन केंद्र से रसीद लें।',
+  },
+  'bhdc-105-assignment': {
+    code: 'BHDC-105',
+    title: 'छायावादोत्तर हिंदी कविता',
+    session: 'जुलाई 2026 तथा जनवरी 2027 सत्र',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BHDC-105-BAHDH-2026-27.pdf',
+    label: 'सत्रीय कार्य',
+    intro: 'IGNOU के अपने सत्रीय कार्य पेपर से (नीचे लिंक): ',
+    pattern: 'कुल 100 अंक, तीन खंडों में। नोट: सभी प्रश्नों के उत्तर दीजिए। खंड क में चार पद्यांशों की ससंदर्भ व्याख्या (10x4=40), खंड ख में चार प्रश्न लगभग 500 शब्दों में (10x4=40), खंड ग में चार प्रश्न लगभग 200 शब्दों में (5x4=20)।',
+    items: [
+      'खंड क (10x4=40), ससंदर्भ व्याख्या: पेपर में चार पद्यांश दिए गए हैं, हर एक 10 अंक का। पहला "कई दिनों तक चूल्हा रोया, चक्की रही उदास..." से शुरू होता है, दूसरा "मैं न वह जो स्वप्न पर केवल सही करते..." से, तीसरा "यह दीप अकेला स्नेहभरा..." से और चौथा "चौड़ी सड़क गली पतली थी..." से।',
+      'खंड ख (10x4=40, लगभग 500 शब्द): प्रगतिवाद के अभिव्यंजना शिल्प पर प्रकाश डालिए। नयी कविता की प्रमुख प्रवृत्तियों पर विचार कीजिए। समकालीन कविता की शिल्पगत प्रवृत्तियों को रेखांकित कीजिए। नागार्जुन के काव्य में व्यक्त राजनीतिक व्यंग्य पर प्रकाश डालिए।',
+      'खंड ग (5x4=20, लगभग 200 शब्द): दिनकर के काव्य में राष्ट्रीय चेतना; अज्ञेय की काव्य संवेदना; केदारनाथ सिंह की कविता "बाघ" का विश्लेषण; सर्वेश्वरदयाल सक्सेना की कविताओं पर राजनीतिक विचारधाराओं का प्रभाव।'
+    ],
+    deadlines: 'पेपर पर छपी अंतिम तिथियाँ: जुलाई 2026 सत्र के लिए 31 मार्च 2027 (जून 2027 सत्रांत परीक्षा), और जनवरी 2027 सत्र के लिए 30 सितंबर 2027 (दिसंबर 2027 सत्रांत परीक्षा)।',
+    foot: ' उत्तर अपने हाथ से और अपने शब्दों में लिखें; सत्रीय कार्य की एक प्रति अपने पास रखें और अध्ययन केंद्र से रसीद लें।',
+  },
+  'bhds-184-assignment': {
+    code: 'BHDS-184',
+    title: 'रेडियो लेखन',
+    session: 'जुलाई 2026 तथा जनवरी 2027 सत्र',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BHDS-184-2026-HINDI.pdf',
+    label: 'सत्रीय कार्य',
+    intro: 'IGNOU के अपने सत्रीय कार्य पेपर से (नीचे लिंक): ',
+    pattern: 'कुल 100 अंक, तीन खंडों में। नोट: सभी प्रश्न अनिवार्य हैं। खंड क में दो प्रश्न लगभग 800 शब्दों में (20x2=40), खंड ख में चार प्रश्न लगभग 400 शब्दों में (10x4=40), खंड ग में चार टिप्पणियाँ 200 शब्दों में (5x4=20)।',
+    items: [
+      'खंड क (20x2=40, लगभग 800 शब्द): आकाशवाणी की नई सेवाओं के बारे में आप क्या जानते हैं? स्पष्ट कीजिए। रेडियो समाचार की संरचना और महत्त्व पर सोदाहरण प्रकाश डालिए।',
+      'खंड ख (10x4=40, लगभग 400 शब्द): उद्घोषणा में किन-किन बातों का ध्यान रखना आवश्यक है, उदाहरण के साथ; रेडियो वार्ता के लिए 500 शब्दों में स्क्रिप्ट; भेंटवार्ता के समय किन सावधानियों का ध्यान रखना आवश्यक होता है, सोदाहरण; किसी सांस्कृतिक कार्यक्रम के लिए 500 शब्दों में कमेंट्री की स्क्रिप्ट।',
+      'खंड ग (5x4=20, 200 शब्द): चार टिप्पणियाँ - रेडियो रूपक; डॉक्यूमेंट्री; कंपीयरिंग; रेडियो पत्रिका।'
+    ],
+    deadlines: 'पेपर पर छपी अंतिम तिथियाँ: जुलाई 2026 सत्र के लिए 31 मार्च 2027, और जनवरी 2027 सत्र के लिए 30 सितंबर 2027।',
+    foot: ' उत्तर अपने हाथ से और अपने शब्दों में लिखें; सत्रीय कार्य की एक प्रति अपने पास रखें और अध्ययन केंद्र से रसीद लें।',
+  },
+  'begc-131-assignment-english': {
+    code: 'BEGC-131',
+    title: 'Individual and Society',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-131-26-27.pdf',
+    pattern: 'Tutor Marked Assignment of 100 marks in three sections, all sections to be attempted: Section A 20 marks (reading comprehension 5x2=10 and a vocabulary matching exercise 5x2=10), Section B 3x10=30 (speech, dialogue, report), Section C 50 marks (email 10, essay 20, letter 20).',
+    items: [
+      'Section A, question 1 (5x2=10): read the passage on travel and responsible tourism, then answer five questions - how travel helps us understand other ways of life; two problems caused by excessive tourism; what responsible tourism means; how travel teaches adaptability; a suitable title for the passage.',
+      'Section A, question 2 (5x2=10): match five words with their meanings - perspective, customs, resources, adaptability, responsible, against a particular way of looking at something, traditions and accepted practices, useful materials or supplies, ability to adjust to change, acting with care and awareness.',
+      'Section B (3x10=30): a speech on "Small Steps towards a Healthy Lifestyle"; a dialogue between two friends planning an affordable holiday together; a report on a cultural festival organised in your institution or locality.',
+      'Section C (10+20+20=50): an email to a tourist information centre asking about accommodation and local transport; an essay on "Cultural Diversity Makes Society Richer"; a letter to a friend recovering from an illness suggesting simple ways to regain health and fitness.'
+    ],
+    deadlines: 'The paper prints its own last dates without years: 31st March for the June examination and 30th September for the December examination, plus the instruction to submit before the Term End Examination, keep a copy and take a receipt from your Study Centre.',
+  },
+  'begc-133-assignment-english': {
+    code: 'BEGC-133',
+    title: 'British Literature (BAG third semester)',
+    session: 'July 2026 and January 2027 sessions',
+    src: 'https://www.ignou.ac.in/viewFile/SOH/assignments/BEGC-133-26-27.pdf',
+    pattern: 'The paper says to answer all questions, in four sections, for a total of 100 marks: Section A 4 passages of 10 marks each, Section B 4 short notes of 5 marks each, Section C 2 short essays of 10 marks each, and Section D one essay of 20 marks.',
+    items: [
+      'Section A, explain with reference to the context (10 x 4 = 40): the "Is this a dagger, which I see before me" soliloquy from Macbeth; Lady Macbeth\'s "Out, damned spot!" sleepwalking speech; Raina\'s speech in Shaw\'s Arms and the Man about heroic ideas and the opera at Bucharest; and Arthur\'s "For now I see the true old times are dead" speech from Tennyson\'s Morte d\'Arthur.',
+      'Section B, short notes (5 x 4 = 20): the porter scene in Macbeth; the significance of the title Far From the Madding Crowd; the influence of Ibsen on Bernard Shaw\'s dramatic work; the central themes of Tennyson\'s Morte d\'Arthur.',
+      'Section C, short essays (10 x 2 = 20): the significance of the literary landscape of Wessex in Hardy\'s novels and the role of Nature in Far from the Madding Crowd; the allegorical significance of Tennyson\'s Morte d\'Arthur.',
+      'Section D (20): "Shakespeare skillfully employs soliloquys in his play Macbeth to explore the inner workings of the minds of his characters and to understand their intentions." Discuss.'
+    ],
+    deadlines: 'The paper prints its own last dates: 31 March for the June examination and 30 September for the December examination, plus the instruction to submit before the Term End Examination and take a receipt from your study centre.'
+  }
+};
+
+// 11) Course structure from IGNOU's own eGyankosh listing: blocks and the units inside
+// them, so the page carries the real course shape instead of a template. Data is per
+// course and comes from the eGyankosh community page; nothing here is generated prose.
+const EGY_COURSES = JSON.parse(require('fs').readFileSync(require('path').join(ROOT, 'egy-courses.json'), 'utf8'));
+
+function addCourseStructure() {
+  const fs9 = require('fs');
+  const path9 = require('path');
+  let done = 0;
+  for (const slug of Object.keys(EGY_COURSES)) {
+    const d = EGY_COURSES[slug];
+    const fp = path9.join(ROOT, slug + '.html');
+    if (!fs9.existsSync(fp)) continue;
+    let h = fs9.readFileSync(fp, 'utf8');
+    const marker = h.indexOf('data-shc-structure');
+    if (marker >= 0) {
+      const bs = h.lastIndexOf('<section', marker);
+      const be = h.indexOf('</section>', marker);
+      if (bs >= 0 && be > bs) h = h.slice(0, bs) + h.slice(be + '</section>'.length).replace(/^\n/, '');
+    }
+    const anchor = h.indexOf('<section id="buy"') >= 0 ? h.indexOf('<section id="buy"') : h.indexOf('</main>');
+    if (anchor < 0) continue;
+    const tidy = (x) => String(x).replace(/\s+/g, ' ').trim();
+    const cards = d.blocks.map(b => '<div class="bg-white rounded-2xl border p-5"><h3 class="font-extrabold text-slate-900 mb-2">' + tidy(b.name) + '</h3>'
+      + (b.units.length ? '<ul class="text-sm text-slate-600 list-disc pl-5 space-y-1">' + b.units.map(u => '<li>' + tidy(u) + '</li>').join('') + '</ul>' : '')
+      + '</div>').join('');
+    const nB = d.blocks.length;
+    const unitCount = d.blocks.reduce((n, b) => n + b.units.length, 0);
+    const blockWord = nB === 1 ? ' block' : ' blocks';
+    const src = '<a class="text-[#d32f2f] font-bold" href="' + (d.href.indexOf('http') === 0 ? d.href : 'https://egyankosh.ac.in' + d.href) + '" rel="nofollow noopener" target="_blank">eGyankosh listing for ' + d.code + '</a>';
+    const provenance = d.translated
+      ? 'The block and unit titles below are translated from IGNOU\'s Hindi eGyankosh listing for ' + d.code + '.'
+      : 'The block and unit titles below are IGNOU\'s own, taken from the ' + src + '.';
+    const lead = 'IGNOU publishes ' + d.code + ' ' + d.title + ' as ' + nB + blockWord
+      + (unitCount ? ', with ' + unitCount + (unitCount === 1 ? ' unit' : ' units') + ' across them' : '') + '. '
+      + (unitCount ? provenance : 'The block titles below are IGNOU\'s own, taken from the ' + src + '.')
+      + (unitCount ? ' Units are listed in the order IGNOU numbers them,' : '') + ' and the blocks run in the order the course is meant to be studied.';
+    // A short, factual summary built only from this page's own block and unit list, so a
+    // student can see what the paper covers before deciding. Rolled out to ten pages first.
+    const SUMMARY_SLUGS = new Set(['begc-132-assignment-english', 'bcoc-131-assignment-english', 'bcoc-132-assignment-english', 'bcoc-136-assignment', 'bcoe-141-assignment-english', 'bcog-171-assignment-english', 'bcos-183-assignment-english', 'bcos-184-assignment-english', 'bcos-186-assignment-english', 'becc-101-assignment-english']);
+    let summary = '';
+    if (nB > 0) { // all structure pages carry the summary
+      const first = d.blocks[0];
+      const last = d.blocks[nB - 1];
+      const firstUnit = first.units[0];
+      const lastUnit = last.units[last.units.length - 1];
+      const biggest = d.blocks.slice().sort((a, b) => b.units.length - a.units.length)[0];
+      const items = [];
+      items.push('Opens with ' + tidy(first.name) + (firstUnit ? ', starting at ' + tidy(firstUnit) : '') + '.');
+      // Some listings reuse the same block title twice (BHDA-101 has Block-1 and Block-4
+      // with the same title). "Opens with X, ends with X" reads like a mistake, so the
+      // closing line is dropped when the titles match once the block number is removed.
+      const blockTitle = (x) => tidy(x).replace(/^Block[-\s]*\d+\s*/i, '');
+      if (nB > 1 && blockTitle(last.name) !== blockTitle(first.name)) items.push('Ends with ' + tidy(last.name) + (lastUnit ? ', finishing at ' + tidy(lastUnit) : '') + '.');
+      if (biggest && biggest.units.length > 1) items.push('The largest block is ' + tidy(biggest.name) + ', with ' + biggest.units.length + ' units.');
+      items.push('Check this list against your question paper before you buy, so you know what the paper covers.');
+      summary = '<ul class="text-sm text-slate-700 mb-5 space-y-1 list-disc pl-5">' + items.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+    }
+    const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-structure="1" aria-labelledby="shc-structure-h">'
+      + '<h2 id="shc-structure-h" class="text-2xl font-black uppercase italic text-slate-800 mb-3">' + d.code + ' course structure: blocks and units</h2>'
+      + '<p class="text-sm text-slate-600 mb-4">' + lead + '</p>'
+      + summary
+      + '<div class="grid gap-4 sm:grid-cols-2">' + cards + '</div>'
+      + '</section>';
+    h = h.slice(0, anchor) + block + h.slice(anchor);
+    fs9.writeFileSync(fp, h);
+    done++;
+  }
+  console.log('SHC course structure: added to ' + done + ' pages');
+}
+
+function addOfficialPaper() {
+  const fs8 = require('fs');
+  const path8 = require('path');
+  for (const slug of Object.keys(OFFICIAL_PAPER)) {
+    const d = OFFICIAL_PAPER[slug];
+    const fp = path8.join(ROOT, slug + '.html');
+    if (!fs8.existsSync(fp)) { console.log('SHC official paper: no page for ' + slug); continue; }
+    let h = fs8.readFileSync(fp, 'utf8');
+    // Replace a block written by an earlier version of this map, so a corrected
+    // paper (session, dates, questions) always wins over what is on the page.
+    const marker = h.indexOf('data-shc-official-paper');
+    if (marker >= 0) {
+      const bs = h.lastIndexOf('<section', marker);
+      const be = h.indexOf('</section>', marker);
+      if (bs >= 0 && be > bs) h = h.slice(0, bs) + h.slice(be + '</section>'.length).replace(/^\n/, '');
+    }
+    if (h.indexOf('<section id="buy"') < 0) { console.log('SHC official paper: no anchor on ' + slug); continue; }
+    const items = d.items.map(q => '<li class="mb-2">' + q + '</li>').join('');
+    const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-official-paper="1" aria-labelledby="shc-paper-h">'
+      + '<h2 id="shc-paper-h" class="text-2xl font-black uppercase italic text-slate-800 mb-3">' + d.code + ' ' + (d.label || 'official assignment paper') + ' (' + d.session + ')</h2>'
+      + '<p class="text-sm text-slate-600 mb-2">' + (d.intro || ('Printed on IGNOU\'s own assignment PDF for ' + d.code + ' ' + d.title + '. ')) + d.pattern + '</p>'
+      + '<ol class="list-decimal pl-6 text-sm text-slate-700 mb-3">' + items + '</ol>'
+      + '<p class="text-sm text-slate-600 mb-2">' + d.deadlines + (d.foot || ' Write the answers in your own hand: IGNOU asks for a handwritten assignment in your own words, and a copy kept with you plus a receipt from the study centre.') + '</p>'
+      + '<p class="text-sm"><a class="text-indigo-600 hover:underline" href="' + d.src + '" rel="nofollow noopener" target="_blank">Official ' + d.code + ' assignment PDF on ignou.ac.in</a></p>'
+      + '</section>\n';
+    h = h.replace('<section id="buy"', block + '<section id="buy"');
+    fs8.writeFileSync(fp, h);
+    console.log('SHC official paper: added to ' + slug);
+  }
+}
+
+// 12) Correct claims that misattribute the site's own numbers to IGNOU's printed
+// paper. Each entry was checked against that course's official assignment PDF
+// (linked in the official-paper block). Kept as exact-string fixes so nothing
+// else on the page changes. Idempotent: a page with the fixed text is skipped.
+const PAPER_CLAIM_FIXES = {
+  // BEGC-108: the page described the sold PDF as a 2025-26 paper, so the buy
+  // card showed last year's session next to the price while the official-paper
+  // block above it quoted IGNOU's July 2026 / January 2027 paper. The questions
+  // are identical in both printings (checked on 2026-12-11), so the card now
+  // names the session the questions belong to and the cover note moves into the
+  // body, where the explanation already sits.
+  'begc-108-assignment-english': [
+    ['BEGC-108 Solved Assignment English Medium 2025-26 as printed on the PDF cover | British Literature: 18th Century',
+     'BEGC-108 Solved Assignment English Medium 2026-27 | British Literature: 18th Century'],
+    ["BEGC-108 British Literature: 18th Century solved assignment 2025-26 as printed on the PDF cover, English medium: typed PDF, Rs 25. Source year note: the cover of this PDF prints the July 2025 and January 2026 sessions, not 2026-27. Check the current session with your study centre before relying on it. Preview of the first 3 pages included. For study and reference.",
+     "BEGC-108 British Literature: 18th Century solved assignment 2026-27, English medium: typed PDF, Rs 25. The questions are IGNOU's July 2026 and January 2027 paper; this PDF's own cover prints the earlier July 2025 and January 2026 sessions, and IGNOU's 2026-27 paper carries the same questions. Preview of the first 3 pages included. For study and reference."],
+    ['BEGC-108 2025-26 as printed on the PDF cover', 'BEGC-108 2026-27'],
+    ['Solved IGNOU BEGC-108 assignment for 2025-26 as printed on the PDF cover in English medium: study and reference material.',
+     'Solved IGNOU BEGC-108 assignment for the 2026-27 paper in English medium: study and reference material.'],
+    ['IGNOU &bull; English medium &bull; Solved assignment 2025-26 as printed on the PDF cover',
+     'IGNOU &bull; English medium &bull; Solved assignment 2026-27'],
+    ['Source year note: the cover of this PDF prints the July 2025 and January 2026 sessions, not 2026-27. Check the current session with your study centre before relying on it.',
+     "Session note: the questions are the ones IGNOU prints for July 2026 and January 2027; this PDF's own cover prints the earlier July 2025 and January 2026 sessions."],
+    ['>2025-26 as printed on the PDF cover</p>', '>2026-27</p>'],
+    ["BEGC-108 (Assignment for July 2025 and January 2026 Sessions, as printed)",
+     "BEGC-108/July 2026-Jan. 27 (as printed on IGNOU's 2026-27 paper)"],
+    ['Session 2025-26 as printed on the PDF cover', 'Session 2026-27'],
+    ['All printed questions are solved. The cover prints the 2025-26 sessions, shown as printed.',
+     "All printed questions are solved. The questions match IGNOU's July 2026 and January 2027 paper; this PDF's own cover prints the earlier 2025-26 sessions."],
+  ],
+};
+
+function fixPaperClaims() {
+  const fs9 = require('fs');
+  const path9 = require('path');
+  for (const slug of Object.keys(PAPER_CLAIM_FIXES)) {
+    const fp = path9.join(ROOT, slug + '.html');
+    if (!fs9.existsSync(fp)) continue;
+    let h = fs9.readFileSync(fp, 'utf8');
+    let n = 0;
+    for (const pair of PAPER_CLAIM_FIXES[slug]) {
+      const before = h;
+      h = h.split(pair[0]).join(pair[1]);
+      if (h !== before) n++;
+    }
+    if (n) { fs9.writeFileSync(fp, h); console.log('SHC paper claims: fixed ' + n + ' on ' + slug); }
+  }
+}
+
+// 13) Course video. The owner's own YouTube video, embedded lazily so the page
+// stays fast: no request reaches YouTube until the browser gets to it. Only add a
+// video after it plays and after reading its real title, upload date and length
+// from YouTube itself (ytInitialPlayerResponse). VideoObject is added only when
+// the video is genuinely embedded on the page.
+const VIDEOS = {
+  'begc-103-assignment-english': {
+    id: '2h9KhguX5yY',
+    title: 'BEGC-103 Solved Assignment 2026-27 PDF Download | IGNOU Indian Writing in English',
+    upload: '2026-12-10T04:23:01-08:00',
+    seconds: 40,
+    thumb: 'https://i.ytimg.com/vi/2h9KhguX5yY/maxresdefault.jpg'
+  }
+};
+
+function addVideoBlock() {
+  const fsV = require('fs');
+  const pathV = require('path');
+  for (const slug of Object.keys(VIDEOS)) {
+    const v = VIDEOS[slug];
+    const fp = pathV.join(ROOT, slug + '.html');
+    if (!fsV.existsSync(fp)) { console.log('SHC video: no page for ' + slug); continue; }
+    let h = fsV.readFileSync(fp, 'utf8');
+    if (h.indexOf('data-shc-video') >= 0) continue;
+    if (h.indexOf('<section id="buy"') < 0) { console.log('SHC video: no anchor on ' + slug); continue; }
+    const code = (slug.split('-').slice(0, 2).join('-')).toUpperCase();
+    const sec = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-video="1" aria-labelledby="shc-video-h">'
+      + '<h2 id="shc-video-h" class="text-2xl font-black uppercase italic text-slate-800 mb-2">Video: ' + code + ' assignment explained</h2>'
+      + '<p class="text-sm text-slate-600 mb-4">Our own video on this course, from the Student Help Club YouTube channel.</p>'
+      + '<div class="mx-auto sm:mx-0" style="max-width:300px">'
+      + '<div style="position:relative;width:100%;aspect-ratio:9/16;background:#000;border-radius:0.75rem;overflow:hidden">'
+      + '<iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '" title="' + v.title.replace(/"/g, '&quot;') + '" loading="lazy" '
+      + 'style="position:absolute;inset:0;width:100%;height:100%;border:0" '
+      + 'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>'
+      + '</div></div>'
+      + '<p class="text-xs text-slate-500 mt-3"><a class="text-indigo-600 hover:underline" href="https://www.youtube.com/watch?v=' + v.id + '" rel="noopener" target="_blank">Watch this video on YouTube</a></p>'
+      + '</section>\n';
+    h = h.replace('<section id="buy"', sec + '<section id="buy"');
+    const ld = { '@context': 'https://schema.org', '@type': 'VideoObject', name: v.title, description: v.title,
+      thumbnailUrl: [v.thumb], uploadDate: v.upload, duration: 'PT' + v.seconds + 'S',
+      embedUrl: 'https://www.youtube-nocookie.com/embed/' + v.id, url: 'https://www.youtube.com/watch?v=' + v.id };
+    const tag = '<script type="application/ld+json">' + JSON.stringify(ld) + '</script>\n';
+    if (h.indexOf('</head>') >= 0) h = h.replace('</head>', tag + '</head>');
+    fsV.writeFileSync(fp, h);
+    console.log('SHC video: added to ' + slug);
+  }
+}
+
+main();
+addRelatedLinks();
+try { addCourseStructure(); } catch (e) { console.log('course structure skipped: ' + e.message); }
+try { addSyllabusLinks(); } catch (e) { console.log('syllabus links skipped: ' + e.message); }
+addHomeDescription();
+generateAllCourses();
+normaliseInternalLinks();
+fixHomeH1();
+addHomeStaticLinks();
+addOfficialPaper();
+fixPaperClaims();
+addVideoBlock();
+
+
+// Title and description pass (11 Dec 2026, first batch). Vishal asked for titles that match what a
+// student types: the course code, "IGNOU assignment" and the session year, inside 60 characters, with
+// the description carrying the code, the course name, the session and what the page gives them.
+// Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
+// Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
+const TITLE_DESC_FIX = {
+  "bpce-143-assignment-english": {
+    "t": "BPCE-143 IGNOU Assignment 2026-27: Solved PDF",
+    "d": "BPCE-143 IGNOU solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages free to preview."
+  },
+  "brl-114-assignment-english": {
+    "t": "BRL-114 IGNOU Assignment 2026-27: Visual Merchandising",
+    "d": "BRL-114 Visual Merchandising solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bsoe-144-assignment-english": {
+    "t": "BSOE-144 IGNOU Assignment 2026-27: Reading Ethnographies",
+    "d": "BSOE-144 Reading Ethnographies solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bsoc-101-assignment-english": {
+    "t": "BSOC-101 IGNOU Assignment 2026-27: Intro to Sociology-I",
+    "d": "BSOC-101 Introduction to Sociology-I solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bsoc-106-assignment-english": {
+    "t": "BSOC-106 IGNOU Assignment 2026-27: Sociology of Religion",
+    "d": "BSOC-106 Sociology of Religion solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "begc-107-assignment-english": {
+    "t": "BEGC-107 IGNOU Assignment 2026-27 | British Poetry PDF",
+    "d": "BEGC-107 British Poetry and Drama solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bhie-143-assignment": {
+    "t": "BHIE-143 IGNOU Assignment 2026-27 Hindi Solved PDF",
+    "d": "BHIE-143 पर्यावरण का इतिहास solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज का पूर्वावलोकन देखें।"
+  },
+  "begc-103-assignment-english": {
+    "t": "BEGC-103 IGNOU Assignment & Question Paper 2026-27",
+    "d": "BEGC-103 Indian Writing in English solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bhdc-104-assignment": {
+    "t": "BHDC-104 IGNOU Assignment 2026-27 Hindi Solved PDF",
+    "d": "BHDC-104 आधुनिक हिंदी कविता (छायावाद तक) solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज देखें।"
+  },
+  "bhds-184-assignment": {
+    "t": "BHDS-184 IGNOU Assignment 2026-27 Hindi Solved PDF",
+    "d": "BHDS-184 रेडियो लेखन solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज का पूर्वावलोकन।"
+  },
+  "bege-141-assignment-english": {
+    "t": "BEGE-141 IGNOU Assignment 2026-27 | Understanding Prose",
+    "d": "BEGE-141 Understanding Prose solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "begc-106-assignment-english": {
+    "t": "BEGC-106 IGNOU Assignment 2026-27 | Popular Literature",
+    "d": "BEGC-106 Popular Literature solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bhdc-105-assignment": {
+    "t": "BHDC-105 IGNOU Assignment 2026-27 Hindi Solved PDF",
+    "d": "BHDC-105 छायावादोत्तर हिंदी कविता solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज देखें।"
+  },
+  "begc-131-assignment-english": {
+    "t": "BEGC-131 IGNOU Assignment 2026-27 | Individual and Society",
+    "d": "BEGC-131 Individual and Society solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bhie-143-assignment-english": {
+    "t": "BHIE-143 IGNOU Assignment 2026-27 English Solved PDF",
+    "d": "BHIE-143 History of Environment solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bhic-106-assignment": {
+    "t": "BHIC-106 IGNOU Assignment 2026-27 Hindi Solved PDF",
+    "d": "BHIC-106 आधुनिक पश्चिम का उदय - I solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज देखें।"
+  },
+  "bhic-102-assignment-english": {
+    "t": "BHIC-102 IGNOU Assignment 2026-27 English Solved PDF",
+    "d": "BHIC-102 Social Formations of the Ancient World solved assignment 2026-27, English medium: every question solved, typed PDF Rs 25, 3-page preview."
+  },
+  "ignou-assignment-writing-in-your-own-words": {
+    "t": "Write IGNOU Assignment in Your Own Words: 2026-27 Guide",
+    "d": "How to write IGNOU assignment answers in your own words for 2026-27: read the question, plan points, use sources properly and avoid copy-paste flags."
+  },
+  "ignou-assignment-handwriting-and-presentation": {
+    "t": "IGNOU Assignment Handwriting & Presentation Guide 2026-27",
+    "d": "How to present a handwritten IGNOU assignment in 2026-27: paper, margins, headings, diagrams, page order and the presentation mistakes that cost marks."
+  },
+  "mso-107-assignment-english": {
+    "t": "MSO-107 IGNOU Assignment 2026-27 English Solved PDF",
+    "d": "MSO-107 Foundations of Social Science Research solved assignment 2026-27, English medium: every question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bpsc-103-assignment": {
+    "t": "BPSC-103 IGNOU Assignment 2026-27 Hindi Solved PDF",
+    "d": "BPSC-103 Political Theory: Concepts and Debates solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, पहले 3 पेज देखें।"
+  },
+  "msoe-105-assignment-english": {
+    "t": "MSOE-105 IGNOU Assignment 2026-27 | Urban Sociology PDF",
+    "d": "MSOE-105 Introduction to Urban Sociology solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "begc-105-assignment-english": {
+    "t": "BEGC-105 IGNOU Assignment 2026-27 | American Literature PDF",
+    "d": "BEGC-105 American Literature solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "bsss-183-assignment-english": {
+    "t": "BSSS-183 IGNOU Assignment 2026-27 English Solved PDF",
+    "d": "BSSS-183 Life Skills solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview before buying."
+  },
+  "mpse-003-assignment": {
+    "t": "MPSE-003 IGNOU Assignment 2026-27 Hindi Solved PDF",
+    "d": "MPSE-003 पाश्चात्य राजनीतिक चिंतन solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज देखें।"
+  },
+  "bhic-110-assignment-english": {
+    "t": "BHIC-110 IGNOU Assignment 2026-27 English Solved PDF",
+    "d": "BHIC-110 History of India 1757-1857 solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+  },
+  "begc-132-assignment-english": {
+    "t": "BEGC-132 IGNOU Assignment 2026-27 | Indian Writing PDF",
+    "d": "BEGC-132 Selections from Indian Writing solved assignment 2026-27, English medium: every question solved, typed PDF Rs 25, first 3 pages to preview."
+  }
+};
+
+// On-page title pass (12 Dec 2026). Vishal: the code, the course name, "Solved Assignment" and the
+// session inside 60 characters; the medium comes out of the title (it stays in the H1 and the
+// description); the brand suffix comes out; every title must differ; Hindi pages stay in Devanagari.
+// Runs in batches of TITLE_BATCH_SIZE pages, in slug order, so each deploy is a small step.
+const TITLE_BATCH = 1, TITLE_BATCH_SIZE = 100;
+const SHC_SKIP = ['index.html', 'course.html'];
+const SHC_CONN = new Set(['and','of','the','in','for','to','with','a','an','or','on','at','by','from','का','के','की','में','और','से','को','पर','एक']);
+function shcDev(s) { return /[\u0900-\u097F]/.test(s); }
+function shcWidth(s) { let w = 0; for (const c of s) w += shcDev(c) ? 1.25 : 1; return w; }
+function shcTidy(txt) {
+  if ((txt.match(/\(/g) || []).length > (txt.match(/\)/g) || []).length) txt = txt.slice(0, txt.lastIndexOf('('));
+  txt = txt.replace(/[\s,;:.\-]+$/, '');
+  let w = txt.split(/\s+/).filter(Boolean);
+  while (w.length > 1 && SHC_CONN.has(w[w.length - 1].toLowerCase())) w.pop();
+  return w.join(' ');
+}
+function shcCut(topic, room) {
+  const out = [];
+  for (const w of topic.split(/\s+/).filter(Boolean)) {
+    const cand = out.concat([w]).join(' ');
+    if (shcWidth(cand) <= room) out.push(w); else break;
+  }
+  return shcTidy(out.join(' '));
+}
+function shcTrimDesc(d) {
+  d = d.replace(/\s*\|\s*Student Help Club\s*/, ' ').replace(/\bfree to preview\b/gi, 'to preview').trim();
+  if (d.length <= 160) return d;
+  const parts = d.split(/(?<=[.।])\s+/);
+  let out = '';
+  for (const p of parts) {
+    const cand = (out + ' ' + p).trim();
+    if (cand.length <= 160) out = cand; else break;
+  }
+  if (out.length >= 110) return out.replace(/[ .]+$/, '');
+  const cut = d.slice(0, 160);
+  for (const sep of ['; ', ', ', ' - ']) {
+    const i = cut.lastIndexOf(sep);
+    if (i >= 110) return cut.slice(0, i).replace(/[\s,;-]+$/, '');
+  }
+  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;-]+$/, '');
+}
+function shcNewTitle(title) {
+  const clean = title.replace(/\s*\|\s*(Student Help Club|SHC)\s*$/i, '').trim();
+  const parts = clean.split('|').map(s => s.trim());
+  const m = parts[0].match(/^([A-Z]{2,6}-?\d{1,3})\b/);
+  if (!m || parts.length < 2) {
+    if (shcWidth(clean) <= 60) return clean === title.trim() ? null : clean;
+    return shcCut(clean, 60) || clean;
+  }
+  const code = m[1];
+  const sm = parts[0].match(/20\d\d-\d\d/);
+  const sess = sm ? sm[0] : '2026-27';
+  let topic = parts[1].replace(/\s+PDF\s*₹?\s*\d*$/i, '').replace(/^(SHC|Student Help Club)$/i, '').trim();
+  topic = shcTidy(topic);
+  if (!topic) return null;
+  const hindi = shcDev(topic) || /Hindi Medium/.test(parts[0]);
+  const solved = (hindi ? ' सॉल्व्ड असाइनमेंट ' : ' Solved Assignment ') + sess;
+  const plain = (hindi ? ' असाइनमेंट ' : ' Assignment ') + sess;
+  const c1 = code + ' ' + topic + solved;
+  const c2 = code + ' ' + topic + plain;
+  if (shcWidth(c1) <= 60) return c1;
+  if (shcWidth(c2) <= 60) return c2;
+  if (shcWidth(c2) <= 70) return c2;
+  const st = shcCut(topic, 70 - shcWidth(code) - 1 - shcWidth(plain));
+  return st ? code + ' ' + st + plain : null;
+}
+function applyOnpageTitlePass() {
+  const fsT = require('fs'), pathT = require('path');
+  const files = fsT.readdirSync(__dirname).filter(f => f.endsWith('.html') && !SHC_SKIP.includes(f) && f !== 'maintenance.html' && f !== '404.html' && f !== 'blog-template.html').sort();
+  const take = files.slice(0, TITLE_BATCH * TITLE_BATCH_SIZE);
+  let n = 0;
+  for (const f of take) {
+    const fp = pathT.join(__dirname, f);
+    let h = fsT.readFileSync(fp, 'utf8');
+    const before = h;
+    const tm = h.match(/<title>([\s\S]*?)<\/title>/);
+    if (tm) {
+      let nt = shcNewTitle(tm[1]);
+      if (nt) nt = nt.replace(/[\s,;:.\-]+$/, '').replace(/\s+[A-Z]$/, '');
+      if (nt && nt !== tm[1]) {
+        h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + nt + '</title>');
+        h = h.replace(/<meta property="og:title" content="[\s\S]*?">/, '<meta property="og:title" content="' + nt + '">');
+      }
+    }
+    const dm = h.match(/<meta name="description" content="([\s\S]*?)">/);
+    if (dm) {
+      const nd = shcTrimDesc(dm[1]);
+      if (nd && nd !== dm[1]) {
+        h = h.replace(/<meta name="description" content="[\s\S]*?">/, '<meta name="description" content="' + nd + '">');
+        h = h.replace(/<meta property="og:description" content="[\s\S]*?">/, '<meta property="og:description" content="' + nd + '">');
+      }
+    }
+    if (h !== before) { fsT.writeFileSync(fp, h); n++; }
+  }
+  console.log('on-page title pass: batch ' + TITLE_BATCH + ', ' + n + ' of ' + take.length + ' pages changed');
+}
+
+function applyTitleDescFix() {
+  const fsT = require('fs'), pathT = require('path');
+  let n = 0;
+  for (const slug of Object.keys(TITLE_DESC_FIX)) {
+    const fp = pathT.join(__dirname, slug + '.html');
+    if (!fsT.existsSync(fp)) { console.log('title fix: no page for ' + slug); continue; }
+    let h = fsT.readFileSync(fp, 'utf8');
+    const before = h;
+    const fix = TITLE_DESC_FIX[slug];
+    h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + fix.t + '</title>');
+    h = h.replace(/<meta name="description" content="[\s\S]*?">/, '<meta name="description" content="' + fix.d + '">');
+    h = h.replace(/<meta property="og:title" content="[\s\S]*?">/, '<meta property="og:title" content="' + fix.t + '">');
+    h = h.replace(/<meta property="og:description" content="[\s\S]*?">/, '<meta property="og:description" content="' + fix.d + '">');
+    if (h !== before) { fsT.writeFileSync(fp, h); n++; }
+  }
+  console.log('title/description fix applied to ' + n + ' pages');
+}
+
+// Second GTM pass: all-courses.html and any other page written later in this script get the same tags.
+try { shcInjectGtm(); } catch (e) { console.log('gtm second pass skipped: ' + e.message); }
+
+// Title and description pass, after every page has been written.
+try { applyTitleDescFix(); } catch (e) { console.log('title/description fix skipped: ' + e.message); }
+try { applyOnpageTitlePass(); } catch (e) { console.log('on-page title pass skipped: ' + e.message); }
