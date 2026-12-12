@@ -668,11 +668,12 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
     // A visitor who already has a fresh copy in localStorage costs zero reads; the
     // catalog is re-read only when the copy is stale, when ?refresh=1 is passed, or
     // when the visitor uses the refresh button.
-    // 2a. Static catalog first. catalog.json is rebuilt by the scheduled Catalog
-    // snapshot Action, so a visitor costs zero Firestore reads for the catalog.
+    // 2a. Cached catalog endpoint first. /api/catalog is cached at the Vercel edge for an
+    // hour, so a visitor costs zero Firestore reads for the catalog and a new PDF still
+    // shows up within the hour on its own.
     let staticOk = false;
     try {
-      const res = await fetch('catalog.json', { cache: 'no-cache' });
+      const res = await fetch('/api/catalog', { cache: 'no-cache' });
       if (res.ok) {
         const j = await res.json();
         if (Array.isArray(j.products) && j.products.length) {
