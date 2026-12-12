@@ -296,11 +296,27 @@
             document.getElementById('canonical-link').setAttribute("href", typeParam ? `https://www.studenthelpclub.in/course.html?type=${encodeURIComponent(type)}` : "https://www.studenthelpclub.in/course");
 
             try {
-                // FIX: Query uses the exact original "type" string to match your database properly
-                const snap = typeParam
-                    ? await getDocs(query(collection(db, "pdf_store"), where("courseName", "==", type)))
-                    : await getDocs(collection(db, "pdf_store"));
-                fetchedData = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
+                // Static catalog first: catalog.json is rebuilt by the scheduled Catalog
+                // snapshot Action, so opening this page costs no Firestore reads.
+                try {
+                    const res = await fetch('catalog.json', { cache: 'no-cache' });
+                    if (res.ok) {
+                        const j = await res.json();
+                        if (Array.isArray(j.products) && j.products.length) {
+                            fetchedData = typeParam
+                                ? j.products.filter(p => String(p.courseName || '').toUpperCase().trim() === String(type).toUpperCase().trim())
+                                : j.products.slice();
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Static catalog unavailable, falling back to Firestore.', e);
+                }
+                if (!fetchedData.length) {
+                    const snap = typeParam
+                        ? await getDocs(query(collection(db, "pdf_store"), where("courseName", "==", type)))
+                        : await getDocs(collection(db, "pdf_store"));
+                    fetchedData = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
+                }
                 document.getElementById('loader').style.display = 'none';
 
                 if(fetchedData.length === 0) {
