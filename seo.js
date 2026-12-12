@@ -1104,6 +1104,14 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "begc-103-syllabus": {
+    "t": "BEGC-103 Syllabus 2026-27: Indian Writing, Four Blocks",
+    "d": "IGNOU BEGC-103 Indian Writing in English syllabus: the four official blocks (Narayan, Deshpande, poetry, short stories)"
+  },
+  "begc-107-syllabus": {
+    "t": "BEGC-107 Syllabus 2026-27: What the Four Blocks Cover",
+    "d": "IGNOU BEGC-107 British Poetry and Drama syllabus: the four official blocks from Webster to Pope, what each covers, and how the assignment maps to them."
+  },
   "bpce-143-assignment-english": {
     "t": "BPCE-143 IGNOU Assignment 2026-27: Solved PDF",
     "d": "BPCE-143 IGNOU solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages free to preview."
@@ -1129,12 +1137,12 @@ const TITLE_DESC_FIX = {
     "d": "BEGC-107 British Poetry and Drama: solved assignment 2026-27, English medium, every printed question answered, typed PDF Rs 25, first 3 pages to preview."
   },
   "bhie-143-assignment": {
-    "t": "BHIE-143 IGNOU Assignment 2026-27 Hindi Solved PDF",
-    "d": "BHIE-143 पर्यावरण का इतिहास solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज का पूर्वावलोकन देखें।"
+    "t": "BHIE-143 पर्यावरण का इतिहास असाइनमेंट 2026-27",
+    "d": "BHIE-143 पर्यावरण का इतिहास असाइनमेंट 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल टाइप्ड PDF में, ₹25, पहले 3 पेज का पूर्वावलोकन।"
   },
   "begc-103-assignment-english": {
-    "t": "BEGC-103 IGNOU Assignment & Question Paper 2026-27",
-    "d": "BEGC-103 Indian Writing in English solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+    "t": "BEGC-103 Question Paper 2026-27: All Questions Solved",
+    "d": "BEGC-103 Indian Writing in English: the 2026-27 assignment question paper questions with answers in a typed PDF, English medium, Rs 25, first 3 pages to preview."
   },
   "bhdc-104-assignment": {
     "t": "BHDC-104 IGNOU Assignment 2026-27 Hindi Solved PDF",
@@ -1153,8 +1161,8 @@ const TITLE_DESC_FIX = {
     "d": "BEGC-106 Popular Literature solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
   },
   "bhdc-105-assignment": {
-    "t": "BHDC-105 IGNOU Assignment 2026-27 Hindi Solved PDF",
-    "d": "BHDC-105 छायावादोत्तर हिंदी कविता solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज देखें।"
+    "t": "BHDC-105 छायावादोत्तर हिंदी कविता असाइनमेंट 2026-27",
+    "d": "BHDC-105 छायावादोत्तर हिंदी कविता असाइनमेंट 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल टाइप्ड PDF में, ₹25, पहले 3 पेज का पूर्वावलोकन।"
   },
   "begc-131-assignment-english": {
     "t": "BEGC-131 IGNOU Assignment 2026-27 | Individual and Society",
@@ -1334,9 +1342,9 @@ function applyTitleDescFix() {
     const before = h;
     const fix = TITLE_DESC_FIX[slug];
     h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + fix.t + '</title>');
-    h = h.replace(/<meta name="description" content="[\s\S]*?">/, '<meta name="description" content="' + fix.d + '">');
+    if (fix.d) h = h.replace(/<meta name="description" content="[\s\S]*?">/, '<meta name="description" content="' + fix.d + '">');
     h = h.replace(/<meta property="og:title" content="[\s\S]*?">/, '<meta property="og:title" content="' + fix.t + '">');
-    h = h.replace(/<meta property="og:description" content="[\s\S]*?">/, '<meta property="og:description" content="' + fix.d + '">');
+    if (fix.d) h = h.replace(/<meta property="og:description" content="[\s\S]*?">/, '<meta property="og:description" content="' + fix.d + '">');
     if (h !== before) { fsT.writeFileSync(fp, h); n++; }
   }
   console.log('title/description fix applied to ' + n + ' pages');
