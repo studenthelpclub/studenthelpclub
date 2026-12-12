@@ -814,14 +814,27 @@
                 document.getElementById('metric-users').innerText = usersSnap.size;
                 document.getElementById('metric-user-split').innerText = `${studentCount} Students • ${shopCount} Shops`;
 
-                const pdfSnap = await getDocs(collection(db, "pdf_store"));
-                document.getElementById('metric-inventory').innerText = pdfSnap.size;
+                // Inventory comes from the build-time catalog.json snapshot, which costs no
+                // Firestore reads. The collection is read only when the snapshot is missing,
+                // so the panel still works on a deploy that failed to build one.
+                let products = null;
+                try {
+                    const catRes = await fetch('catalog.json', { cache: 'no-cache' });
+                    if (catRes.ok) {
+                        const catJson = await catRes.json();
+                        if (Array.isArray(catJson.products) && catJson.products.length) products = catJson.products;
+                    }
+                } catch (e) {}
+                if (!products) {
+                    const pdfSnap = await getDocs(collection(db, "pdf_store"));
+                    products = pdfSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                }
+                document.getElementById('metric-inventory').innerText = products.length;
                 const priceMap = {};
                 allInventory = [];
-                pdfSnap.forEach(d => {
-                    const data = d.data();
-                    priceMap[d.id] = Number(data.price || 25);
-                    allInventory.push({ id: d.id, ...data });
+                products.forEach(data => {
+                    priceMap[data.id] = Number(data.price || 25);
+                    allInventory.push({ id: data.id, ...data });
                 });
 
                 const promosSnap = await getDocs(collection(db, "promo_codes"));
@@ -1559,11 +1572,12 @@
             const rows = document.querySelectorAll('#tableBody tr');
             btn.disabled = true; btn.innerText = "PUSHING...";
             try {
+                const addedItems = [];
                 for (let row of rows) {
                     const subCode = row.querySelector('.data-code').value.trim().toUpperCase();
                     const sessionsArray = row.querySelector('.data-sessions').value.split(',').map(s => s.trim());
                     const courseArray = row.querySelector('.data-course').value.split(',').map(c => c.trim());
-                    await addDoc(collection(db, "pdf_store"), {
+                    const payload = {
                         subjectCode: subCode,
                         subjectName: row.querySelector('.data-name').value.trim(),
                         courseName: courseArray[0],
@@ -1575,7 +1589,9 @@
                         typedPDF: row.querySelector('.data-typed').value === 'Y',
                         handwrittenPDF: row.querySelector('.data-hand').value === 'Y',
                         timestamp: serverTimestamp()
-                    });
+                    };
+                    const newRef = await addDoc(collection(db, "pdf_store"), payload);
+                    addedItems.push({ id: newRef.id, ...payload });
 
                     for (const r of allStudentRequests) {
                         if (normalizeCode(r.subjectCode) === normalizeCode(subCode)) {
@@ -1588,7 +1604,18 @@
                     }
                 }
                 notify("✅ Assignments pushed & student requests auto-updated!");
-                setTimeout(() => location.reload(), 1200);
+                // No page reload: the rows just written go into the list in memory, so the
+                // panel shows them without re-reading users, orders, promos and the whole
+                // catalog. That reload cost about 330 Firestore reads every time.
+                addedItems.forEach(it => {
+                    if (!allInventory.some(x => x.id === it.id)) allInventory.push(it);
+                });
+                document.getElementById('metric-inventory').innerText = String(allInventory.length);
+                renderInventory(allInventory);
+                document.getElementById('tableBody').innerHTML = '';
+                document.getElementById('bulkInput').value = '';
+                document.getElementById('saveAction').classList.add('hidden');
+                btn.disabled = false; btn.innerText = "Push to Firestore";
             } catch (err) { alert(err.message); btn.disabled = false; btn.innerText = "Push to Firestore"; }
         };
 
@@ -1607,7 +1634,13 @@
                     timestamp: serverTimestamp()
                 });
                 notify("✅ Article Live!");
-                setTimeout(() => location.reload(), 1000);
+                // No page reload: nothing else on the panel depends on the article list, and
+                // a reload re-ran the whole metric load for nothing.
+                ['art-title', 'art-short', 'art-content'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+                btn.disabled = false; btn.innerText = "Publish Blog";
             } catch (err) { alert(err.message); btn.disabled = false; btn.innerText = "Publish Blog"; }
         };
 
