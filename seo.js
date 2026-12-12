@@ -1218,7 +1218,7 @@ const TITLE_DESC_FIX = {
 // session inside 60 characters; the medium comes out of the title (it stays in the H1 and the
 // description); the brand suffix comes out; every title must differ; Hindi pages stay in Devanagari.
 // Runs in batches of TITLE_BATCH_SIZE pages, in slug order, so each deploy is a small step.
-const TITLE_BATCH = 1, TITLE_BATCH_SIZE = 100;
+const TITLE_BATCH = 2, TITLE_BATCH_SIZE = 100;
 const SHC_SKIP = ['index.html', 'course.html'];
 const SHC_CONN = new Set(['and','of','the','in','for','to','with','a','an','or','on','at','by','from','का','के','की','में','और','से','को','पर','एक']);
 function shcDev(s) { return /[\u0900-\u097F]/.test(s); }
@@ -1238,22 +1238,35 @@ function shcCut(topic, room) {
   }
   return shcTidy(out.join(' '));
 }
+function shcRepairEnd(d) {
+  if (/[.।]$/.test(d.trim())) return d;
+  const w = d.split(/\s+/);
+  const last = (w[w.length - 1] || '').replace(/[.,;:]+$/, '');
+  const prev = (w[w.length - 2] || '').replace(/[.,;:]+$/, '').toLowerCase();
+  const num = /^\d{1,2}$/.test(last);
+  const conn = SHC_CONN.has(last.toLowerCase());
+  if (!conn && !(num && !SHC_CONN.has(prev))) return d;
+  const cut = d.replace(/\s+\S+$/, '');
+  const i = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('। '), cut.lastIndexOf(', '), cut.lastIndexOf('; '));
+  if (i >= 100) return cut.slice(0, i + 1).trim();
+  return cut.trim();
+}
 function shcTrimDesc(d) {
   d = d.replace(/\s*\|\s*Student Help Club\s*/, ' ').replace(/\bfree to preview\b/gi, 'to preview').trim();
-  if (d.length <= 160) return d;
+  if (d.length <= 160) return shcRepairEnd(d);
   const parts = d.split(/(?<=[.।])\s+/);
   let out = '';
   for (const p of parts) {
     const cand = (out + ' ' + p).trim();
     if (cand.length <= 160) out = cand; else break;
   }
-  if (out.length >= 110) return out.replace(/[ .]+$/, '');
+  if (out.length >= 110) return shcRepairEnd(out.replace(/[ .]+$/, ''));
   const cut = d.slice(0, 160);
   for (const sep of ['; ', ', ', ' - ']) {
     const i = cut.lastIndexOf(sep);
-    if (i >= 110) return cut.slice(0, i).replace(/[\s,;-]+$/, '');
+    if (i >= 110) return shcRepairEnd(cut.slice(0, i).replace(/[\s,;-]+$/, ''));
   }
-  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;-]+$/, '');
+  return shcRepairEnd(cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;-]+$/, ''));
 }
 function shcNewTitle(title) {
   const clean = title.replace(/\s*\|\s*(Student Help Club|SHC)\s*$/i, '').trim();
