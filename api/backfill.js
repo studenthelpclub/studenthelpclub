@@ -97,9 +97,22 @@ module.exports = async (req, res) => {
     const existing = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
     const covered = new Set();
+    // The map the catalog uses for the document id, the title, the course grouping and
+    // the price. Never carries a Drive file id.
+    const map = {};
     for (const doc of existing) {
       const code = normaliseCode(doc.subjectCode || doc.id);
-      if (code && !covered.has(code)) covered.add(code);
+      if (!code || covered.has(code)) continue;
+      covered.add(code);
+      map[code] = {
+        docId: doc.id,
+        subjectName: doc.subjectName || '',
+        courseName: doc.courseName || '',
+        courses: Array.isArray(doc.courses) ? doc.courses : [],
+        // apply forces 25 across the board, so the map carries the price the document
+        // will have. Any different price is reported in priceChanges before it changes.
+        price: PRICE
+      };
     }
 
     const csvRes = await fetch(SHEET_CSV, { redirect: 'follow' });
@@ -139,6 +152,7 @@ module.exports = async (req, res) => {
       titlesDefaultLike: existing.filter(d => !d.subjectName || /Solved Assignment$/.test(String(d.subjectName))).length,
       written: 0,
       writtenCodes: [],
+      map,
       pricesUpdated: 0,
       promosWritten: []
     };
@@ -193,6 +207,16 @@ module.exports = async (req, res) => {
       }
       if (ops > 0) await b.commit();
       report.written = report.writtenCodes.length;
+      for (const s of missing) {
+        const letters = s.code.replace(/[^A-Z]/g, '') || 'IGNOU';
+        map[s.code] = {
+          docId: s.code,
+          subjectName: s.code + ' Solved Assignment',
+          courseName: letters,
+          courses: [letters],
+          price: PRICE
+        };
+      }
     }
 
     // 3. The eight promo codes, in exactly the shape the checkout honours: a flat
