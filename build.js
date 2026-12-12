@@ -94,7 +94,10 @@ function maintenanceBanner() {
   const link = digits
     ? ' on WhatsApp <a href="https://wa.me/' + digits + '" style="color:#7a2e00;font-weight:700;text-decoration:underline;white-space:nowrap" rel="noopener">' + esc(readable) + '</a>'
     : ' on WhatsApp';
+  // Hidden by default through a class rule. The page script adds .shc-maint-on only
+  // when the storefront ends up with no products, so a working store never shows it.
   return MAINT_START +
+    '<style>#shc-maintenance{display:none}#shc-maintenance.shc-maint-on{display:block}</style>' +
     '<div id="shc-maintenance" role="status" style="background:#fff4e5;border-bottom:1px solid #f0c99a;color:#5c3a12;font:400 15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:10px 16px;text-align:center">' +
     '<strong style="font-weight:700">The PDF store is temporarily unavailable.</strong> ' +
     'For assignments, contact us' + link + '. Course pages and guides are still open.' +
