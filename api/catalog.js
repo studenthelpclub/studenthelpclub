@@ -1,12 +1,15 @@
-// The catalog the storefront renders, built from the Google Sheet and cached at the edge.
+// The catalog the storefront renders, cached at the edge for an hour.
 //
-// The Sheet is the only source for the catalog. It is read at most once per cache window
-// per edge location (about 24 times a day), never per visitor, and Firestore is not read
-// at all: login, orders, wallet and payment stay on Firestore exactly as they are.
+// Vishal's rule for the cache: the committed catalog-map.json (Firestore data) is the base
+// and serving it costs zero Firestore reads. On each refresh the Sheet is fetched and its
+// codes are compared with the map. If every Sheet code is already in the map, the map is
+// served unchanged and Firestore is not touched. Only when the Sheet has a code the map
+// does not have do we read Firestore, and then only those documents by id, add them to the
+// map in memory, and serve the result. This path never writes anything.
 //
-// catalog-map.json carries what the Sheet does not have: the Firestore document id that
-// checkout resolves a cart line against, the display title, the course grouping and the
-// price. Codes without an entry fall back to the defaults the backend has always used.
+// The in-memory addition lasts for the life of that serverless instance. A cold start goes
+// back to the committed map, so a brand new subject shows with the Sheet's defaults until
+// the map is rebuilt and committed; nothing breaks and no read is spent getting there.
 //
 // The Drive file id is never in the response.
 const fs = require('fs');
@@ -33,6 +36,81 @@ function loadMap() {
   }
   MAP_CACHE = {};
   return MAP_CACHE;
+}
+
+// Firestore is used here for one narrow purpose: fetching a document the map does not
+// have yet. Nothing in this file writes.
+let FB_DB = null;
+let FB_TRIED = false;
+
+function firestoreDb() {
+  if (FB_TRIED) return FB_DB;
+  FB_TRIED = true;
+  try {
+    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+    if (!raw) return (FB_DB = null);
+    const admin = require('firebase-admin');
+    let sa;
+    try { sa = JSON.parse(raw); } catch (e) {
+      sa = JSON.parse(raw.replace(/\n/g, '\\n').replace(/\\n\s*"/g, '\n"').replace(/{\\n/g, '{\n').replace(/\\n}/g, '\n}'));
+    }
+    if (sa.private_key) sa.private_key = sa.private_key.replace(/\\n/g, '\n');
+    if (!admin.apps.length) admin.initializeApp({ credential: admin.credential.cert(sa) });
+    FB_DB = admin.firestore();
+  } catch (e) {
+    FB_DB = null;
+  }
+  return FB_DB;
+}
+
+// One map entry, the same shape catalog-map.json uses. Never carries a Drive file id.
+function shapeFromDoc(d, code) {
+  const mediums = Array.isArray(d.mediums) && d.mediums.length ? d.mediums : [];
+  return {
+    docId: d.id || code,
+    subjectCode: d.subjectCode || code,
+    subjectName: d.subjectName || '',
+    courseName: d.courseName || '',
+    courses: Array.isArray(d.courses) ? d.courses : [],
+    price: Number(d.price || PRICE),
+    mediums,
+    sessions: Array.isArray(d.sessions) && d.sessions.length ? d.sessions : ['June', 'December'],
+    session: d.session || 'June',
+    typedPDF: d.typedPDF !== false,
+    ytLink: d.ytLink || ''
+  };
+}
+
+let LAST_MISSING = '';
+let LAST_MISSING_AT = 0;
+const MISSING_RETRY_MS = 10 * 60 * 1000;
+
+// Add map entries for Sheet codes the committed map does not know. Returns how many
+// Firestore reads were spent, so the response can say so plainly.
+async function augmentMap(sheetCodes) {
+  const map = loadMap();
+  const missing = sheetCodes.filter((c) => !map[c]);
+  if (!missing.length) return { mapSource: 'committed', mapAdds: 0, firestoreReads: 0 };
+  const signature = missing.slice().sort().join(',');
+  if (signature === LAST_MISSING && Date.now() - LAST_MISSING_AT < MISSING_RETRY_MS) {
+    return { mapSource: 'committed', mapAdds: 0, firestoreReads: 0, mapDeferred: missing.length };
+  }
+  LAST_MISSING = signature;
+  LAST_MISSING_AT = Date.now();
+  const db = firestoreDb();
+  if (!db) return { mapSource: 'committed', mapAdds: 0, firestoreReads: 0, mapUnavailable: missing.length };
+  let reads = 0;
+  let adds = 0;
+  for (const code of missing) {
+    try {
+      const snap = await db.collection('pdf_store').doc(code).get();
+      reads++;
+      if (snap.exists) { map[code] = shapeFromDoc({ id: snap.id, ...snap.data() }, code); adds++; }
+    } catch (e) {
+      // A failed read leaves the subject on the Sheet's defaults; it never breaks the page.
+    }
+  }
+  return { mapSource: adds ? 'committed+firestore' : 'committed', mapAdds: adds, firestoreReads: reads };
 }
 
 // The Sheet's Subject Code column has no fixed format (BANS-184-H-26-27,
@@ -200,9 +278,10 @@ module.exports = async (req, res) => {
     return res.status(503).json({ error: 'catalog unavailable', detail: String((e && e.message) || e) });
   }
 
-  let sheet, built;
+  let sheet, built, mapInfo = { mapSource: 'committed', mapAdds: 0, firestoreReads: 0 };
   try {
     sheet = readSheet(csv);
+    mapInfo = await augmentMap([...sheet.subjects.keys()]);
     built = buildProducts(sheet, loadMap());
     if (!built.products.length) throw new Error('no products could be built from the sheet');
   } catch (e) {
@@ -216,7 +295,7 @@ module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   return res.status(200).json({
     generatedAt: new Date().toISOString(),
-    source: 'sheet',
+    source: 'sheet+map',
     count: built.products.length,
     stats: {
       rows: sheet.dataRows,
@@ -225,7 +304,12 @@ module.exports = async (req, res) => {
       multiFormat: sheet.multiFormat.length,
       fromFirestore: built.fromFirestore,
       fromSheet: built.fromSheet,
-      fromMapOnly: built.fromMapOnly
+      fromMapOnly: built.fromMapOnly,
+      mapSource: mapInfo.mapSource,
+      mapAdds: mapInfo.mapAdds,
+      firestoreReads: mapInfo.firestoreReads,
+      mapDeferred: mapInfo.mapDeferred || 0,
+      mapUnavailable: mapInfo.mapUnavailable || 0
     },
     products: built.products
   });
