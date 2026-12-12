@@ -23,6 +23,38 @@ function initFirebase() {
   return admin.firestore();
 }
 
+// One rule for every promo code, used by the browser check and by both checkout paths,
+// so the discount the bag shows is exactly the discount that is charged.
+async function resolvePromo(db, code, total, uid) {
+  const cleanCode = String(code || '').trim().toUpperCase();
+  if (!cleanCode) return { ok: false, error: 'Enter promo code' };
+  const pDoc = await db.collection('promo_codes').doc(cleanCode).get();
+  if (!pDoc.exists) return { ok: false, error: 'Invalid promo code.' };
+  const p = pDoc.data() || {};
+  if (p.active === false) return { ok: false, error: 'Ye promo code band ho chuka hai.' };
+  if (p.expiresAt) {
+    const raw = p.expiresAt;
+    const at = typeof raw === 'string' ? Date.parse(raw)
+      : (raw && typeof raw.toMillis === 'function') ? raw.toMillis()
+      : Number(raw);
+    if (Number.isFinite(at) && at > 0 && at < Date.now()) {
+      return { ok: false, error: 'Is promo code ka time khatam ho gaya hai.' };
+    }
+  }
+  if (Number(p.maxUsers || 0) > 0 && Number(p.usedCount || 0) >= Number(p.maxUsers)) {
+    return { ok: false, error: 'Ye offer full ho chuka hai.' };
+  }
+  if (uid && Number(p.perUserLimit || 0) > 0) {
+    const used = Number((p.usedBy && p.usedBy[uid]) || 0);
+    if (used >= Number(p.perUserLimit)) return { ok: false, error: 'Aap ye code pehle hi use kar chuke hain.' };
+  }
+  const minAmount = Number(p.minAmount || 0);
+  if (minAmount > 0 && Number(total || 0) < minAmount) {
+    return { ok: false, error: 'Ye code \u20b9' + minAmount + ' ke order par lagta hai. \u20b9' + (minAmount - Number(total || 0)) + ' ka aur add karein.' };
+  }
+  return { ok: true, discount: Number(p.discount || 0), minAmount, code: cleanCode };
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -280,18 +312,11 @@ module.exports = async (req, res) => {
 
     // 2. VALIDATE DAILY DYNAMIC PROMO CODE
     if (action === 'verify-promo' && req.method === 'POST') {
-      const { code, cartTotal } = req.body;
+      const { code, cartTotal, uid } = req.body;
       if (!code) return res.status(400).json({ error: 'Enter promo code' });
-
-      const promoDoc = await db.collection('promo_codes').doc(code.toUpperCase()).get();
-      if (!promoDoc.exists || !promoDoc.data().active) {
-        return res.status(400).json({ error: 'Invalid ya Expired Promo Code!' });
-      }
-      const promo = promoDoc.data();
-      if (cartTotal < (promo.minAmount || 0)) {
-        return res.status(400).json({ error: `Ye code minimum ₹${promo.minAmount} ke order par lagta hai.` });
-      }
-      return res.status(200).json({ discount: Number(promo.discount), code: code.toUpperCase() });
+      const promo = await resolvePromo(db, code, Number(cartTotal || 0), uid || null);
+      if (!promo.ok) return res.status(400).json({ error: promo.error });
+      return res.status(200).json({ discount: promo.discount, minAmount: promo.minAmount, code: promo.code });
     }
 
     // 3. CHECKOUT USING WALLET (Saves exact selected Medium & Session)
@@ -326,10 +351,9 @@ module.exports = async (req, res) => {
       }
 
       if (promoCode) {
-        const pDoc = await db.collection('promo_codes').doc(promoCode.toUpperCase()).get();
-        if (pDoc.exists && pDoc.data().active && total >= (pDoc.data().minAmount || 0)) {
-          total = Math.max(0, total - Number(pDoc.data().discount));
-        }
+        const promo = await resolvePromo(db, promoCode, total, uid);
+        if (!promo.ok) return res.status(400).json({ error: promo.error });
+        total = Math.max(0, total - promo.discount);
       }
 
       if (Number(user.walletBalance || 0) < total) {
@@ -477,7 +501,7 @@ module.exports = async (req, res) => {
 
     // 6. CREATE RAZORPAY CART ORDER
     if (action === 'create-cart-order' && req.method === 'POST') {
-      const { itemIds, promoCode } = req.body;
+      const { itemIds, promoCode, uid } = req.body;
       let total = 0;
       for (const id of itemIds) {
         const pdfDoc = await db.collection('pdf_store').doc(id).get();
@@ -485,10 +509,9 @@ module.exports = async (req, res) => {
       }
 
       if (promoCode) {
-        const pDoc = await db.collection('promo_codes').doc(promoCode.toUpperCase()).get();
-        if (pDoc.exists && pDoc.data().active && total >= (pDoc.data().minAmount || 0)) {
-          total = Math.max(0, total - Number(pDoc.data().discount));
-        }
+        const promo = await resolvePromo(db, promoCode, total, uid || null);
+        if (!promo.ok) return res.status(400).json({ error: promo.error });
+        total = Math.max(0, total - promo.discount);
       }
 
       const order = await razorpay.orders.create({
@@ -540,6 +563,19 @@ module.exports = async (req, res) => {
             timestamp: admin.firestore.FieldValue.serverTimestamp()
           });
         }
+      }
+
+      // Promo usage is counted here, not in the browser: maxUsers and perUserLimit only
+      // mean something if the count cannot be edited by the client.
+      if (promoCode) {
+        try {
+          const cleanCode = String(promoCode).trim().toUpperCase();
+          await db.collection('promo_codes').doc(cleanCode).set({
+            usedCount: admin.firestore.FieldValue.increment(1),
+            usedBy: { [uid]: admin.firestore.FieldValue.increment(1) },
+            userPdfCount: { [uid]: admin.firestore.FieldValue.increment(cartList.length) }
+          }, { merge: true });
+        } catch (e) { /* a failed counter must not fail a paid order */ }
       }
 
       return res.status(200).json({ success: true });
