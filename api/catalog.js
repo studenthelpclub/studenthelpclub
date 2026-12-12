@@ -8,6 +8,10 @@
 // the Firestore document id, the display title, the course grouping and the price, keyed
 // by normalised subject code. Codes without an entry fall back to the defaults the
 // backend has always used, so a new Sheet row still becomes a valid card.
+//
+// The Drive file id is deliberately NOT in the response and never will be: the buyer's
+// browser must not be able to learn it. The backend resolves it from Firestore (or the
+// Sheet) after payment. The map file therefore carries no file ids either.
 const fs = require('fs');
 const path = require('path');
 
@@ -123,13 +127,7 @@ function buildProducts(csvText) {
       sessions: ['June', 'December'],
       session: 'June',
       typedPDF: true,
-      hindiFileId: p.hindiFileId,
-      englishFileId: p.englishFileId,
-      fileId: p.hindiFileId || p.englishFileId,
-      driveId: p.hindiFileId || p.englishFileId,
       ytLink: '',
-      hindiYtLink: '',
-      englishYtLink: '',
       inFirestore: Boolean(meta.docId)
     });
   }
