@@ -576,6 +576,23 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
   }
   function saveBag() { try { localStorage.setItem(BAG_KEY, JSON.stringify(cart)); } catch (e) {} }
 
+  // The bag as a short WhatsApp order message: one line per item with code, medium, mode,
+  // session and price, then the total. Kept to a few lines so it stays readable on a phone.
+  function bagWhatsAppText() {
+    if (!cart.length) return '';
+    const lines = cart.map((c, i) => {
+      const price = Number(c.price);
+      return (i + 1) + '. ' + c.subjectCode + ' (' + c.medium + ', ' + (c.mode || 'Study PDF') + ') | ' +
+        (c.session || 'session to confirm') + ' | ₹' + (Number.isFinite(price) ? price : 0);
+    });
+    const total = cart.reduce((sum, c) => sum + (Number(c.price) || 0), 0);
+    return 'I want to order these study PDFs from Student Help Club:\n' + lines.join('\n') + '\nTotal: ₹' + total;
+  }
+  function bagWhatsAppHref() {
+    const text = bagWhatsAppText();
+    return 'https://wa.me/919776986830' + (text ? '?text=' + encodeURIComponent(text) : '');
+  }
+
   let cart = loadBag();
   let cacheData = [];
 
@@ -669,6 +686,8 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
     }
 
     setMaintenance(cacheData.length);
+    const maintLink = document.querySelector('#shc-maintenance a');
+    if (maintLink && cart.length) maintLink.href = bagWhatsAppHref();
     const activeSearch = document.getElementById('searchInput').value.trim();
     if (activeSearch) {
       performSearch(activeSearch);
@@ -960,7 +979,12 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
   // detail goes to the console only, never on screen.
   function showStoreBusy() {
     let box = document.getElementById('shcStoreBusy');
-    if (box) { box.style.display = 'flex'; return; }
+    if (box) {
+      const again = box.querySelector('a');
+      if (again) again.href = bagWhatsAppHref();
+      box.style.display = 'flex';
+      return;
+    }
     box = document.createElement('div');
     box.id = 'shcStoreBusy';
     box.setAttribute('role', 'dialog');
@@ -973,6 +997,8 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
       + '<div><button type="button" style="background:none;border:0;color:#6b7280;font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px">Close</button></div>'
       + '</div>';
     box.querySelector('button').addEventListener('click', () => box.remove());
+    const waLink = box.querySelector('a');
+    if (waLink) waLink.href = bagWhatsAppHref();
     document.body.appendChild(box);
   }
 
@@ -1026,11 +1052,22 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
 
     try {
       const orderedCount = cart.length;
-      const res = await fetch('/api/backend?action=create-cart-order', {
+      const startedAt = performance.now();
+      const request = fetch('/api/backend?action=create-cart-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ itemIds: cart.map(c => c.id), promoCode: appliedPromo.code, promoDiscount: appliedPromo.discount })
-      });
+      }).then(r => { console.info('create-cart-order answered in ' + Math.round(performance.now() - startedAt) + ' ms'); return r; })
+        .catch(e => { console.error('create-cart-order request failed after ' + Math.round(performance.now() - startedAt) + ' ms', e); return null; });
+      const SLOW_CHECKOUT_MS = 10000;
+      const res = await Promise.race([request, new Promise(resolve => setTimeout(() => resolve('slow'), SLOW_CHECKOUT_MS))]);
+      if (res === 'slow' || res === null) {
+        console.error('create-cart-order did not answer within ' + SLOW_CHECKOUT_MS + ' ms; offering the WhatsApp fallback.');
+        showStoreBusy();
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fas fa-bolt mr-1"></i> Instant UPI Pay`;
+        return;
+      }
       const order = await res.json();
       if (!res.ok) { 
         if (res.status >= 500) { console.error('create-cart-order failed:', res.status, order && order.error); showStoreBusy(); }
