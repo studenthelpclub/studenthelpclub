@@ -629,47 +629,17 @@
             if(tab === 'promos') loadActivePromos();
             if(tab === 'inventory' || tab === 'demand' || tab === 'orders') loadRealDashboardMetrics();
             if(tab === 'users') loadUsersDirectory();
-            if(tab === 'requests') renderStudentRequests();
+            if(tab === 'requests') { renderStudentRequests(); window.loadStudentRequests(); }
         };
 
         // 1. REAL-TIME LIVE VISITORS LISTENER
         function startRealTimeLiveVisitorsListener() {
-            const adminVid = localStorage.getItem('shc_visitor_id') || 'admin_session';
-            setDoc(doc(db, "live_visitors", adminVid), { lastActive: Date.now(), page: 'admin' }, { merge: true }).catch(()=>{});
-
-            let storeActive = 0;
-            let dashboardActive = 0;
-
-            const refreshChart = () => {
-                const total = Math.max(1, storeActive + dashboardActive);
-                document.getElementById('liveUserCount').innerText = `${total} Active`;
-
-                liveHistoryPoints.shift();
-                liveHistoryPoints.push(total);
-                const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                liveHistoryLabels.shift();
-                liveHistoryLabels.push(timeStr);
-                updateLiveChart();
-            };
-
-            const countLive = async () => {
-                try {
-                    const now = Date.now();
-                    const vq = query(collection(db, "live_visitors"), where("lastActive", ">", now - 120000));
-                    const pCut = new Date(now - 180000);
-                    const pq = query(collection(db, "live_presence"), where("lastSeen", ">", pCut));
-                    const [vs, ps] = await Promise.all([getCountFromServer(vq), getCountFromServer(pq)]);
-                    storeActive = vs.data().count;
-                    dashboardActive = ps.data().count;
-                } catch (e) {
-                    storeActive = 0; dashboardActive = 0;
-                }
-                refreshChart();
-            };
-            // Aggregation queries cost one read per 1000 documents and run once a minute,
-            // instead of re-reading both collections on every visitor heartbeat.
-            countLive();
-            setInterval(countLive, 60000);
+            // Removed on 12 Dec: the admin presence write and the per-minute aggregation
+            // over live_visitors and live_presence. Both cost reads and writes on every
+            // admin open for a number nobody acts on.
+            const liveEl = document.getElementById('liveUserCount');
+            if (liveEl) liveEl.innerText = 'Live count off';
+            return;
         }
         function updateLiveChart() {
             const liveCtx = document.getElementById('liveUsersChart').getContext('2d');
@@ -708,8 +678,14 @@
         }
 
         // 2. REAL-TIME STUDENT REQUESTED PDFs LISTENER & FULFILLMENT
+        // On demand only. This used to be a live listener on the whole assignment_requests
+        // collection, which read every request on every admin open and stayed connected.
         function listenStudentRequests() {
-            onSnapshot(collection(db, "assignment_requests"), (snap) => {
+            return;
+        }
+        window.loadStudentRequests = async () => {
+            try {
+                const snap = await getDocs(collection(db, "assignment_requests"));
                 allStudentRequests = [];
                 snap.forEach(d => {
                     allStudentRequests.push({ id: d.id, ...d.data() });
@@ -736,8 +712,10 @@
                 }
 
                 renderStudentRequests();
-            });
-        }
+            } catch (e) {
+                console.warn('Could not load student requests.', e);
+            }
+        };
 
         window.renderStudentRequests = () => {
             const tbody = document.getElementById('studentRequestsTableBody');
