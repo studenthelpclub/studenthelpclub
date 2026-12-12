@@ -149,8 +149,28 @@ function buildProducts(sheet, map) {
       }));
     }
   }
+  // A subject Firestore has and the Sheet does not must still appear: the site served it
+  // before the catalog moved to the Sheet, so dropping it would hide a real product.
+  let fromMapOnly = 0;
+  for (const [code, meta] of Object.entries(map)) {
+    if (!meta || !meta.docId) continue;
+    if (sheet.subjects.has(code)) continue;
+    fromMapOnly++;
+    products.push(makeProduct(meta.docId, code, {
+      subjectCode: meta.subjectCode || code,
+      subjectName: meta.subjectName,
+      courseName: meta.courseName,
+      courses: meta.courses,
+      price: meta.price,
+      mediums: meta.mediums,
+      sessions: meta.sessions,
+      session: meta.session,
+      typedPDF: meta.typedPDF,
+      ytLink: meta.ytLink
+    }));
+  }
   products.sort((a, b) => a.subjectCode.localeCompare(b.subjectCode));
-  return { products, fromFirestore, fromSheet };
+  return { products, fromFirestore, fromSheet, fromMapOnly };
 }
 
 function noStore(res) {
@@ -204,7 +224,8 @@ module.exports = async (req, res) => {
       skipped: sheet.skipped,
       multiFormat: sheet.multiFormat.length,
       fromFirestore: built.fromFirestore,
-      fromSheet: built.fromSheet
+      fromSheet: built.fromSheet,
+      fromMapOnly: built.fromMapOnly
     },
     products: built.products
   });
