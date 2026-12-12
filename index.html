@@ -910,6 +910,27 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
     setTimeout(() => { window.location.href = url; }, 1500);
   }
 
+  // Checkout could not be completed because the store's backend failed (quota or server
+  // error). Show the customer a plain message and the WhatsApp contact; the technical
+  // detail goes to the console only, never on screen.
+  function showStoreBusy() {
+    let box = document.getElementById('shcStoreBusy');
+    if (box) { box.style.display = 'flex'; return; }
+    box = document.createElement('div');
+    box.id = 'shcStoreBusy';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+    box.innerHTML = '<div style="background:#fff;max-width:420px;width:100%;border-radius:20px;padding:24px;text-align:center;font:400 15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1f2937">'
+      + '<h3 style="margin:0 0 8px;font-size:17px;font-weight:800">The store is temporarily busy</h3>'
+      + '<p style="margin:0 0 16px">Checkout cannot complete right now. Your bag is saved. Message us on WhatsApp and we will complete the order for you.</p>'
+      + '<a href="https://wa.me/919776986830" target="_blank" rel="noopener" style="display:inline-block;background:#16a34a;color:#fff;font-weight:800;padding:12px 20px;border-radius:14px;text-decoration:none;margin-bottom:10px">WhatsApp +91 97769 86830</a>'
+      + '<div><button type="button" style="background:none;border:0;color:#6b7280;font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px">Close</button></div>'
+      + '</div>';
+    box.querySelector('button').addEventListener('click', () => box.remove());
+    document.body.appendChild(box);
+  }
+
   // PAY VIA WALLET
   window.payWithWallet = async () => {
     if (!currentUser) { 
@@ -938,7 +959,8 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
         cart = []; appliedPromo = { code: null, discount: 0, promoDoc: null }; localStorage.removeItem('shc_cart_v2'); updateCartUI();
         showSuccessPopup("🎉 Order Successful! Redirecting to Dashboard...");
       } else { 
-        alert(data.error); 
+        if (res.status >= 500) { console.error('wallet-checkout failed:', res.status, data && data.error); showStoreBusy(); }
+        else { alert((data && data.error) || 'Could not complete the order. Please try again.'); }
         btn.disabled = false;
         btn.innerHTML = `<i class="fas fa-wallet mr-1"></i> Pay via Wallet`;
       }
@@ -966,7 +988,8 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
       });
       const order = await res.json();
       if (!res.ok) { 
-        alert(order.error || "Failed to create order"); 
+        if (res.status >= 500) { console.error('create-cart-order failed:', res.status, order && order.error); showStoreBusy(); }
+        else { alert((order && order.error) || "Could not start the payment. Please try again."); }
         btn.disabled = false;
         btn.innerHTML = `<i class="fas fa-bolt mr-1"></i> Instant UPI Pay`;
         return; 
