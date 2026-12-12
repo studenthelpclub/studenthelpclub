@@ -3,39 +3,49 @@
   "outputDirectory": ".",
   "cleanUrls": true,
   "trailingSlash": false,
-  "rewrites": [
+  "redirects": [
     {
       "source": "/",
-      "destination": "/maintenance"
+      "destination": "/maintenance",
+      "permanent": false
     },
     {
       "source": "/index.html",
-      "destination": "/maintenance"
+      "destination": "/maintenance",
+      "permanent": false
     },
     {
       "source": "/course",
-      "destination": "/maintenance"
+      "destination": "/maintenance",
+      "permanent": false
     },
     {
       "source": "/course.html",
-      "destination": "/maintenance"
+      "destination": "/maintenance",
+      "permanent": false
     },
     {
       "source": "/dashboard",
-      "destination": "/maintenance"
+      "destination": "/maintenance",
+      "permanent": false
     },
     {
       "source": "/dashboard.html",
-      "destination": "/maintenance"
+      "destination": "/maintenance",
+      "permanent": false
     },
     {
       "source": "/vishal",
-      "destination": "/maintenance"
+      "destination": "/maintenance",
+      "permanent": false
     },
     {
       "source": "/vishal.html",
-      "destination": "/maintenance"
-    },
+      "destination": "/maintenance",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
     {
       "source": "/api/(.*)",
       "destination": "/api/$1"
@@ -84,24 +94,6 @@
           "value": "noindex"
         }
       ]
-    }
-  ],
-  "redirects": [
-    {
-      "source": "/(.*)",
-      "has": [
-        {
-          "type": "host",
-          "value": "studenthelpclub.in"
-        }
-      ],
-      "destination": "https://www.studenthelpclub.in/$1",
-      "permanent": true
-    },
-    {
-      "source": "/begae-182-assignment-english-2",
-      "destination": "/begae-182-assignment-english",
-      "permanent": true
     }
   ]
 }
