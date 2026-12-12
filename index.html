@@ -851,7 +851,9 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
     const sub = items.reduce((a, b) => a + Number(b.price || 25), 0);
     const minAmt = Number(promo.minAmount || 0);
     if (minAmt > 0 && sub < minAmt) {
-      return { valid: false, error: `Minimum order ₹${minAmt} hona chahiye.` };
+      // Say how much more is needed, not just the minimum. The server enforces the same
+      // rule with the same numbers, so the message and the charge always agree.
+      return { valid: false, error: `Ye code ₹${minAmt} ke order par lagta hai. ₹${minAmt - sub} ka aur add karein.` };
     }
 
     let discount = Number(promo.discount || promo.flatOff || 0);
