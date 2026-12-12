@@ -521,36 +521,12 @@
      4. LIVE USER PRESENCE MODULE
   ========================================================= */
   const PresenceModule = {
+    // The presence write and the per-minute online count are gone. Every dashboard view
+    // used to write a heartbeat every 45 seconds and run a count query every minute.
+    // Neither helps the customer, and both cost reads while the quota is tight.
     init(uid) {
-      try {
-        const presenceRef = doc(db, "live_presence", uid);
-        const ping = () => setDoc(presenceRef, {
-          uid,
-          lastSeen: serverTimestamp(),
-          page: "dashboard"
-        }, { merge: true }).catch(() => {});
-
-        ping();
-        setInterval(ping, 45000);
-
-        // Online count without reading the collection: an aggregation query over the
-        // last three minutes costs one read per 1000 documents, not one per document,
-        // and it polls once a minute instead of re-reading on every heartbeat.
-        const countActive = async () => {
-          try {
-            const cutoff = new Date(Date.now() - 180000);
-            const q = query(collection(db, "live_presence"), where("lastSeen", ">", cutoff));
-            const snap = await getCountFromServer(q);
-            document.getElementById('liveUsersCount').innerText = Math.max(snap.data().count, 1);
-          } catch (e) {
-            document.getElementById('liveUsersCount').innerText = "1";
-          }
-        };
-        countActive();
-        setInterval(countActive, 60000);
-      } catch (e) {
-        document.getElementById('liveUsersCount').innerText = "1";
-      }
+      const el = document.getElementById('liveUsersCount');
+      if (el) el.innerText = "1";
     }
   };
 
