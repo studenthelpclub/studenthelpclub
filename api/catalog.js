@@ -1,26 +1,22 @@
-// Catalog served from the Google Sheet, cached at the Vercel edge.
+// The catalog the storefront renders, served from one cached response.
 //
-// The Sheet is the real source: a PDF is put in Drive, the row is added there, and this
-// endpoint picks it up within the cache window. Firestore is not read at all, so a
-// visitor costs zero Firestore reads.
+// Firestore is the source when it answers. If the read fails for any reason, including
+// the daily quota (429), the same endpoint builds the catalog from the Google Sheet
+// instead, so the store keeps working through an outage. Either way the response is
+// cached at the Vercel edge, so a visitor costs nothing and Firestore is read at most
+// once per cache window per edge location.
 //
-// The optional catalog-map.json (committed in the repo) carries what the Sheet does not:
-// the Firestore document id, the display title, the course grouping and the price, keyed
-// by normalised subject code. Codes without an entry fall back to the defaults the
-// backend has always used, so a new Sheet row still becomes a valid card.
-//
-// The Drive file id is deliberately NOT in the response and never will be: the buyer's
-// browser must not be able to learn it. The backend resolves it from Firestore (or the
-// Sheet) after payment. The map file therefore carries no file ids either.
+// The Drive file id is deliberately never in the response: the buyer's browser must not
+// be able to learn it. Checkout and download resolve it server side.
+const admin = require('firebase-admin');
 const fs = require('fs');
 const path = require('path');
 
 const SHEET_ID = '1vKEf37-F10t_gL7qKzzG9GgiVHfHRT4--uYBp0IwLhM';
-const SHEET_GID = '0';
-const SHEET_CSV = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/export?format=csv&gid=' + SHEET_GID;
+const SHEET_CSV = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/export?format=csv&gid=0';
 
 // How long the edge may serve a cached copy, and how long it may keep serving a stale
-// copy while it refreshes in the background. A new Sheet row appears within the window.
+// copy while it refreshes in the background.
 const EDGE_MAX_AGE = 3600;
 const EDGE_STALE = 86400;
 
@@ -34,45 +30,31 @@ function loadMap() {
     path.join(__dirname, 'catalog-map.json')
   ];
   for (const p of candidates) {
-    try {
-      MAP_CACHE = JSON.parse(fs.readFileSync(p, 'utf8'));
-      return MAP_CACHE;
-    } catch (e) { /* try the next location */ }
+    try { MAP_CACHE = JSON.parse(fs.readFileSync(p, 'utf8')); return MAP_CACHE; } catch (e) { /* next */ }
   }
   MAP_CACHE = {};
   return MAP_CACHE;
 }
 
-// Minimal RFC4180 parser: handles quoted fields, embedded commas, newlines and "" escapes.
-function parseCsv(text) {
-  const rows = [];
-  let row = [];
-  let field = '';
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"') {
-        if (text[i + 1] === '"') { field += '"'; i++; }
-        else quoted = false;
-      } else field += c;
-    } else if (c === '"') {
-      quoted = true;
-    } else if (c === ',') {
-      row.push(field); field = '';
-    } else if (c === '\n') {
-      row.push(field); rows.push(row); row = []; field = '';
-    } else if (c === '\r') {
-      /* skip */
-    } else field += c;
+function initFirebase() {
+  if (!admin.apps.length) {
+    let rawEnv = process.env.FIREBASE_SERVICE_ACCOUNT;
+    if (!rawEnv) throw new Error('FIREBASE_SERVICE_ACCOUNT env variable is missing in Vercel!');
+    let serviceAccount;
+    try {
+      serviceAccount = JSON.parse(rawEnv);
+    } catch (e) {
+      const cleaned = rawEnv.replace(/\n/g, '\\n').replace(/\\n\s*"/g, '\n"').replace(/{\\n/g, '{\n').replace(/\\n}/g, '\n}');
+      serviceAccount = JSON.parse(cleaned);
+    }
+    if (serviceAccount.private_key) serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+    admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
   }
-  if (field.length || row.length) { row.push(field); rows.push(row); }
-  return rows;
+  return admin.firestore();
 }
 
-// The Sheet's Subject Code column has no fixed format (BANS-184-H-26-27,
-// BSOM-162_Hindi_2026-27, bpcs-186-H-26-27, "BPCM 161 H  2026-27", ...). Only the leading
-// code is reliable, so that is all we take; the medium comes from the Medium column.
+// The Sheet's Subject Code column has no fixed format, so only the leading code is
+// reliable and the medium comes from the Medium column.
 function normaliseCode(raw) {
   const m = String(raw || '').trim().match(/^([A-Za-z]{2,6})[\s_-]*(\d{1,3})/);
   return m ? (m[1] + '-' + m[2]).toUpperCase() : '';
@@ -85,65 +67,105 @@ function mediumLabel(raw) {
   return '';
 }
 
-function buildProducts(csvText) {
-  const rows = parseCsv(csvText);
+// One card per subject. The card carries the mediums it is available in, which is the
+// shape the storefront already renders.
+function makeProduct(id, code, fields) {
+  const letters = code.replace(/[^A-Z]/g, '') || 'IGNOU';
+  const mediums = (Array.isArray(fields.mediums) && fields.mediums.length) ? fields.mediums : ['Hindi Medium'];
+  const courses = (Array.isArray(fields.courses) && fields.courses.length) ? fields.courses : [letters];
+  return {
+    id,
+    subjectCode: fields.subjectCode || code,
+    subjectName: fields.subjectName || (code + ' Solved Assignment'),
+    courseName: fields.courseName || letters,
+    courses,
+    price: Number(fields.price || 25),
+    mediums,
+    medium: mediums[0],
+    sessions: (Array.isArray(fields.sessions) && fields.sessions.length) ? fields.sessions : ['June', 'December'],
+    session: fields.session || 'June',
+    typedPDF: fields.typedPDF !== false,
+    ytLink: fields.ytLink || ''
+  };
+}
+
+async function fromFirestore(db) {
+  const snap = await db.collection('pdf_store').get();
+  const byCode = new Map();
+  const docs = snap.docs.map(d => ({ id: d.id, d: d.data() }))
+    .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  for (const { id, d } of docs) {
+    const code = normaliseCode(d.subjectCode || id) || String(d.subjectCode || id).toUpperCase();
+    if (!code) continue;
+    const existing = byCode.get(code);
+    const mediums = (Array.isArray(d.mediums) && d.mediums.length)
+      ? d.mediums.slice()
+      : [d.medium || 'Hindi Medium'];
+    if (!existing) {
+      byCode.set(code, makeProduct(id, code, { ...d, mediums }));
+    } else {
+      // Two documents for the same subject: keep one card and merge the mediums.
+      for (const m of mediums) if (!existing.mediums.includes(m)) existing.mediums.push(m);
+    }
+  }
+  const products = [...byCode.values()];
+  if (!products.length) throw new Error('pdf_store returned no products');
+  return products;
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [], field = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false; }
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+    else if (c !== '\r') field += c;
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+async function fromSheet() {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 20000);
+  const r = await fetch(SHEET_CSV, { signal: ctl.signal, redirect: 'follow' });
+  clearTimeout(timer);
+  if (!r.ok) throw new Error('sheet export returned ' + r.status);
+  const csv = await r.text();
+  if (!csv || csv.length < 100) throw new Error('the sheet came back empty');
+
+  const rows = parseCsv(csv);
   const map = loadMap();
   const subjects = new Map();
-  let dataRows = 0;
-  let skipped = 0;
-
   for (let i = 1; i < rows.length; i++) {
-    const r = rows[i];
-    if (!r || !r.length || !String(r[0] || '').trim()) continue;
-    dataRows++;
-    const code = normaliseCode(r[0]);
-    const medium = mediumLabel(r[1]);
-    const fileId = String(r[2] || '').trim();
-    if (!code || !fileId || !medium) { skipped++; continue; }
-
-    let p = subjects.get(code);
-    if (!p) { p = { code, mediums: [], hindiFileId: '', englishFileId: '' }; subjects.set(code, p); }
-    if (!p.mediums.includes(medium)) p.mediums.push(medium);
-    if (medium === 'English Medium') { if (!p.englishFileId) p.englishFileId = fileId; }
-    else if (!p.hindiFileId) p.hindiFileId = fileId;
+    const row = rows[i] || [];
+    const code = normaliseCode(row[0]);
+    const medium = mediumLabel(row[1]);
+    const fileId = String(row[2] || '').trim();
+    if (!code || !medium || !fileId) continue;
+    let s = subjects.get(code);
+    if (!s) { s = { code, mediums: [] }; subjects.set(code, s); }
+    if (!s.mediums.includes(medium)) s.mediums.push(medium);
   }
-
   const products = [];
-  for (const p of subjects.values()) {
-    const meta = map[p.code] || {};
-    const letters = p.code.replace(/[^A-Z]/g, '') || 'IGNOU';
-    const mediums = p.mediums.length ? p.mediums : ['Hindi Medium'];
-    products.push({
-      // The cart sends this id to the backend, which looks the item up in Firestore by it.
-      // For a subject that already has a document the map supplies that document id.
-      id: meta.docId || p.code,
-      subjectCode: p.code,
-      subjectName: meta.subjectName || (p.code + ' Solved Assignment'),
-      courseName: meta.courseName || letters,
-      courses: (Array.isArray(meta.courses) && meta.courses.length) ? meta.courses : [letters],
-      price: Number(meta.price || 25),
-      mediums,
-      medium: mediums[0],
-      sessions: ['June', 'December'],
-      session: 'June',
-      typedPDF: true,
-      ytLink: '',
-      inFirestore: Boolean(meta.docId)
-    });
+  for (const s of subjects.values()) {
+    const meta = map[s.code] || {};
+    products.push(makeProduct(meta.docId || s.code, s.code, {
+      subjectCode: s.code,
+      subjectName: meta.subjectName,
+      courseName: meta.courseName,
+      courses: meta.courses,
+      price: meta.price,
+      mediums: s.mediums
+    }));
   }
-  products.sort((a, b) => a.subjectCode.localeCompare(b.subjectCode));
-
-  const inFirestore = products.filter(p => p.inFirestore).length;
-  return {
-    products,
-    stats: {
-      rows: dataRows,
-      subjects: products.length,
-      skipped,
-      mapped: inFirestore,
-      unmapped: products.length - inFirestore
-    }
-  };
+  if (!products.length) throw new Error('no products could be built from the sheet');
+  return products;
 }
 
 function noStore(res) {
@@ -158,43 +180,41 @@ module.exports = async (req, res) => {
     return res.status(405).json({ error: 'GET only' });
   }
 
-  let csv;
+  let products = null;
+  let source = 'firestore';
+  let firestoreError = '';
   try {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 20000);
-    const r = await fetch(SHEET_CSV, { signal: ctl.signal, redirect: 'follow' });
-    clearTimeout(timer);
-    if (!r.ok) throw new Error('sheet export returned ' + r.status);
-    csv = await r.text();
-    if (!csv || csv.length < 100) throw new Error('the sheet came back empty');
+    products = await fromFirestore(initFirebase());
   } catch (e) {
-    // Never cache a failure: the pages fall back to Firestore while the sheet is down.
-    noStore(res);
-    return res.status(503).json({ error: 'sheet read failed: ' + (e && e.message) });
+    firestoreError = String((e && e.message) || e);
+    source = 'sheet';
+    try {
+      products = await fromSheet();
+    } catch (e2) {
+      noStore(res);
+      return res.status(503).json({
+        error: 'catalog unavailable',
+        firestore: firestoreError,
+        sheet: String((e2 && e2.message) || e2)
+      });
+    }
   }
 
-  let built;
-  try {
-    built = buildProducts(csv);
-    if (!built.products.length) throw new Error('no products could be built from the sheet');
-  } catch (e) {
-    noStore(res);
-    return res.status(503).json({ error: 'catalog build failed: ' + (e && e.message) });
-  }
-
+  products.sort((a, b) => a.subjectCode.localeCompare(b.subjectCode));
   const cacheValue = 'public, s-maxage=' + EDGE_MAX_AGE + ', stale-while-revalidate=' + EDGE_STALE + ', max-age=0';
   res.setHeader('Cache-Control', cacheValue);
   res.setHeader('Vercel-CDN-Cache-Control', cacheValue);
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   return res.status(200).json({
     generatedAt: new Date().toISOString(),
-    source: 'sheet',
-    count: built.products.length,
-    stats: built.stats,
-    products: built.products
+    source,
+    count: products.length,
+    firestoreError: firestoreError || undefined,
+    products
   });
 };
 
 // Exported for the local test harness only.
-module.exports.buildProducts = buildProducts;
+module.exports.fromSheet = fromSheet;
+module.exports.fromFirestore = fromFirestore;
 module.exports.normaliseCode = normaliseCode;
