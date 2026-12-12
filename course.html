@@ -359,25 +359,50 @@
             try {
                 // Static catalog first: catalog.json is rebuilt by the scheduled Catalog
                 // snapshot Action, so opening this page costs no Firestore reads.
+                // Catalog, cheapest source first: the static snapshot, then a local copy
+                // kept for 6 hours, and only then Firestore. This page used to read the
+                // whole pdf_store collection on every visit (347 documents = 347 reads).
+                const CATALOG_CACHE_KEY = 'shc_course_catalog_v1';
+                const CATALOG_CACHE_AT = 'shc_course_catalog_at_v1';
+                const CATALOG_TTL_MS = 6 * 60 * 60 * 1000;
+                let catalog = [];
+                let catalogSource = 'none';
                 try {
                     const res = await fetch('catalog.json', { cache: 'no-cache' });
                     if (res.ok) {
                         const j = await res.json();
-                        if (Array.isArray(j.products) && j.products.length) {
-                            fetchedData = typeParam
-                                ? j.products.filter(p => String(p.courseName || '').toUpperCase().trim() === String(type).toUpperCase().trim())
-                                : j.products.slice();
-                        }
+                        if (Array.isArray(j.products) && j.products.length) { catalog = j.products; catalogSource = 'static'; }
                     }
                 } catch (e) {
-                    console.warn('Static catalog unavailable, falling back to Firestore.', e);
+                    console.warn('Static catalog unavailable, trying the local copy.', e);
                 }
-                if (!fetchedData.length) {
+                if (!catalog.length) {
+                    try {
+                        const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+                        const at = Number(localStorage.getItem(CATALOG_CACHE_AT) || 0);
+                        if (raw && at && (Date.now() - at) < CATALOG_TTL_MS) {
+                            const arr = JSON.parse(raw);
+                            if (Array.isArray(arr) && arr.length) { catalog = arr; catalogSource = 'cache'; }
+                        }
+                    } catch (e) { /* a broken cache just means one Firestore read */ }
+                }
+                if (!catalog.length) {
                     const snap = typeParam
                         ? await getDocs(query(collection(db, "pdf_store"), where("courseName", "==", type)))
                         : await getDocs(collection(db, "pdf_store"));
-                    fetchedData = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
+                    catalog = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
+                    catalogSource = 'firestore';
+                    // Only a whole-collection read can be cached; a single-course query cannot.
+                    if (!typeParam && catalog.length) {
+                        try {
+                            localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(catalog));
+                            localStorage.setItem(CATALOG_CACHE_AT, String(Date.now()));
+                        } catch (e) {}
+                    }
                 }
+                fetchedData = typeParam
+                    ? catalog.filter(p => String(p.courseName || '').toUpperCase().trim() === String(type).toUpperCase().trim())
+                    : catalog.slice();
                 document.getElementById('loader').style.display = 'none';
                 setMaintenance(typeParam ? null : fetchedData.length);
                 const maintLink = document.querySelector('#shc-maintenance a');
