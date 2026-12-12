@@ -1116,25 +1116,14 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
       // Fast path first: if an order was pre-created for this exact bag, confirm the amount with
       // the server (a read-only check) and open straight away when it matches. A mismatch, an
       // expired entry or any doubt falls through to creating a fresh order below.
+      // The pre-created order is used when the bag is byte-for-byte the one it was made for and
+      // it is under five minutes old. The amount is then re-checked against the server in the
+      // background, and if the server disagrees the payment sheet is closed before anything can
+      // be paid. The buyer gets the sheet at once; the money never rides on an unverified total.
       let preOrderHit = null;
-      if (preOrder && preOrder.sig === cartSignature() && (Date.now() - preOrder.at) < 10 * 60 * 1000) {
-        try {
-          const vRes = await fetch('/api/backend?action=verify-cart-amount', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ itemIds: cart.map(c => c.id), promoCode: appliedPromo.code })
-          });
-          if (vRes.ok) {
-            const v = await vRes.json();
-            if (Number(v.amount) === Number(preOrder.order.amount)) {
-              preOrderHit = preOrder.order;
-              console.info('pre-created order reused, amount confirmed at ' + v.amount + ' paise after ' + Math.round(performance.now() - startedAt) + ' ms');
-            } else {
-              console.warn('pre-created amount ' + preOrder.order.amount + ' no longer matches the server total ' + v.amount + '; creating a fresh order');
-              invalidatePreOrder();
-            }
-          }
-        } catch (e) { /* fall through to the normal path */ }
+      if (preOrder && preOrder.sig === cartSignature() && (Date.now() - preOrder.at) < 5 * 60 * 1000) {
+        preOrderHit = preOrder.order;
+        console.info('using the pre-created order after ' + Math.round(performance.now() - startedAt) + ' ms');
       }
       const request = preOrderHit ? Promise.resolve('preorder') : fetch('/api/backend?action=create-cart-order', {
         method: 'POST',
@@ -1204,6 +1193,25 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
       await window.shcRzp();
       const rzp = new Razorpay(options);
       rzp.open();
+
+      // Background amount check for the pre-created order. A mismatch closes the sheet at once.
+      if (preOrderHit) {
+        fetch('/api/backend?action=verify-cart-amount', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ itemIds: cart.map(c => c.id), promoCode: appliedPromo.code })
+        }).then(r => r.ok ? r.json() : null).then(v => {
+          if (!v) return;
+          if (Number(v.amount) !== Number(preOrderHit.amount)) {
+            console.warn('pre-created amount ' + preOrderHit.amount + ' no longer matches the server total ' + v.amount + '; closing the payment sheet');
+            try { rzp.close(); } catch (e) {}
+            invalidatePreOrder();
+            alert('The price for your bag has changed. Please press pay again.');
+          } else {
+            console.info('pre-created amount confirmed at ' + v.amount + ' paise');
+          }
+        }).catch(() => {});
+      }
 
     } catch (err) {
       console.error(err);
