@@ -909,6 +909,41 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
     } catch (e) {}
   }
 
+  // A pre-created order, so pressing pay does not sit waiting on Firestore. It is only ever a
+  // shortcut for the network call, never for the amount: at pay time the server is asked for its
+  // own total for this exact bag, and the pre-created order is used only when the two agree.
+  // Any change to the bag or the promo throws it away, and nothing here can mark an order paid.
+  let preOrder = null;
+  let preOrderTimer = null;
+
+  function cartSignature() {
+    return JSON.stringify({ ids: cart.map(c => c.id).slice().sort(), promo: appliedPromo.code || null });
+  }
+  function invalidatePreOrder() {
+    preOrder = null;
+    if (preOrderTimer) { clearTimeout(preOrderTimer); preOrderTimer = null; }
+  }
+  function schedulePreOrder() {
+    if (preOrderTimer) { clearTimeout(preOrderTimer); preOrderTimer = null; }
+    if (!cart.length) { preOrder = null; return; }
+    const sig = cartSignature();
+    if (preOrder && preOrder.sig === sig) return;
+    preOrderTimer = setTimeout(async () => {
+      preOrderTimer = null;
+      try {
+        const res = await fetch('/api/backend?action=create-cart-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ itemIds: cart.map(c => c.id), promoCode: appliedPromo.code })
+        });
+        if (!res.ok) return;
+        const order = await res.json();
+        // Only keep it if the bag is still exactly what we asked about.
+        if (cartSignature() === sig && order && order.order_id) preOrder = { sig, order, at: Date.now() };
+      } catch (e) { /* the click path still works without it */ }
+    }, 700);
+  }
+
   window.updateCartUI = () => {
     recalculateAppliedPromo();
     document.getElementById('cartCount').innerText = cart.length;
@@ -932,6 +967,7 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
     document.getElementById('discountRow').classList.toggle('hidden', disc <= 0);
     document.getElementById('discountAmt').innerText = disc;
     document.getElementById('finalTotal').innerText = Math.max(0, sub - disc);
+    schedulePreOrder();
   };
 
   window.applyPromoCode = async () => {
@@ -1077,7 +1113,30 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
     try {
       const orderedCount = cart.length;
       const startedAt = performance.now();
-      const request = fetch('/api/backend?action=create-cart-order', {
+      // Fast path first: if an order was pre-created for this exact bag, confirm the amount with
+      // the server (a read-only check) and open straight away when it matches. A mismatch, an
+      // expired entry or any doubt falls through to creating a fresh order below.
+      let preOrderHit = null;
+      if (preOrder && preOrder.sig === cartSignature() && (Date.now() - preOrder.at) < 10 * 60 * 1000) {
+        try {
+          const vRes = await fetch('/api/backend?action=verify-cart-amount', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ itemIds: cart.map(c => c.id), promoCode: appliedPromo.code })
+          });
+          if (vRes.ok) {
+            const v = await vRes.json();
+            if (Number(v.amount) === Number(preOrder.order.amount)) {
+              preOrderHit = preOrder.order;
+              console.info('pre-created order reused, amount confirmed at ' + v.amount + ' paise after ' + Math.round(performance.now() - startedAt) + ' ms');
+            } else {
+              console.warn('pre-created amount ' + preOrder.order.amount + ' no longer matches the server total ' + v.amount + '; creating a fresh order');
+              invalidatePreOrder();
+            }
+          }
+        } catch (e) { /* fall through to the normal path */ }
+      }
+      const request = preOrderHit ? Promise.resolve('preorder') : fetch('/api/backend?action=create-cart-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ itemIds: cart.map(c => c.id), promoCode: appliedPromo.code, promoDiscount: appliedPromo.discount })
@@ -1092,8 +1151,8 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
         btn.innerHTML = `<i class="fas fa-bolt mr-1"></i> Instant UPI Pay`;
         return;
       }
-      const order = await res.json();
-      if (!res.ok) { 
+      const order = res === 'preorder' ? preOrderHit : await res.json();
+      if (res !== 'preorder' && !res.ok) { 
         if (res.status >= 500) { console.error('create-cart-order failed:', res.status, order && order.error); showStoreBusy(); }
         else { alert((order && order.error) || "Could not start the payment. Please try again."); }
         btn.disabled = false;
@@ -1133,7 +1192,7 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
             body: JSON.stringify({ ...response, uid: currentUser.uid, fingerprint: fp, items: cart })
           });
           if (vRes.ok) {
-            cart = []; appliedPromo = { code: null, discount: 0, promoDoc: null }; localStorage.removeItem('shc_cart_v2'); updateCartUI();
+            cart = []; appliedPromo = { code: null, discount: 0, promoDoc: null }; localStorage.removeItem('shc_cart_v2'); invalidatePreOrder(); updateCartUI();
             showSuccessPopup("🚀 Payment Verified! Opening Dashboard...");
           } else { 
             alert("Payment verification failed. Contact support."); 
