@@ -271,8 +271,69 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
         
-        let cart = [];
-        try { cart = JSON.parse(localStorage.getItem("shc_final_v15")) || []; if (!Array.isArray(cart)) cart = []; } catch (_) { cart = []; }
+
+        // One bag for the whole site. The homepage and the course pages used to keep separate
+        // bags (shc_cart_v2 and shc_final_v15), so a bag filled on one page looked empty on the
+        // other. Everything is stored under shc_cart_v2 in one shape, and an old course-page bag
+        // is merged in and cleared on first load so nobody loses what they already had.
+              const BAG_KEY = 'shc_cart_v2';
+        const LEGACY_BAG_KEYS = ['shc_final_v15'];
+        function normaliseBagItem(raw) {
+          if (!raw || typeof raw !== 'object') return null;
+          const id = String(raw.id || raw.subjectCode || '').trim();
+          if (!id) return null;
+          const price = Number(raw.price);
+          return {
+            id: id,
+            subjectCode: String(raw.subjectCode || id).trim(),
+            medium: String(raw.medium || 'Hindi Medium').trim(),
+            session: String(raw.session || '').trim(),
+            mode: String(raw.mode || 'Study PDF').trim(),
+            price: Number.isFinite(price) && price >= 0 ? price : 25,
+            ytLink: String(raw.ytLink || '')
+          };
+        }
+        function loadBag() {
+          let bag = [];
+          try {
+            const saved = JSON.parse(localStorage.getItem(BAG_KEY) || '[]');
+            if (Array.isArray(saved)) bag = saved.map(normaliseBagItem).filter(Boolean);
+          } catch (e) { bag = []; }
+          for (const key of LEGACY_BAG_KEYS) {
+            let old = null;
+            try { old = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { old = null; }
+            if (Array.isArray(old)) {
+              for (const item of old.map(normaliseBagItem)) {
+                if (!item) continue;
+                const dup = bag.some(c => c.id === item.id && c.medium === item.medium && c.session === item.session && c.mode === item.mode);
+                if (!dup) bag.push(item);
+              }
+              try { localStorage.setItem(BAG_KEY, JSON.stringify(bag)); } catch (e) {}
+            }
+            try { localStorage.removeItem(key); } catch (e) {}
+          }
+          return bag;
+        }
+        function saveBag() { try { localStorage.setItem(BAG_KEY, JSON.stringify(cart)); } catch (e) {} }
+
+        // The bag as a short WhatsApp order message: one line per item with code, medium,
+        // mode, session and price, then the total, so the message stays readable on a phone.
+        function bagWhatsAppText() {
+            if (!cart.length) return '';
+            const lines = cart.map((c, i) => {
+                const price = Number(c.price);
+                return (i + 1) + '. ' + c.subjectCode + ' (' + c.medium + ', ' + (c.mode || 'Study PDF') + ') | ' +
+                    (c.session || 'session to confirm') + ' | ₹' + (Number.isFinite(price) ? price : 0);
+            });
+            const total = cart.reduce((sum, c) => sum + (Number(c.price) || 0), 0);
+            return 'I want to order these study PDFs from Student Help Club:\n' + lines.join('\n') + '\nTotal: ₹' + total;
+        }
+        function bagWhatsAppHref() {
+            const text = bagWhatsAppText();
+            return 'https://wa.me/919776986830' + (text ? '?text=' + encodeURIComponent(text) : '');
+        }
+
+        let cart = loadBag();
         let fetchedData = [];
         const getPrice = (p) => p.price !== undefined && p.price !== null && p.price !== "" && Number.isFinite(Number(p.price)) && Number(p.price) >= 0 ? Number(p.price) : null;
         const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
@@ -319,6 +380,8 @@
                 }
                 document.getElementById('loader').style.display = 'none';
                 setMaintenance(typeParam ? null : fetchedData.length);
+                const maintLink = document.querySelector('#shc-maintenance a');
+                if (maintLink && cart.length) maintLink.href = bagWhatsAppHref();
 
                 if(fetchedData.length === 0) {
                     document.getElementById('noData').classList.remove('hidden');
@@ -428,8 +491,8 @@
             if (!ses) { alert("Please confirm the academic session with us before ordering."); return; }
             const mode = document.getElementById(`mode-${id}`) ? document.getElementById(`mode-${id}`).value : "Study PDF";
             if(!cart.find(c => c.id === id && c.medium === med && c.session === ses && c.mode === mode)) {
-                cart.push({...p, medium: med, session: ses, mode: mode, price: getPrice(p)});
-                localStorage.setItem('shc_final_v15', JSON.stringify(cart));
+                cart.push({ id: p.id, subjectCode: p.subjectCode, medium: med, session: ses, mode: mode, price: getPrice(p), ytLink: p.ytLink || '' });
+                saveBag();
                 updateUI();
             }
         };
@@ -484,7 +547,7 @@
             document.getElementById('subtotal').innerText = total.toFixed(2);
         };
 
-        window.rem = (i) => { cart.splice(i, 1); localStorage.setItem('shc_final_v15', JSON.stringify(cart)); updateUI(); };
+        window.rem = (i) => { cart.splice(i, 1); saveBag(); updateUI(); };
         window.toggleCart = () => {
             const sheet = document.getElementById('cartSheet');
             const open = sheet.classList.toggle('active');
@@ -522,11 +585,11 @@
             if (!pendingWhatsApp || !pendingWhatsApp.departed || !Array.isArray(pendingWhatsApp.items)) return;
             // Read current storage so items added in another tab are not lost.
             try {
-                const latest = JSON.parse(localStorage.getItem('shc_final_v15'));
+                const latest = JSON.parse(localStorage.getItem(BAG_KEY));
                 if (Array.isArray(latest)) cart = latest;
                 const handedOff = new Set(pendingWhatsApp.items);
                 const remaining = cart.filter(item => !handedOff.has(cartItemKey(item)));
-                localStorage.setItem('shc_final_v15', JSON.stringify(remaining));
+                localStorage.setItem(BAG_KEY, JSON.stringify(remaining));
                 cart = remaining;
             } catch (e) { return; }
             pendingWhatsApp = null;
@@ -550,16 +613,9 @@
 
         window.checkoutWA = () => {
             if(!cart.length) return;
-            let msg = `*BULK ORDER REQUEST - STUDENT HELP CLUB*\n`;
-            msg += `------------------------------------------\n`;
-            cart.forEach((c, i) => {
-                msg += `${i + 1}. *${c.subjectCode}* (${c.medium}) | ${c.mode} | Session: ${c.session || "Please confirm"}\n`;
-            });
-            msg += `------------------------------------------\n`;
-            msg += `*Grand Total: ₹${document.getElementById('subtotal').innerText}*\n`;
-            msg += `_Please confirm availability, total price and delivery details for these study/reference PDFs before payment._`;
-            
-            handoffCartToWhatsApp(`https://wa.me/919776986830?text=${encodeURIComponent(msg)}`);
+            // Same message the homepage checkout fallback uses, so both pages hand the same
+            // bag over in the same shape.
+            handoffCartToWhatsApp(bagWhatsAppHref());
         };
 
         finishWhatsAppReturn();
