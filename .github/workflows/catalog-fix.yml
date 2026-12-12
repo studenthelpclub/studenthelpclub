@@ -1,0 +1,53 @@
+name: Catalog fix
+
+# One-off catalog work, started by hand from the Actions tab by someone with write access.
+# There is no HTTP route: the script runs inside the runner with the service account from
+# the repository secret, so nothing privileged is reachable from the public site.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'report (read only) | snapshot (backup) | insert (insert-only backfill)'
+        required: true
+        default: 'report'
+
+permissions:
+  contents: read
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Service account secret present?
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "SECRET MISSING: FIREBASE_SERVICE_ACCOUNT is not set on this repository"
+            exit 1
+          fi
+          echo "secret present"
+
+      - name: Install firebase-admin
+        run: npm init -y >/dev/null 2>&1 && npm install firebase-admin@12 --no-audit --no-fund
+
+      - name: Run catalog-fix (${{ inputs.mode }})
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/catalog-fix.mjs "${{ inputs.mode }}"
+
+      - name: Keep the output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-fix-${{ inputs.mode }}
+          path: |
+            catalog-map.json
+            firestore-snapshot.json
+            catalog-fix-report.json
+          if-no-files-found: ignore
