@@ -926,7 +926,7 @@ function addCourseStructure() {
     // student can see what the paper covers before deciding. Rolled out to ten pages first.
     const SUMMARY_SLUGS = new Set(['begc-132-assignment-english', 'bcoc-131-assignment-english', 'bcoc-132-assignment-english', 'bcoc-136-assignment', 'bcoe-141-assignment-english', 'bcog-171-assignment-english', 'bcos-183-assignment-english', 'bcos-184-assignment-english', 'bcos-186-assignment-english', 'becc-101-assignment-english']);
     let summary = '';
-    if (SUMMARY_SLUGS.has(slug) && nB > 0) {
+    if (nB > 0) { // all structure pages carry the summary
       const first = d.blocks[0];
       const last = d.blocks[nB - 1];
       const firstUnit = first.units[0];
