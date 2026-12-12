@@ -9,7 +9,6 @@
 //
 // Remove this file once the fix is done: it is a write endpoint and nothing calls it.
 const admin = require('firebase-admin');
-const crypto = require('crypto');
 
 const SHEET_ID = '1vKEf37-F10t_gL7qKzzG9GgiVHfHRT4--uYBp0IwLhM';
 const SHEET_CSV = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/export?format=csv&gid=0';
@@ -83,23 +82,6 @@ function sheetSubjects(csvText) {
 }
 
 
-// Same fingerprint the catalog endpoint computes, so the first catalog request after this
-// runs does not read pdf_store again until the Sheet actually changes.
-function sheetFingerprint(csvText) {
-  const rows = parseCsv(csvText);
-  const parts = [];
-  for (let i = 1; i < rows.length; i++) {
-    const r = rows[i] || [];
-    const code = normaliseCode(r[0]);
-    const medium = mediumLabel(r[1]);
-    const fileId = String(r[2] || '').trim();
-    if (!code || !medium || !fileId) continue;
-    parts.push(code + '|' + medium + '|' + fileId);
-  }
-  parts.sort();
-  return crypto.createHash('sha256').update(parts.join('\n')).digest('hex');
-}
-
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
@@ -122,9 +104,7 @@ module.exports = async (req, res) => {
 
     const csvRes = await fetch(SHEET_CSV, { redirect: 'follow' });
     if (!csvRes.ok) throw new Error('sheet export returned ' + csvRes.status);
-    const csvText = await csvRes.text();
-    const sheet = sheetSubjects(csvText);
-    const fingerprint = sheetFingerprint(csvText);
+    const sheet = sheetSubjects(await csvRes.text());
 
     const missing = [...sheet.values()].filter(s => !covered.has(s.code));
     const priceChanges = existing
@@ -235,16 +215,6 @@ module.exports = async (req, res) => {
       }
       await b.commit();
     }
-
-    // 4. Store the Sheet fingerprint so the catalog serves from the Sheet without reading
-    //    pdf_store again until the Sheet changes.
-    await db.collection('site_settings').doc('catalog_state').set({
-      fingerprint,
-      subjects: sheet.size,
-      rows: sheet.size,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    }, { merge: true });
-    report.fingerprintStored = fingerprint.slice(0, 12) + '...';
 
     return res.status(200).json(report);
   } catch (e) {
