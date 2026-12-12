@@ -552,6 +552,40 @@ module.exports = async (req, res) => {
       return res.status(200).json({ order_id: order.id, amount: order.amount, key: process.env.RAZORPAY_KEY_ID });
     }
 
+    // 6b. VERIFY CART AMOUNT (no Razorpay call)
+    // The page pre-creates an order while the bag sits open, and calls this at pay time to make
+    // sure the amount it is about to open is still the server's own total for this exact bag.
+    // Same reads, same promo rule, same deadline as create-cart-order; it just does not create
+    // anything, so it is cheap and it can never leave an order behind.
+    if (action === 'verify-cart-amount' && req.method === 'POST') {
+      const { itemIds, promoCode } = req.body;
+      if (!Array.isArray(itemIds) || !itemIds.length) return res.status(400).json({ error: 'Cart is empty' });
+      let total;
+      try {
+        total = await Promise.race([(async () => {
+          let sum = 0;
+          for (const id of itemIds) {
+            const pdfDoc = await db.collection('pdf_store').doc(id).get();
+            if (pdfDoc.exists) sum += Number(pdfDoc.data().price || 25);
+          }
+          if (promoCode) {
+            const pDoc = await db.collection('promo_codes').doc(promoCode.toUpperCase()).get();
+            if (pDoc.exists && pDoc.data().active && sum >= (pDoc.data().minAmount || 0)) {
+              sum = Math.max(0, sum - Number(pDoc.data().discount));
+            }
+          }
+          READS_WARM = true;
+          return sum;
+        })(), deadlineAfter(readDeadlineMs())]);
+      } catch (e) {
+        if (e && e.deadline) {
+          return res.status(503).json({ error: 'Checkout is taking too long right now. Your bag is saved, please try again in a moment or message us on WhatsApp.' });
+        }
+        throw e;
+      }
+      return res.status(200).json({ amount: total * 100, total });
+    }
+
     // 7. VERIFY RAZORPAY CART PAYMENT
     if (action === 'verify-cart-payment' && req.method === 'POST') {
       const { razorpay_order_id, razorpay_payment_id, razorpay_signature, uid, itemIds, items } = req.body;
