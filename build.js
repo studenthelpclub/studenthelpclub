@@ -266,11 +266,44 @@ async function main() {
   }
   applyMaintenance();
   cleanInternalLinks();
+  cleanSearchLinks();
 
 // Internal links are rewritten to the clean URL that cleanUrls actually serves.
 // Vercel 308-redirects /page.html to /page, so every internal link that still says
 // .html makes Google record "Page with redirect" instead of indexing the target.
 // This is build-time only; the files in git are left alone.
+// "Most searched course codes" blocks link to /?search=CODE, which Google records as an
+// alternative canonical of the homepage. Point them at the real course page when one
+// exists, and nofollow them when it does not. Build-time only.
+function cleanSearchLinks() {
+  const files = new Set(fs.readdirSync(ROOT).filter(f => f.endsWith('.html')));
+  const pick = (code) => {
+    const c = code.toLowerCase();
+    for (const cand of [c + '-assignment-english', c + '-assignment', c + '-assignment-hindi', c + '-syllabus']) {
+      if (files.has(cand + '.html')) return '/' + cand;
+    }
+    return null;
+  };
+  const re = /<a\b([^>]*?)href="https:\/\/www\.studenthelpclub\.in\/\?search=([A-Za-z0-9-]{3,})"([^>]*)>/g;
+  let converted = 0, nofollowed = 0, pages = 0;
+  for (const f of fs.readdirSync(ROOT)) {
+    if (!f.endsWith('.html') || SKIP_FILES.has(f)) continue;
+    const fp = path.join(ROOT, f);
+    const before = fs.readFileSync(fp, 'utf8');
+    const after = before.replace(re, (m, pre, code, post) => {
+      const target = pick(code);
+      if (target) { converted++; return '<a' + pre + 'href="' + target + '"' + post + '>'; }
+      nofollowed++;
+      const attrs = pre + post;
+      if (/rel=["'][^"']*nofollow/i.test(attrs)) return m;
+      if (/rel=["']/i.test(attrs)) return m.replace(/rel=["']([^"']*)["']/, (x, v) => 'rel="' + v + ' nofollow"');
+      return '<a' + pre + 'href="https://www.studenthelpclub.in/?search=' + code + '" rel="nofollow"' + post + '>';
+    });
+    if (after !== before) { fs.writeFileSync(fp, after); pages++; }
+  }
+  console.log('SHC build: search links to course pages ' + converted + ', nofollow ' + nofollowed + ', in ' + pages + ' pages');
+}
+
 function cleanInternalLinks() {
   // The regex has already eaten ".html", so `path` arrives without it.
   const skip = new Set(['404']);
