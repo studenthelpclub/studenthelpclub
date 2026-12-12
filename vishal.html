@@ -814,12 +814,12 @@
                 document.getElementById('metric-users').innerText = usersSnap.size;
                 document.getElementById('metric-user-split').innerText = `${studentCount} Students • ${shopCount} Shops`;
 
-                // Inventory comes from the build-time catalog.json snapshot, which costs no
-                // Firestore reads. The collection is read only when the snapshot is missing,
-                // so the panel still works on a deploy that failed to build one.
+                // Inventory comes from /api/catalog, the cached catalog endpoint, which costs
+                // no Firestore reads per visitor. The collection is read only when the
+                // endpoint is down, so the panel still works then.
                 let products = null;
                 try {
-                    const catRes = await fetch('catalog.json', { cache: 'no-cache' });
+                    const catRes = await fetch('/api/catalog', { cache: 'no-cache' });
                     if (catRes.ok) {
                         const catJson = await catRes.json();
                         if (Array.isArray(catJson.products) && catJson.products.length) products = catJson.products;
@@ -1220,8 +1220,10 @@
             const newPrice = prompt(`Enter new price (₹) for ${code}:`, oldPrice);
             if (newPrice === null || isNaN(Number(newPrice))) return;
             await setDoc(doc(db, "pdf_store", docId), { price: Number(newPrice) }, { merge: true });
+            const edited = allInventory.find(i => i.id === docId);
+            if (edited) edited.price = Number(newPrice);
             notify(`Updated ${code} price to ₹${newPrice}`);
-            loadRealDashboardMetrics();
+            renderInventory(allInventory);
         };
 
         window.bulkUpdateAllPrices = async () => {
@@ -1232,14 +1234,17 @@
                 await setDoc(doc(db, "pdf_store", item.id), { price: Number(newPrice) }, { merge: true });
             }
             notify(`✅ All assignments updated to ₹${newPrice}!`);
-            loadRealDashboardMetrics();
+            allInventory.forEach(i => { i.price = Number(newPrice); });
+            renderInventory(allInventory);
         };
 
         window.deletePdfItem = async (docId, code) => {
             if (!confirm(`Delete ${code} from store inventory?`)) return;
             await deleteDoc(doc(db, "pdf_store", docId));
+            allInventory = allInventory.filter(i => i.id !== docId);
+            document.getElementById('metric-inventory').innerText = String(allInventory.length);
             notify(`${code} deleted.`);
-            loadRealDashboardMetrics();
+            renderInventory(allInventory);
         };
 
         window.filterInventory = () => {
