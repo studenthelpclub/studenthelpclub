@@ -478,19 +478,44 @@ module.exports = async (req, res) => {
     // 6. CREATE RAZORPAY CART ORDER
     if (action === 'create-cart-order' && req.method === 'POST') {
       const { itemIds, promoCode } = req.body;
-      let total = 0;
-      for (const id of itemIds) {
-        const pdfDoc = await db.collection('pdf_store').doc(id).get();
-        if (pdfDoc.exists) total += Number(pdfDoc.data().price || 25);
-      }
+      // The Firestore SDK retries RESOURCE_EXHAUSTED with backoff, so a quota blip used to hold
+      // the buyer for 9 to 13 seconds before the page gave up. The reads now run against a hard
+      // deadline: if they are not back in time the request fails at once and the page shows its
+      // WhatsApp card. A healthy checkout never reaches the deadline, so its timing is unchanged.
+      const READ_DEADLINE_MS = 2500;
+      const deadline = (ms) => new Promise((_, reject) => {
+        setTimeout(() => {
+          const err = new Error('checkout deadline ' + ms + 'ms exceeded');
+          err.deadline = true;
+          reject(err);
+        }, ms);
+      });
 
-      if (promoCode) {
-        const pDoc = await db.collection('promo_codes').doc(promoCode.toUpperCase()).get();
-        if (pDoc.exists && pDoc.data().active && total >= (pDoc.data().minAmount || 0)) {
-          total = Math.max(0, total - Number(pDoc.data().discount));
+      let total;
+      try {
+        total = await Promise.race([(async () => {
+          let sum = 0;
+          for (const id of itemIds) {
+            const pdfDoc = await db.collection('pdf_store').doc(id).get();
+            if (pdfDoc.exists) sum += Number(pdfDoc.data().price || 25);
+          }
+          if (promoCode) {
+            const pDoc = await db.collection('promo_codes').doc(promoCode.toUpperCase()).get();
+            if (pDoc.exists && pDoc.data().active && sum >= (pDoc.data().minAmount || 0)) {
+              sum = Math.max(0, sum - Number(pDoc.data().discount));
+            }
+          }
+          return sum;
+        })(), deadline(READ_DEADLINE_MS)]);
+      } catch (e) {
+        if (e && e.deadline) {
+          return res.status(503).json({ error: 'Checkout is taking too long right now. Your bag is saved, please try again in a moment or message us on WhatsApp.' });
         }
+        throw e;
       }
 
+      // The Razorpay call keeps no short deadline of its own: it is a third party and can
+      // legitimately take a couple of seconds. The page's own slow-checkout timer still covers it.
       const order = await razorpay.orders.create({
         amount: total * 100,
         currency: 'INR',
