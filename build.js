@@ -71,6 +71,56 @@ function prettyDate(iso) {
 
 const BUILD_DATE = new Date().toISOString().slice(0, 10);
 
+// Maintenance notice. Static: the banner is written into the HTML at build time and
+// reads nothing, so it works even when Firestore is unavailable.
+// To turn it off, set enabled: false and redeploy. That is the only change needed.
+const MAINTENANCE = {
+  enabled: true,
+  // WhatsApp number in international format, digits only (country code first, no +).
+  // Confirmed by Vishal on 12 Dec 2026. While this is empty the banner shows no number.
+  whatsapp: '919776986830',
+  pages: ['index.html', 'course.html'],
+};
+const MAINT_START = '<!--SHC_MAINTENANCE_START-->';
+const MAINT_END = '<!--SHC_MAINTENANCE_END-->';
+
+function maintenanceBanner() {
+  if (!MAINTENANCE.enabled) return '';
+  const digits = String(MAINTENANCE.whatsapp || '').replace(/[^0-9]/g, '');
+  // Readable form: +91 97769 86830, so the number is still usable if the link does not open.
+  const readable = digits.length === 12 && digits.startsWith('91')
+    ? '+91 ' + digits.slice(2, 7) + ' ' + digits.slice(7)
+    : (digits ? '+' + digits : '');
+  const link = digits
+    ? ' on WhatsApp <a href="https://wa.me/' + digits + '" style="color:#7a2e00;font-weight:700;text-decoration:underline;white-space:nowrap" rel="noopener">' + esc(readable) + '</a>'
+    : ' on WhatsApp';
+  return MAINT_START +
+    '<div id="shc-maintenance" role="status" style="background:#fff4e5;border-bottom:1px solid #f0c99a;color:#5c3a12;font:400 15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:10px 16px;text-align:center">' +
+    '<strong style="font-weight:700">The PDF store is temporarily unavailable.</strong> ' +
+    'For assignments, contact us' + link + '. Course pages and guides are still open.' +
+    '</div>' + MAINT_END;
+}
+
+function applyMaintenance() {
+  let changed = 0;
+  for (const f of MAINTENANCE.pages) {
+    const fp = path.join(ROOT, f);
+    if (!fs.existsSync(fp)) continue;
+    let h = fs.readFileSync(fp, 'utf8');
+    const before = h;
+    // Always remove a previous banner first so repeated builds never duplicate it.
+    h = h.replace(new RegExp('\\s*' + MAINT_START.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\s\\S]*?' + MAINT_END.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '');
+    const banner = maintenanceBanner();
+    if (banner) {
+      const m = h.match(/<body[^>]*>/i);
+      if (m) h = h.replace(m[0], m[0] + '\n' + banner);
+      else continue;
+    }
+    if (h !== before) { fs.writeFileSync(fp, h); changed++; }
+  }
+  console.log('SHC build: maintenance banner ' + (MAINTENANCE.enabled ? 'on' : 'off') + ' (' + changed + ' pages)');
+}
+
 function main() {
   const blocked = disallowed();
   const files = fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && !SKIP_FILES.has(f) && !/^google[0-9a-z]+\.html$/i.test(f)).sort((a, b) => (a === 'index.html' ? -1 : b === 'index.html' ? 1 : a.localeCompare(b)));
@@ -150,6 +200,7 @@ function main() {
     if (CANONICAL_FILES.has(f) && !/<link[^>]*rel=["']canonical["']/i.test(h)) add.push('<link rel="canonical" href="' + SITE + '/' + f.replace(/\.html$/, '') + '">');
     if (add.length && /<\/head>/i.test(h)) { h = h.replace(/<\/head>/i, add.join('\n') + '\n</head>'); fs.writeFileSync(fp, h); }
   }
+  applyMaintenance();
   console.log('SHC build: canonical/og:url cleaned in ' + canonFixed + ' pages');
   console.log('SHC build: ' + pages.length + ' sitemap URLs, ' + posts.length + ' blog cards');
 }
