@@ -5,6 +5,38 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/maintenance"
+    },
+    {
+      "source": "/index.html",
+      "destination": "/maintenance"
+    },
+    {
+      "source": "/course",
+      "destination": "/maintenance"
+    },
+    {
+      "source": "/course.html",
+      "destination": "/maintenance"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/maintenance"
+    },
+    {
+      "source": "/dashboard.html",
+      "destination": "/maintenance"
+    },
+    {
+      "source": "/vishal",
+      "destination": "/maintenance"
+    },
+    {
+      "source": "/vishal.html",
+      "destination": "/maintenance"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/$1"
     },
