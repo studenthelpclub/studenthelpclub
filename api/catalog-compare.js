@@ -198,6 +198,21 @@ module.exports = async (req, res) => {
     if (mode === 'insert') {
       // Insert-only: a subject that already has a document is left exactly as it is.
       const toInsert = [...sheet.subjects.values()].filter(s => !fsByCode.has(s.code));
+      // Hard stop: the Sheet has 359 subjects and Firestore held 301 documents, so a real
+      // run should want about 58 inserts. A much larger number means the codes are not
+      // matching and an insert would create a duplicate for nearly every subject.
+      if (toInsert.length > 120) {
+        return res.status(409).json({
+          mode,
+          refused: true,
+          reason: 'more inserts than expected; codes may not be matching Firestore',
+          documentsBefore: docs.length,
+          sheetSubjects: sheet.subjects.size,
+          toInsert: toInsert.length,
+          sampleCodes: toInsert.slice(0, 15).map(s => s.code),
+          sampleFirestoreCodes: docs.slice(0, 15).map(d => normaliseCode(d.subjectCode || d.id))
+        });
+      }
       const inserted = [];
       const failed = [];
       for (let i = 0; i < toInsert.length; i += 100) {
@@ -207,7 +222,7 @@ module.exports = async (req, res) => {
           const letters = s.code.replace(/[^A-Z]/g, '') || 'IGNOU';
           const mediums = s.mediums.length ? s.mediums : ['Hindi Medium'];
           const fileId = s.hindiFileId || s.englishFileId;
-          batch.set(db.collection('pdf_store').doc(s.code), {
+          batch.create(db.collection('pdf_store').doc(s.code), {
             subjectCode: s.code,
             subjectName: s.code + ' Solved Assignment',
             courseName: letters,
@@ -226,7 +241,7 @@ module.exports = async (req, res) => {
             hindiYtLink: '',
             englishYtLink: '',
             timestamp: admin.firestore.FieldValue.serverTimestamp()
-          }, { merge: true });
+          });
         }
         try {
           await batch.commit();
