@@ -3,28 +3,7 @@
   "outputDirectory": ".",
   "cleanUrls": true,
   "trailingSlash": false,
-  "redirects": [
-    {
-      "source": "/dashboard",
-      "destination": "/maintenance",
-      "permanent": false
-    },
-    {
-      "source": "/dashboard.html",
-      "destination": "/maintenance",
-      "permanent": false
-    },
-    {
-      "source": "/vishal",
-      "destination": "/maintenance",
-      "permanent": false
-    },
-    {
-      "source": "/vishal.html",
-      "destination": "/maintenance",
-      "permanent": false
-    }
-  ],
+  "redirects": [],
   "rewrites": [
     {
       "source": "/api/(.*)",
