@@ -1118,7 +1118,7 @@ const TITLE_DESC_FIX = {
   },
   "brl-114-assignment-english": {
     "t": "BRL-114 IGNOU Assignment 2026-27: Visual Merchandising",
-    "d": "BRL-114 Visual Merchandising solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+    "d": "BRL-114 Visual Merchandising: the questions from the 2026-27 assignment question paper, each answered in a typed PDF, English medium, Rs 25, first 3 pages to preview."
   },
   "bsoe-144-assignment-english": {
     "t": "BSOE-144 IGNOU Assignment 2026-27: Reading Ethnographies",
@@ -1202,7 +1202,7 @@ const TITLE_DESC_FIX = {
   },
   "begc-105-assignment-english": {
     "t": "BEGC-105 IGNOU Assignment 2026-27 | American Literature PDF",
-    "d": "BEGC-105 American Literature solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+    "d": "BEGC-105 American Literature: the questions from the 2026-27 assignment question paper, each answered in a typed PDF, English medium, Rs 25, first 3 pages to preview."
   },
   "bsss-183-assignment-english": {
     "t": "BSSS-183 IGNOU Assignment 2026-27 English Solved PDF",
