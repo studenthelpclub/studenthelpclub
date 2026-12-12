@@ -1125,8 +1125,8 @@ const TITLE_DESC_FIX = {
     "d": "BSOC-106 Sociology of Religion solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
   },
   "begc-107-assignment-english": {
-    "t": "BEGC-107 IGNOU Assignment 2026-27 | British Poetry PDF",
-    "d": "BEGC-107 British Poetry and Drama solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+    "t": "BEGC-107 British Poetry and Drama Assignment 2026-27",
+    "d": "BEGC-107 British Poetry and Drama: solved assignment 2026-27, English medium, every printed question answered, typed PDF Rs 25, first 3 pages to preview."
   },
   "bhie-143-assignment": {
     "t": "BHIE-143 IGNOU Assignment 2026-27 Hindi Solved PDF",
