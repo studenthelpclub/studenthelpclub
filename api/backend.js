@@ -23,6 +23,10 @@ function initFirebase() {
   return admin.firestore();
 }
 
+// True once this serverless instance has completed a Firestore read, so the checkout
+// deadline can be tight on a warm instance and generous on a cold one.
+let READS_WARM = false;
+
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -482,7 +486,11 @@ module.exports = async (req, res) => {
       // the buyer for 9 to 13 seconds before the page gave up. The reads now run against a hard
       // deadline: if they are not back in time the request fails at once and the page shows its
       // WhatsApp card. A healthy checkout never reaches the deadline, so its timing is unchanged.
-      const READ_DEADLINE_MS = 2500;
+      // Measured live: a cold instance can spend 3 to 4 seconds before the first Firestore read
+      // returns, so a flat short deadline would abort checkouts that were about to succeed. The
+      // first call in an instance therefore gets a generous bound, and once this instance has
+      // completed a read the bound tightens to something close to a second.
+      const READ_DEADLINE_MS = READS_WARM ? 2500 : 6000;
       const deadline = (ms) => new Promise((_, reject) => {
         setTimeout(() => {
           const err = new Error('checkout deadline ' + ms + 'ms exceeded');
@@ -505,6 +513,7 @@ module.exports = async (req, res) => {
               sum = Math.max(0, sum - Number(pDoc.data().discount));
             }
           }
+          READS_WARM = true;
           return sum;
         })(), deadline(READ_DEADLINE_MS)]);
       } catch (e) {
