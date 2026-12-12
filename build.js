@@ -265,6 +265,39 @@ async function main() {
     if (add.length && /<\/head>/i.test(h)) { h = h.replace(/<\/head>/i, add.join('\n') + '\n</head>'); fs.writeFileSync(fp, h); }
   }
   applyMaintenance();
+  cleanInternalLinks();
+
+// Internal links are rewritten to the clean URL that cleanUrls actually serves.
+// Vercel 308-redirects /page.html to /page, so every internal link that still says
+// .html makes Google record "Page with redirect" instead of indexing the target.
+// This is build-time only; the files in git are left alone.
+function cleanInternalLinks() {
+  // The regex has already eaten ".html", so `path` arrives without it.
+  const skip = new Set(['404']);
+  const rewrite = (html) => html.replace(/href=(["'])([^"']*?)\.html(#[^"']*)?\1/g, (m, q, path, hash) => {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith('//')) return m; // external
+    const file = path.split('/').pop();
+    if (skip.has(file)) return m;
+    const tail = hash || '';
+    if (file === 'index') return 'href=' + q + '/' + tail + q;
+    if (path.startsWith('/')) return 'href=' + q + path + tail + q;
+    return 'href=' + q + '/' + path + tail + q;
+  });
+  let files = 0, links = 0;
+  for (const f of fs.readdirSync(ROOT)) {
+    if (!f.endsWith('.html') || SKIP_FILES.has(f)) continue;
+    const fp = path.join(ROOT, f);
+    const before = fs.readFileSync(fp, 'utf8');
+    const after = rewrite(before);
+    if (after !== before) {
+      links += (before.match(/href=(["'])[^"']*\.html/g) || []).length;
+      files++;
+      fs.writeFileSync(fp, after);
+    }
+  }
+  console.log('SHC build: clean URLs in internal links, ' + links + ' links in ' + files + ' pages');
+}
+
   console.log('SHC build: canonical/og:url cleaned in ' + canonFixed + ' pages');
   console.log('SHC build: ' + pages.length + ' sitemap URLs, ' + posts.length + ' blog cards');
 }
