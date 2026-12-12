@@ -357,18 +357,17 @@
             document.getElementById('canonical-link').setAttribute("href", typeParam ? `https://www.studenthelpclub.in/course.html?type=${encodeURIComponent(type)}` : "https://www.studenthelpclub.in/course");
 
             try {
-                // Static catalog first: catalog.json is rebuilt by the scheduled Catalog
-                // snapshot Action, so opening this page costs no Firestore reads.
-                // Catalog, cheapest source first: the static snapshot, then a local copy
-                // kept for 6 hours, and only then Firestore. This page used to read the
-                // whole pdf_store collection on every visit (347 documents = 347 reads).
+                // Cached catalog endpoint first: /api/catalog is cached at the Vercel edge
+                // for an hour, so opening this page costs no Firestore reads. Then a local
+                // copy kept for 6 hours, and only then Firestore. This page used to read the
+                // whole pdf_store collection on every visit (301 documents = 301 reads).
                 const CATALOG_CACHE_KEY = 'shc_course_catalog_v1';
                 const CATALOG_CACHE_AT = 'shc_course_catalog_at_v1';
                 const CATALOG_TTL_MS = 6 * 60 * 60 * 1000;
                 let catalog = [];
                 let catalogSource = 'none';
                 try {
-                    const res = await fetch('catalog.json', { cache: 'no-cache' });
+                    const res = await fetch('/api/catalog', { cache: 'no-cache' });
                     if (res.ok) {
                         const j = await res.json();
                         if (Array.isArray(j.products) && j.products.length) { catalog = j.products; catalogSource = 'static'; }
