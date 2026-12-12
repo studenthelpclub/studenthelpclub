@@ -922,9 +922,27 @@ function addCourseStructure() {
       + (unitCount ? ', with ' + unitCount + (unitCount === 1 ? ' unit' : ' units') + ' across them' : '') + '. '
       + (unitCount ? provenance : 'The block titles below are IGNOU\'s own, taken from the ' + src + '.')
       + (unitCount ? ' Units are listed in the order IGNOU numbers them,' : '') + ' and the blocks run in the order the course is meant to be studied.';
+    // A short, factual summary built only from this page's own block and unit list, so a
+    // student can see what the paper covers before deciding. Rolled out to ten pages first.
+    const SUMMARY_SLUGS = new Set(['begc-132-assignment-english', 'bcoc-131-assignment-english', 'bcoc-132-assignment-english', 'bcoc-136-assignment', 'bcoe-141-assignment-english', 'bcog-171-assignment-english', 'bcos-183-assignment-english', 'bcos-184-assignment-english', 'bcos-186-assignment-english', 'becc-101-assignment-english']);
+    let summary = '';
+    if (SUMMARY_SLUGS.has(slug) && nB > 0) {
+      const first = d.blocks[0];
+      const last = d.blocks[nB - 1];
+      const firstUnit = first.units[0];
+      const lastUnit = last.units[last.units.length - 1];
+      const biggest = d.blocks.slice().sort((a, b) => b.units.length - a.units.length)[0];
+      const items = [];
+      items.push('Opens with ' + tidy(first.name) + (firstUnit ? ', starting at ' + tidy(firstUnit) : '') + '.');
+      if (nB > 1) items.push('Ends with ' + tidy(last.name) + (lastUnit ? ', finishing at ' + tidy(lastUnit) : '') + '.');
+      if (biggest && biggest.units.length > 1) items.push('The largest block is ' + tidy(biggest.name) + ', with ' + biggest.units.length + ' units.');
+      items.push('Check this list against your question paper before you buy, so you know what the paper covers.');
+      summary = '<ul class="text-sm text-slate-700 mb-5 space-y-1 list-disc pl-5">' + items.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+    }
     const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-structure="1" aria-labelledby="shc-structure-h">'
       + '<h2 id="shc-structure-h" class="text-2xl font-black uppercase italic text-slate-800 mb-3">' + d.code + ' course structure: blocks and units</h2>'
       + '<p class="text-sm text-slate-600 mb-4">' + lead + '</p>'
+      + summary
       + '<div class="grid gap-4 sm:grid-cols-2">' + cards + '</div>'
       + '</section>';
     h = h.slice(0, anchor) + block + h.slice(anchor);
