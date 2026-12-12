@@ -318,7 +318,7 @@
                     fetchedData = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
                 }
                 document.getElementById('loader').style.display = 'none';
-                setMaintenance(fetchedData.length);
+                setMaintenance(typeParam ? null : fetchedData.length);
 
                 if(fetchedData.length === 0) {
                     document.getElementById('noData').classList.remove('hidden');
@@ -417,7 +417,7 @@
                 }
 
                 updateUI();
-            } catch (e) { console.error(e); setMaintenance(0); document.getElementById("loader").style.display = "none"; document.getElementById("yearContent").innerHTML = '<p role="status" class="text-sm text-gray-600">Study PDFs could not load. Please <a class="underline" href="contact.html">contact us</a> to check availability.</p>'; updateUI(); }
+            } catch (e) { console.error(e); setMaintenance(null); document.getElementById("loader").style.display = "none"; document.getElementById("yearContent").innerHTML = '<p role="status" class="text-sm text-gray-600">Study PDFs could not load. Please <a class="underline" href="contact.html">contact us</a> to check availability.</p>'; updateUI(); }
         }
 
         window.addToCart = (id) => {
@@ -461,6 +461,10 @@
         function setMaintenance(count) {
             const el = document.getElementById('shc-maintenance');
             if (!el) return;
+            // null means we could not tell how big the store is (a single-course page that
+            // fell back to a Firestore query), so leave the banner hidden rather than claim
+            // the whole store is down because one course has no PDFs.
+            if (count === null || count === undefined) { el.classList.remove('shc-maint-on'); return; }
             el.classList.toggle('shc-maint-on', !(Number(count) > 0));
         }
 
