@@ -124,7 +124,68 @@ function applyMaintenance() {
   console.log('SHC build: maintenance banner ' + (MAINTENANCE.enabled ? 'on' : 'off') + ' (' + changed + ' pages)');
 }
 
-function main() {
+// ---------- Catalog snapshot (catalog.json) ----------
+// Reads the Firestore catalog once per build and writes catalog.json next to the HTML.
+// index.html and course.html load it first, so a visitor costs zero Firestore reads.
+// Non-fatal on purpose: if the read fails (quota, network) the build carries on and the
+// pages fall back to Firestore exactly as they did before this snapshot existed.
+const CATALOG_KEY = process.env.FIREBASE_API_KEY || 'AIzaSyADB27lDGXm0g52dEErHUpPse-omSH1pA8';
+const CATALOG_PROJECT = process.env.FIREBASE_PROJECT || 'ignou-web';
+const CATALOG_COLLECTION = process.env.FIREBASE_COLLECTION || 'pdf_store';
+const CATALOG_FILE = 'catalog.json';
+
+function decodeFirestoreValue(v) {
+  if (v == null) return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return Number(v.doubleValue);
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('timestampValue' in v) return v.timestampValue;
+  if ('nullValue' in v) return null;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(decodeFirestoreValue);
+  if ('mapValue' in v) {
+    const o = {};
+    for (const [k, val] of Object.entries(v.mapValue.fields || {})) o[k] = decodeFirestoreValue(val);
+    return o;
+  }
+  return null;
+}
+
+async function writeCatalogSnapshot() {
+  if (typeof fetch !== 'function') {
+    console.warn('SHC build: no fetch in this Node, catalog snapshot skipped.');
+    return;
+  }
+  const products = [];
+  try {
+    let pageToken = '';
+    do {
+      const url = 'https://firestore.googleapis.com/v1/projects/' + CATALOG_PROJECT +
+        '/databases/(default)/documents/' + CATALOG_COLLECTION + '?key=' + CATALOG_KEY +
+        '&pageSize=300' + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 200));
+      const j = await r.json();
+      for (const doc of j.documents || []) {
+        const data = {};
+        for (const [k, v] of Object.entries(doc.fields || {})) data[k] = decodeFirestoreValue(v);
+        data.id = doc.name.split('/').pop();
+        products.push(data);
+      }
+      pageToken = j.nextPageToken || '';
+    } while (pageToken);
+    if (!products.length) throw new Error('the catalog came back empty');
+  } catch (e) {
+    console.warn('SHC build: catalog snapshot skipped (' + e.message + '). Pages will fall back to Firestore.');
+    return;
+  }
+  const out = { generatedAt: new Date().toISOString(), count: products.length, products };
+  fs.writeFileSync(path.join(ROOT, CATALOG_FILE), JSON.stringify(out));
+  console.log('SHC build: catalog.json written with ' + products.length + ' products');
+}
+
+async function main() {
+  await writeCatalogSnapshot();
   const blocked = disallowed();
   const files = fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && !SKIP_FILES.has(f) && !/^google[0-9a-z]+\.html$/i.test(f)).sort((a, b) => (a === 'index.html' ? -1 : b === 'index.html' ? 1 : a.localeCompare(b)));
   const pages = [];
@@ -208,9 +269,9 @@ function main() {
   console.log('SHC build: ' + pages.length + ' sitemap URLs, ' + posts.length + ' blog cards');
 }
 
-try { main(); } catch (e) {
+main().catch(e => {
   // Fail loudly: the deploy turns red in Vercel and the last good version stays live.
   // Nothing is overwritten when this happens (files are written only at the very end).
   console.error('SHC build FAILED: ' + e.message);
   process.exit(1);
-}
+});
