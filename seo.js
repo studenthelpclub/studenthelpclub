@@ -1214,6 +1214,103 @@ const TITLE_DESC_FIX = {
   }
 };
 
+// On-page title pass (12 Dec 2026). Vishal: the code, the course name, "Solved Assignment" and the
+// session inside 60 characters; the medium comes out of the title (it stays in the H1 and the
+// description); the brand suffix comes out; every title must differ; Hindi pages stay in Devanagari.
+// Runs in batches of TITLE_BATCH_SIZE pages, in slug order, so each deploy is a small step.
+const TITLE_BATCH = 1, TITLE_BATCH_SIZE = 100;
+const SHC_SKIP = ['index.html', 'course.html'];
+const SHC_CONN = new Set(['and','of','the','in','for','to','with','a','an','or','on','at','by','from','का','के','की','में','और','से','को','पर','एक']);
+function shcDev(s) { return /[\u0900-\u097F]/.test(s); }
+function shcWidth(s) { let w = 0; for (const c of s) w += shcDev(c) ? 1.25 : 1; return w; }
+function shcTidy(txt) {
+  if ((txt.match(/\(/g) || []).length > (txt.match(/\)/g) || []).length) txt = txt.slice(0, txt.lastIndexOf('('));
+  txt = txt.replace(/[\s,;:.\-]+$/, '');
+  let w = txt.split(/\s+/).filter(Boolean);
+  while (w.length > 1 && SHC_CONN.has(w[w.length - 1].toLowerCase())) w.pop();
+  return w.join(' ');
+}
+function shcCut(topic, room) {
+  const out = [];
+  for (const w of topic.split(/\s+/).filter(Boolean)) {
+    const cand = out.concat([w]).join(' ');
+    if (shcWidth(cand) <= room) out.push(w); else break;
+  }
+  return shcTidy(out.join(' '));
+}
+function shcTrimDesc(d) {
+  d = d.replace(/\s*\|\s*Student Help Club\s*/, ' ').replace(/\bfree to preview\b/gi, 'to preview').trim();
+  if (d.length <= 160) return d;
+  const parts = d.split(/(?<=[.।])\s+/);
+  let out = '';
+  for (const p of parts) {
+    const cand = (out + ' ' + p).trim();
+    if (cand.length <= 160) out = cand; else break;
+  }
+  if (out.length >= 110) return out.replace(/[ .]+$/, '');
+  const cut = d.slice(0, 160);
+  for (const sep of ['; ', ', ', ' - ']) {
+    const i = cut.lastIndexOf(sep);
+    if (i >= 110) return cut.slice(0, i).replace(/[\s,;-]+$/, '');
+  }
+  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;-]+$/, '');
+}
+function shcNewTitle(title) {
+  const clean = title.replace(/\s*\|\s*(Student Help Club|SHC)\s*$/i, '').trim();
+  const parts = clean.split('|').map(s => s.trim());
+  const m = parts[0].match(/^([A-Z]{2,6}-?\d{1,3})\b/);
+  if (!m || parts.length < 2) {
+    if (shcWidth(clean) <= 60) return clean === title.trim() ? null : clean;
+    return shcCut(clean, 60) || clean;
+  }
+  const code = m[1];
+  const sm = parts[0].match(/20\d\d-\d\d/);
+  const sess = sm ? sm[0] : '2026-27';
+  let topic = parts[1].replace(/\s+PDF\s*₹?\s*\d*$/i, '').replace(/^(SHC|Student Help Club)$/i, '').trim();
+  topic = shcTidy(topic);
+  if (!topic) return null;
+  const hindi = shcDev(topic) || /Hindi Medium/.test(parts[0]);
+  const solved = (hindi ? ' सॉल्व्ड असाइनमेंट ' : ' Solved Assignment ') + sess;
+  const plain = (hindi ? ' असाइनमेंट ' : ' Assignment ') + sess;
+  const c1 = code + ' ' + topic + solved;
+  const c2 = code + ' ' + topic + plain;
+  if (shcWidth(c1) <= 60) return c1;
+  if (shcWidth(c2) <= 60) return c2;
+  if (shcWidth(c2) <= 70) return c2;
+  const st = shcCut(topic, 70 - shcWidth(code) - 1 - shcWidth(plain));
+  return st ? code + ' ' + st + plain : null;
+}
+function applyOnpageTitlePass() {
+  const fsT = require('fs'), pathT = require('path');
+  const files = fsT.readdirSync(__dirname).filter(f => f.endsWith('.html') && !SHC_SKIP.includes(f) && f !== 'maintenance.html' && f !== '404.html' && f !== 'blog-template.html').sort();
+  const take = files.slice(0, TITLE_BATCH * TITLE_BATCH_SIZE);
+  let n = 0;
+  for (const f of take) {
+    const fp = pathT.join(__dirname, f);
+    let h = fsT.readFileSync(fp, 'utf8');
+    const before = h;
+    const tm = h.match(/<title>([\s\S]*?)<\/title>/);
+    if (tm) {
+      let nt = shcNewTitle(tm[1]);
+      if (nt) nt = nt.replace(/[\s,;:.\-]+$/, '').replace(/\s+[A-Z]$/, '');
+      if (nt && nt !== tm[1]) {
+        h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + nt + '</title>');
+        h = h.replace(/<meta property="og:title" content="[\s\S]*?">/, '<meta property="og:title" content="' + nt + '">');
+      }
+    }
+    const dm = h.match(/<meta name="description" content="([\s\S]*?)">/);
+    if (dm) {
+      const nd = shcTrimDesc(dm[1]);
+      if (nd && nd !== dm[1]) {
+        h = h.replace(/<meta name="description" content="[\s\S]*?">/, '<meta name="description" content="' + nd + '">');
+        h = h.replace(/<meta property="og:description" content="[\s\S]*?">/, '<meta property="og:description" content="' + nd + '">');
+      }
+    }
+    if (h !== before) { fsT.writeFileSync(fp, h); n++; }
+  }
+  console.log('on-page title pass: batch ' + TITLE_BATCH + ', ' + n + ' of ' + take.length + ' pages changed');
+}
+
 function applyTitleDescFix() {
   const fsT = require('fs'), pathT = require('path');
   let n = 0;
@@ -1237,3 +1334,4 @@ try { shcInjectGtm(); } catch (e) { console.log('gtm second pass skipped: ' + e.
 
 // Title and description pass, after every page has been written.
 try { applyTitleDescFix(); } catch (e) { console.log('title/description fix skipped: ' + e.message); }
+try { applyOnpageTitlePass(); } catch (e) { console.log('on-page title pass skipped: ' + e.message); }
