@@ -1218,7 +1218,7 @@ const TITLE_DESC_FIX = {
 // session inside 60 characters; the medium comes out of the title (it stays in the H1 and the
 // description); the brand suffix comes out; every title must differ; Hindi pages stay in Devanagari.
 // Runs in batches of TITLE_BATCH_SIZE pages, in slug order, so each deploy is a small step.
-const TITLE_BATCH = 2, TITLE_BATCH_SIZE = 100;
+const TITLE_BATCH = 3, TITLE_BATCH_SIZE = 100;
 const SHC_SKIP = ['index.html', 'course.html'];
 const SHC_CONN = new Set(['and','of','the','in','for','to','with','a','an','or','on','at','by','from','का','के','की','में','और','से','को','पर','एक']);
 function shcDev(s) { return /[\u0900-\u097F]/.test(s); }
