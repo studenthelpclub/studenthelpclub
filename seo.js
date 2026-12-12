@@ -934,7 +934,11 @@ function addCourseStructure() {
       const biggest = d.blocks.slice().sort((a, b) => b.units.length - a.units.length)[0];
       const items = [];
       items.push('Opens with ' + tidy(first.name) + (firstUnit ? ', starting at ' + tidy(firstUnit) : '') + '.');
-      if (nB > 1) items.push('Ends with ' + tidy(last.name) + (lastUnit ? ', finishing at ' + tidy(lastUnit) : '') + '.');
+      // Some listings reuse the same block title twice (BHDA-101 has Block-1 and Block-4
+      // with the same title). "Opens with X, ends with X" reads like a mistake, so the
+      // closing line is dropped when the titles match once the block number is removed.
+      const blockTitle = (x) => tidy(x).replace(/^Block[-\s]*\d+\s*/i, '');
+      if (nB > 1 && blockTitle(last.name) !== blockTitle(first.name)) items.push('Ends with ' + tidy(last.name) + (lastUnit ? ', finishing at ' + tidy(lastUnit) : '') + '.');
       if (biggest && biggest.units.length > 1) items.push('The largest block is ' + tidy(biggest.name) + ', with ' + biggest.units.length + ' units.');
       items.push('Check this list against your question paper before you buy, so you know what the paper covers.');
       summary = '<ul class="text-sm text-slate-700 mb-5 space-y-1 list-disc pl-5">' + items.map(x => '<li>' + x + '</li>').join('') + '</ul>';
