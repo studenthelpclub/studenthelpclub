@@ -533,6 +533,15 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
 
   let cart = JSON.parse(localStorage.getItem('shc_cart_v2') || '[]');
   let cacheData = [];
+
+  // Maintenance banner: the markup is in the HTML but hidden. It is shown only when the
+  // storefront ended up with no products after the static catalog, the cache and
+  // Firestore were all tried, so a working store never shows it and nothing extra is read.
+  function setMaintenance(count) {
+    const el = document.getElementById('shc-maintenance');
+    if (!el) return;
+    el.classList.toggle('shc-maint-on', !(Number(count) > 0));
+  }
   let appliedPromo = { code: null, discount: 0, promoDoc: null };
   let currentUser = null;
   let tempGoogleUser = null;
@@ -614,6 +623,7 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
       }
     }
 
+    setMaintenance(cacheData.length);
     const activeSearch = document.getElementById('searchInput').value.trim();
     if (activeSearch) {
       performSearch(activeSearch);
