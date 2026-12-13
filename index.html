@@ -690,7 +690,12 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
     } catch (e) {
       console.warn('Static catalog unavailable, using the cached copy or Firestore.', e);
     }
-    // 2b. Fallback only: cached copy, then one Firestore read pass.
+    // 2b. Fallback only: the static snapshot, then the cached copy.
+    // A visitor never reads Firestore here. The whole collection is 362 documents, so one
+    // uncached page view used to cost 362 reads and that is what ran the free quota out.
+    // /catalog.json is rebuilt from Firestore by the GitHub Action and at build time, and
+    // that build refuses to publish an empty or short catalog, so this file is always a
+    // complete snapshot of the last successful read.
     const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
     let cachedAt = 0;
     try { cachedAt = Number(localStorage.getItem('shc_pdf_cache_at_v1') || 0); } catch (e) {}
@@ -698,14 +703,20 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
     const cacheFresh = cacheData.length > 0 && cachedAt > 0 && (Date.now() - cachedAt) < CACHE_TTL_MS;
     if (!staticOk && (!cacheFresh || forceRefresh)) {
       try {
-        const snap = await getDocs(collection(db, "pdf_store"));
-        cacheData = snap.docs.map(doc => ({ ...doc.data(), id: doc.id }));
-        try {
-          localStorage.setItem('shc_pdf_cache_v1', JSON.stringify(cacheData));
-          localStorage.setItem('shc_pdf_cache_at_v1', String(Date.now()));
-        } catch (e) {}
+        const res = await fetch('/catalog.json', { cache: 'no-cache' });
+        if (res.ok) {
+          const j = await res.json();
+          if (Array.isArray(j.products) && j.products.length) {
+            cacheData = j.products;
+            try {
+              localStorage.setItem('shc_pdf_cache_v1', JSON.stringify(cacheData));
+              localStorage.setItem('shc_pdf_cache_at_v1', String(Date.now()));
+            } catch (e) {}
+          }
+        }
       } catch (e) {
-        console.warn('Catalog refresh failed, serving the cached copy.', e);
+        // Both endpoints are down: the copy already rendered above stays on screen, at any age.
+        console.warn('Catalog snapshot unavailable, serving the cached copy.', e);
       }
     }
 
