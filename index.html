@@ -1145,7 +1145,9 @@ window.shcItems = function (items) {
       });
       const data = await res.json();
       if (res.ok) {
-        window.shcTrack('purchase', { transaction_id: 'wallet-' + Date.now(), currency: 'INR', value: Number(document.getElementById('finalTotal').innerText) || 0, items: window.shcItems(cart) });
+        // The wallet endpoint records the order server-side and returns only {success:true},
+        // so there is no order id to report. No transaction_id and no dedupe is claimed here.
+        window.shcTrack('purchase', { currency: 'INR', value: Number(document.getElementById('finalTotal').innerText) || 0, items: window.shcItems(cart) });
         await recordPromoUsageAfterOrder(orderedCount);
         cart = []; appliedPromo = { code: null, discount: 0, promoDoc: null }; localStorage.removeItem('shc_cart_v2'); updateCartUI();
         showSuccessPopup("🎉 Order Successful! Redirecting to Dashboard...");
@@ -1227,9 +1229,8 @@ window.shcItems = function (items) {
         handler: async function (response) {
           await recordPromoUsageAfterOrder(orderedCount);
           if (!currentUser) {
-            window.shcTrack('purchase', { transaction_id: order.order_id, currency: 'INR', value: adjustedAmountPaise / 100, items: window.shcItems(cart) });
             alert("🎉 Payment Successful! Please Login with Google to claim and download your PDFs for 6 months.");
-            localStorage.setItem('pending_cart_payment', JSON.stringify({ response, items: cart }));
+            localStorage.setItem('pending_cart_payment', JSON.stringify({ response, items: cart, amount: adjustedAmountPaise }));
             toggleCart();
             toggleLoginModal();
             return;
@@ -1397,12 +1398,16 @@ window.shcItems = function (items) {
     const pending = localStorage.getItem('pending_cart_payment');
     if (pending) {
       try {
-        const { response, items } = JSON.parse(pending);
-        await fetch('/api/backend?action=verify-cart-payment', {
+        const { response, items, amount } = JSON.parse(pending);
+        const vRes = await fetch('/api/backend?action=verify-cart-payment', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ...response, uid, fingerprint: fp, items })
         });
+        if (vRes.ok) {
+          const paid = Number(amount) > 0 ? Number(amount) / 100 : (items || []).reduce((s, c) => s + (Number(c.price) || 0), 0);
+          window.shcTrack('purchase', { transaction_id: response.razorpay_order_id, currency: 'INR', value: paid, items: window.shcItems(items) });
+        }
         localStorage.removeItem('pending_cart_payment');
         localStorage.removeItem('shc_cart_v2');
       } catch(e) { console.error(e); }
