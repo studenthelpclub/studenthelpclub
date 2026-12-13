@@ -323,20 +323,122 @@ function generateAllCourses() {
     items.push({ file: f, prefix: m[1], code: (m[1] + '-' + m[2]).toUpperCase(), eng: !!m[3] });
   }
   if (!items.length) return;
+  const SESSION = '2026-27';
   const groups = {};
   for (const it of items) (groups[it.prefix] = groups[it.prefix] || []).push(it);
   const prefixes = Object.keys(groups).sort();
+  const total = items.length;
+  const nEng = items.filter(x => x.eng).length;
+  const nHin = total - nEng;
   let body = '';
   for (const pre of prefixes) {
     const rows = groups[pre].sort((a, b) => a.code.localeCompare(b.code) || (a.eng === b.eng ? 0 : a.eng ? -1 : 1));
-    body += '<h2 class="text-lg font-bold text-slate-900 mt-8 mb-2">' + pre.toUpperCase() + ' <span class="text-slate-400 font-normal text-sm">(' + rows.length + ')</span></h2>'
+    body += '<section class="ac-group" data-group="' + pre + '">'
+      + '<h2 class="text-lg font-bold text-slate-900 mt-8 mb-2">' + pre.toUpperCase() + ' <span class="text-slate-400 font-normal text-sm">(' + rows.length + ')</span></h2>'
       + '<ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 text-sm">'
-      + rows.map(r => '<li><a class="text-indigo-600 hover:underline" href="/' + r.file.replace(/\.html$/, '') + '">' + r.code + ' &ndash; ' + (r.eng ? 'English' : 'Hindi') + '</a></li>').join('')
-      + '</ul>';
+      + rows.map(r => '<li class="ac-item" data-code="' + r.code + '" data-medium="' + (r.eng ? 'english' : 'hindi') + '" data-session="' + SESSION + '">'
+        + '<a class="text-indigo-600 hover:underline" href="/' + r.file.replace(/\.html$/, '') + '">' + r.code + ' &ndash; ' + (r.eng ? 'English' : 'Hindi') + '</a></li>').join('')
+      + '</ul></section>';
   }
-  const total = items.length;
+  const tools = '<section class="ac-tools" aria-label="Find your course page">'
+    + '<label class="ac-label" for="ac-q">Search by course code</label>'
+    + '<input class="ac-input" id="ac-q" type="search" placeholder="Try BEGC-107, begc107 or 107" autocomplete="off" spellcheck="false"/>'
+    + '<div class="ac-row">'
+    + '<div class="ac-chips" role="group" aria-label="Filter by medium">'
+    + '<button class="ac-chip is-on" data-medium="all" type="button" aria-pressed="true">All <span class="ac-n">' + total + '</span></button>'
+    + '<button class="ac-chip" data-medium="hindi" type="button" aria-pressed="false">Hindi <span class="ac-n">' + nHin + '</span></button>'
+    + '<button class="ac-chip" data-medium="english" type="button" aria-pressed="false">English <span class="ac-n">' + nEng + '</span></button>'
+    + '</div>'
+    + '<p class="ac-session" id="ac-session">Session <strong>' + SESSION + '</strong></p>'
+    + '</div>'
+    + '<p class="ac-count" id="ac-count" role="status" aria-live="polite">Showing all ' + total + ' course pages.</p>'
+    + '</section>'
+    + '<div class="ac-empty" id="ac-empty" hidden>'
+    + '<p style="margin:0 0 6px"><strong>No course page matches that search.</strong></p>'
+    + '<p style="margin:0">Check the code printed on your assignment booklet, or clear the search to see all ' + total + ' pages. If your subject is still missing, ask us on <a href="https://wa.me/919776986830" rel="noopener">WhatsApp</a> and we will check whether a PDF exists for that code.</p>'
+    + '</div>';
+  const css = '<style>'
+    + '.ac-tools{margin:26px 0 10px;padding:16px 16px 12px;border:1px solid #e2e8f0;border-radius:14px;background:#fff}'
+    + '.ac-label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#475569;margin-bottom:6px}'
+    + '.ac-input{width:100%;box-sizing:border-box;padding:11px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;color:#0f172a;background:#fff}'
+    + '.ac-input:focus{outline:2px solid #4f46e5;outline-offset:1px}'
+    + '.ac-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:12px}'
+    + '.ac-chips{display:flex;flex-wrap:wrap;gap:8px}'
+    + '.ac-chip{cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700}'
+    + '.ac-chip.is-on{background:#4f46e5;border-color:#4f46e5;color:#fff}'
+    + '.ac-n{opacity:.75;font-weight:600}'
+    + '.ac-session{margin:0;font-size:13px;color:#475569}'
+    + '.ac-select{padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;color:#0f172a;background:#fff}'
+    + '.ac-count{margin:12px 0 0;font-size:13px;font-weight:700;color:#334155}'
+    + '.ac-empty{margin:18px 0;padding:16px;border:1px solid #f0c99a;background:#fff8ee;border-radius:12px;color:#5c3a12;font-size:14px}'
+    + '.ac-item[hidden],.ac-group[hidden]{display:none}'
+    + '</style>';
+  const script = '<script>' + [
+    '(function(){',
+    '  var q=document.getElementById("ac-q");',
+    '  var items=Array.prototype.slice.call(document.querySelectorAll(".ac-item"));',
+    '  var groups=Array.prototype.slice.call(document.querySelectorAll(".ac-group"));',
+    '  var countEl=document.getElementById("ac-count");',
+    '  var emptyEl=document.getElementById("ac-empty");',
+    '  var chips=Array.prototype.slice.call(document.querySelectorAll(".ac-chip"));',
+    '  var total=items.length, medium="all", sessionFilter="";',
+    '  function norm(s){return String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}',
+    '  function apply(){',
+    '    var needle=norm(q.value), shown=0, i, it, show;',
+    '    for(i=0;i<items.length;i++){',
+    '      it=items[i];',
+    '      show=(medium==="all"||it.getAttribute("data-medium")===medium)',
+    '        &&(!sessionFilter||it.getAttribute("data-session")===sessionFilter)',
+    '        &&(!needle||norm(it.getAttribute("data-code")).indexOf(needle)>-1);',
+    '      if(show){it.removeAttribute("hidden");shown++;}else{it.setAttribute("hidden","");}',
+    '    }',
+    '    for(i=0;i<groups.length;i++){',
+    '      if(groups[i].querySelectorAll(".ac-item:not([hidden])").length) groups[i].removeAttribute("hidden");',
+    '      else groups[i].setAttribute("hidden","");',
+    '    }',
+    '    var msg;',
+    '    if(shown===total&&medium==="all"&&!sessionFilter&&!needle){msg="Showing all "+total+" course pages.";}',
+    '    else{',
+    '      msg="Showing "+shown+" of "+total+" course pages";',
+    '      if(needle) msg+=" for \\""+q.value.replace(/\\s+/g," ").trim()+"\\"";',
+    '      if(medium!=="all") msg+=" in "+(medium==="hindi"?"Hindi":"English")+" medium";',
+    '      msg+=".";',
+    '    }',
+    '    countEl.textContent=msg;',
+    '    if(shown) emptyEl.setAttribute("hidden",""); else emptyEl.removeAttribute("hidden");',
+    '  }',
+    '  for(var c=0;c<chips.length;c++){',
+    '    chips[c].addEventListener("click",function(){',
+    '      medium=this.getAttribute("data-medium");',
+    '      for(var k=0;k<chips.length;k++){',
+    '        var on=chips[k]===this;',
+    '        chips[k].className="ac-chip"+(on?" is-on":"");',
+    '        chips[k].setAttribute("aria-pressed",on?"true":"false");',
+    '      }',
+    '      apply();',
+    '    });',
+    '  }',
+    '  var seen=[];',
+    '  for(var s=0;s<items.length;s++){var sv=items[s].getAttribute("data-session");if(sv&&seen.indexOf(sv)<0)seen.push(sv);}',
+    '  if(seen.length>1){',
+    '    var wrap=document.getElementById("ac-session");',
+    '    var sel=document.createElement("select");',
+    '    sel.className="ac-select"; sel.id="ac-session-sel";',
+    '    var opts=["<option value=\\"\\">All sessions</option>"];',
+    '    for(var k2=0;k2<seen.length;k2++) opts.push("<option value=\\""+seen[k2]+"\\">"+seen[k2]+"</option>");',
+    '    sel.innerHTML=opts.join("");',
+    '    wrap.innerHTML="<label class=\\"ac-label\\" for=\\"ac-session-sel\\">Session</label> ";',
+    '    wrap.appendChild(sel);',
+    '    sel.addEventListener("change",function(){sessionFilter=sel.value;apply();});',
+    '  }',
+    '  q.addEventListener("input",apply);',
+    '  var m=(location.search||"").match(/[?&]q=([^&]*)/);',
+    '  if(m) q.value=decodeURIComponent(m[1].replace(/\\+/g," "));',
+    '  apply();',
+    '})();'
+  ].join('\n') + '</script>';
   const title = 'All IGNOU Solved Assignments 2026-27 (Hindi & English) | Student Help Club';
-  const desc = 'Every IGNOU course code with a solved assignment page on Student Help Club, ' + total + ' pages in Hindi and English for the 2026-27 session, listed by course code.';
+  const desc = 'Every IGNOU course code with a solved assignment page on Student Help Club, ' + total + ' pages in Hindi and English for the 2026-27 session. Search by course code or filter by medium. Each PDF is Rs 25.';
   const html = '<!DOCTYPE html>\n<html lang="en-IN">\n<head>\n<meta charset="utf-8"/>\n'
     + '<meta content="width=device-width, initial-scale=1.0" name="viewport"/>\n'
     + '<title>' + title + '</title>\n'
@@ -344,11 +446,12 @@ function generateAllCourses() {
     + '<link rel="canonical" href="https://www.studenthelpclub.in/all-courses">\n'
     + '<script src="https://cdn.tailwindcss.com"></script>\n'
     + '<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f8fafc;color:#1e293b;}</style>\n'
+    + css + '\n'
     + '</head>\n<body>\n<main class="max-w-6xl mx-auto px-4 py-10">\n'
     + '<nav class="text-sm mb-6"><a class="text-indigo-600 hover:underline" href="/">Home</a> &rsaquo; <a class="text-indigo-600 hover:underline" href="/course">All courses</a></nav>\n'
     + '<h1 class="text-2xl font-bold text-slate-900 mb-2">All IGNOU solved assignments (2026-27)</h1>\n'
-    + '<p class="text-slate-600 text-sm max-w-3xl">Every course code we publish a solved assignment page for, in Hindi and English. ' + total + ' pages. Each page shows the course details, the question list and how to order. This is study and reference material; write your answers in your own words.</p>\n'
-    + body + '\n</main>\n</body>\n</html>\n';
+    + '<p class="text-slate-600 text-sm max-w-3xl">Every course code we publish a solved assignment page for, in Hindi and English. ' + total + ' pages. Each page shows the course details, the question list and how to order, and every solved assignment PDF is Rs 25. This is study and reference material; write your answers in your own words.</p>\n'
+    + tools + '\n' + body + '\n</main>\n' + script + '\n</body>\n</html>\n';
   fs4.writeFileSync(path4.join(ROOT, 'all-courses.html'), html);
   const smPath = path4.join(ROOT, 'sitemap.xml');
   try {
