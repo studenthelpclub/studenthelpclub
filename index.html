@@ -998,6 +998,12 @@ window.shcItems = function (items) {
   let preOrder = null;
   let preOrderTimer = null;
 
+  // The cart as the server needs it to record a pending order, so a payment that never
+  // comes back to this page (closed tab, blocked storage, quota) can still become an order.
+  function cartItemsForOrder() {
+    return cart.map(c => ({ id: c.id, medium: c.medium || '', session: c.session || '', mode: c.mode || '', price: Number(c.price) || 0 }));
+  }
+
   function cartSignature() {
     return JSON.stringify({ ids: cart.map(c => c.id).slice().sort(), promo: appliedPromo.code || null });
   }
@@ -1016,7 +1022,7 @@ window.shcItems = function (items) {
         const res = await fetch('/api/backend?action=create-cart-order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ itemIds: cart.map(c => c.id), promoCode: appliedPromo.code })
+          body: JSON.stringify({ itemIds: cart.map(c => c.id), promoCode: appliedPromo.code, items: cartItemsForOrder(), uid: currentUser ? currentUser.uid : null })
         });
         if (!res.ok) return;
         const order = await res.json();
@@ -1215,7 +1221,7 @@ window.shcItems = function (items) {
       const request = preOrderHit ? Promise.resolve('preorder') : fetch('/api/backend?action=create-cart-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ itemIds: cart.map(c => c.id), promoCode: appliedPromo.code, promoDiscount: appliedPromo.discount })
+        body: JSON.stringify({ itemIds: cart.map(c => c.id), promoCode: appliedPromo.code, promoDiscount: appliedPromo.discount, items: cartItemsForOrder(), uid: currentUser ? currentUser.uid : null })
       }).then(r => { console.info('create-cart-order answered in ' + Math.round(performance.now() - startedAt) + ' ms'); return r; })
         .catch(e => { console.error('create-cart-order request failed after ' + Math.round(performance.now() - startedAt) + ' ms', e); return null; });
       const SLOW_CHECKOUT_MS = 10000;
