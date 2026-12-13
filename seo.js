@@ -1458,6 +1458,61 @@ function applyTitleDescFix() {
   console.log('title/description fix applied to ' + n + ' pages');
 }
 
+// 9) Guide -> course-page internal links. A guide that names a course code gets links to
+// that code's page(s), but only where the page exists in the repo and only for codes the
+// guide already mentions. A guide that names none, and has no directory link yet, gets a
+// single link to /all-courses. Nothing is invented and nothing is duplicated.
+function addGuideCourseLinks() {
+  const fsG = require('fs'), pathG = require('path');
+  const RE = /^([a-z]{3,5})-(\d{3})-assignment(-english)?\.html$/;
+  const pages = {};
+  for (const f of fsG.readdirSync(ROOT)) {
+    const m = f.match(RE);
+    if (!m) continue;
+    const code = (m[1] + '-' + m[2]).toUpperCase();
+    (pages[code] = pages[code] || {})[m[3] ? 'eng' : 'hi'] = f.replace(/\.html$/, '');
+  }
+  let done = 0;
+  for (const f of fsG.readdirSync(ROOT)) {
+    if (!f.endsWith('.html')) continue;
+    const fp = pathG.join(ROOT, f);
+    let h = fsG.readFileSync(fp, 'utf8');
+    if (h.indexOf('data-shc-guide-courses') >= 0) continue;
+    if (!/"@type"\s*:\s*"(Article|BlogPosting)"/.test(h)) continue;
+    if (h.indexOf('</main>') < 0) continue;
+    const text = h.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ');
+    const found = {};
+    const re = /\b([A-Za-z]{3,5})-(\d{2,3})\b/g;
+    let m;
+    while ((m = re.exec(text))) {
+      const code = (m[1] + '-' + m[2]).toUpperCase();
+      if (pages[code]) found[code] = pages[code];
+    }
+    const codes = Object.keys(found).sort().slice(0, 10);
+    const hasDirectory = h.indexOf('href="/all-courses"') >= 0;
+    if (!codes.length && hasDirectory) continue;
+    // Pages that already link to plenty of course pages (programme hubs) gain nothing here.
+    const already = (h.match(/href="[^"]*[a-z]{3,5}-\d{3}-assignment(-english)?(\.html)?"/g) || []).length;
+    if (already >= 5) continue;
+    const items = codes.map(function (c) {
+      const p = found[c], links = [];
+      if (p.eng) links.push('<a class="text-indigo-600 hover:underline" href="/' + p.eng + '">English</a>');
+      if (p.hi) links.push('<a class="text-indigo-600 hover:underline" href="/' + p.hi + '">Hindi</a>');
+      return '<li><b>' + c + '</b> solved assignment: ' + links.join(' &middot; ') + '</li>';
+    }).join('');
+    const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-guide-courses="1">'
+      + '<h2 class="text-xl font-bold text-slate-900 mb-3">' + (items ? 'Course pages for the codes in this guide' : 'Find your course code') + '</h2>'
+      + (items ? '<ul class="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">' + items + '</ul>' : '')
+      + '<p class="mt-4 text-sm"><a class="text-indigo-600 hover:underline" href="/all-courses">All IGNOU course codes (Hindi and English)</a> &middot; <a class="text-indigo-600 hover:underline" href="/assignment-checklist">Free PDF checklist</a></p>'
+      + '</section>\n';
+    h = h.replace('</main>', block + '</main>');
+    fsG.writeFileSync(fp, h);
+    done++;
+  }
+  console.log('SHC guide links: added to ' + done + ' guide pages');
+}
+try { addGuideCourseLinks(); } catch (e) { console.log('guide links skipped: ' + e.message); }
+
 // Second GTM pass: all-courses.html and any other page written later in this script get the same tags.
 try { shcInjectGtm(); } catch (e) { console.log('gtm second pass skipped: ' + e.message); }
 
