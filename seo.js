@@ -1519,7 +1519,7 @@ try { addGuideCourseLinks(); } catch (e) { console.log('guide links skipped: ' +
 // - the sibling block lists this page's own family only, and uses each sibling's own course
 //   title as the anchor instead of a repeated label
 // Gate: SHC_TIDY_FAMILY. Widen it only after the gated family is verified on the live site.
-const SHC_TIDY_FAMILY = /^bapc-/;
+const SHC_TIDY_FAMILY = /^[a-z]{3,5}-/;
 function courseTidy() {
   const fs = require('fs'), path = require('path');
   const RE = /^([a-z]{3,5})-(\d{3})-assignment(-english)?\.html$/;
@@ -1579,8 +1579,9 @@ function courseTidy() {
           '<ul class="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">' + items + '</ul>' +
           '<p class="mt-4 text-sm">' + hubLink +
           '<a class="text-indigo-600 hover:underline" href="/all-courses">All IGNOU courses</a></p></section>\n';
-        h = h.replace(/<section[^>]*data-shc-related="1"[\s\S]*?<\/section>\s*/, '');
         if (h.indexOf('</main>') >= 0) {
+          // remove the old block only when a new one can be placed
+          h = h.replace(/<section[^>]*data-shc-related="1"[\s\S]*?<\/section>\s*/, '');
           h = h.replace('</main>', block + '</main>');
           siblings++;
         }
