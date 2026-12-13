@@ -512,7 +512,7 @@ module.exports = async (req, res) => {
 
     // 6. CREATE RAZORPAY CART ORDER
     if (action === 'create-cart-order' && req.method === 'POST') {
-      const { itemIds, promoCode } = req.body;
+      const { itemIds, promoCode, items, uid } = req.body;
       // The Firestore SDK retries RESOURCE_EXHAUSTED with backoff, so a quota blip used to hold
       // the buyer for 9 to 13 seconds before the page gave up. The reads now run against a hard
       // deadline: if they are not back in time the request fails at once and the page shows its
@@ -549,7 +549,36 @@ module.exports = async (req, res) => {
         receipt: `shgc_cart_${Date.now()}`
       });
 
-      return res.status(200).json({ order_id: order.id, amount: order.amount, key: process.env.RAZORPAY_KEY_ID });
+      // Record what this Razorpay order is for. If the buyer's browser never comes back after
+      // paying (closed tab, blocked storage, quota, a failed client write) the webhook can
+      // still turn the payment into an order from this record. Best effort: a failure here
+      // must never stop a sale, so it is caught and the checkout carries on.
+      let intentRecorded = false;
+      try {
+        const cartItems = Array.isArray(items) && items.length
+          ? items.map(c => ({
+              id: String((c && c.id) || ''),
+              medium: String((c && c.medium) || ''),
+              session: String((c && c.session) || ''),
+              mode: String((c && c.mode) || ''),
+              price: Number((c && c.price) || 0)
+            })).filter(c => c.id)
+          : (Array.isArray(itemIds) ? itemIds.map(id => ({ id: String(id), medium: '', session: '', mode: '', price: 0 })) : []);
+        await db.collection('pending_orders').doc(order.id).set({
+          razorpayOrderId: order.id,
+          uid: uid || null,
+          amount: order.amount,
+          items: cartItems,
+          promoCode: promoCode ? String(promoCode).toUpperCase() : null,
+          status: 'created',
+          createdAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        intentRecorded = true;
+      } catch (e) {
+        console.warn('pending order not recorded: ' + (e && e.message));
+      }
+
+      return res.status(200).json({ order_id: order.id, amount: order.amount, key: process.env.RAZORPAY_KEY_ID, intent_recorded: intentRecorded });
     }
 
     // 6b. VERIFY CART AMOUNT (no Razorpay call)
@@ -628,7 +657,197 @@ module.exports = async (req, res) => {
         }
       }
 
+      // Mark the pending record paid so the webhook cannot record this payment twice.
+      try {
+        await db.collection('pending_orders').doc(razorpay_order_id).set({
+          status: 'paid',
+          paidBy: 'client',
+          razorpayPaymentId: razorpay_payment_id,
+          paidAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      } catch (e) {}
+
       return res.status(200).json({ success: true });
+    }
+
+    // 7b. RAZORPAY WEBHOOK
+    // The buyer's browser is not a reliable witness. A closed tab, blocked storage, a quota blip
+    // or a failed client write used to leave a captured payment with no order behind it. Razorpay
+    // signs every webhook with the secret from its dashboard, so this endpoint can trust the
+    // payment itself and turn the record create-cart-order already wrote into the order.
+    // Fails closed: with no secret set, nothing is accepted.
+    if (action === 'razorpay-webhook' && req.method === 'POST') {
+      const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+      if (!secret) {
+        console.error('razorpay-webhook: RAZORPAY_WEBHOOK_SECRET is not set, refusing every event');
+        return res.status(503).json({ error: 'Webhook not configured' });
+      }
+
+      const signature = req.headers['x-razorpay-signature'];
+      if (!signature) return res.status(400).json({ error: 'Missing signature' });
+
+      const rawBody = typeof req.body === 'string'
+        ? req.body
+        : (Buffer.isBuffer(req.body) ? req.body.toString('utf8') : JSON.stringify(req.body || {}));
+      const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+      const givenBuf = Buffer.from(String(signature), 'utf8');
+      const expectedBuf = Buffer.from(expected, 'utf8');
+      if (givenBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(givenBuf, expectedBuf)) {
+        return res.status(400).json({ error: 'Invalid webhook signature' });
+      }
+
+      const event = req.body || {};
+      const eventType = String(event.event || '');
+      const eventId = String(req.headers['x-razorpay-event-id'] || event.id || '');
+
+      // Razorpay retries a webhook it thinks failed, and the page's own verify-cart-payment may
+      // have recorded the same payment already. Both must end here once, not twice.
+      if (eventId) {
+        const seenRef = db.collection('webhook_events').doc(eventId);
+        const seen = await seenRef.get();
+        if (seen.exists) return res.status(200).json({ ok: true, duplicate: true });
+      }
+
+      const payment = (event.payload && event.payload.payment && event.payload.payment.entity) || null;
+      if (!payment || !payment.order_id) {
+        if (eventId) await db.collection('webhook_events').doc(eventId).set({
+          type: eventType, handled: 'no payment entity',
+          receivedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        return res.status(200).json({ ok: true, ignored: 'no payment entity' });
+      }
+
+      const orderId = String(payment.order_id);
+      const pendingRef = db.collection('pending_orders').doc(orderId);
+      const pendingSnap = await pendingRef.get();
+      const pending = pendingSnap.exists ? pendingSnap.data() : null;
+
+      if (eventType === 'payment.failed') {
+        await pendingRef.set({
+          status: 'failed',
+          failureReason: payment.error_description || payment.error_code || null,
+          razorpayPaymentId: payment.id || null,
+          failedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        if (eventId) await db.collection('webhook_events').doc(eventId).set({
+          type: eventType, orderId, handled: 'marked failed',
+          receivedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        return res.status(200).json({ ok: true });
+      }
+
+      if (eventType !== 'payment.captured') {
+        if (eventId) await db.collection('webhook_events').doc(eventId).set({
+          type: eventType, orderId, handled: 'ignored event type',
+          receivedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        return res.status(200).json({ ok: true, ignored: eventType });
+      }
+
+      if (!pending) {
+        // A payment whose intent was never recorded. Keep it findable rather than inventing an
+        // order: the amount is real money and someone has to reconcile it by hand.
+        await pendingRef.set({
+          razorpayOrderId: orderId,
+          status: 'paid_unknown_intent',
+          razorpayPaymentId: payment.id || null,
+          amount: payment.amount || null,
+          email: payment.email || null,
+          contact: payment.contact || null,
+          createdAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        console.error('razorpay-webhook: payment ' + payment.id + ' for order ' + orderId + ' has no recorded intent');
+        if (eventId) await db.collection('webhook_events').doc(eventId).set({
+          type: eventType, orderId, handled: 'no intent',
+          receivedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        return res.status(200).json({ ok: true, unmatched: true });
+      }
+
+      if (pending.status === 'paid' || pending.status === 'paid_unclaimed') {
+        if (eventId) await db.collection('webhook_events').doc(eventId).set({
+          type: eventType, orderId, handled: 'already recorded',
+          receivedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        return res.status(200).json({ ok: true, duplicate: true });
+      }
+
+      if (Number(pending.amount) !== Number(payment.amount)) {
+        await pendingRef.set({
+          status: 'amount_mismatch',
+          razorpayPaymentId: payment.id || null,
+          paidAmount: payment.amount || null,
+          checkedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        console.error('razorpay-webhook: amount mismatch on ' + orderId + ' expected ' + pending.amount + ' paid ' + payment.amount);
+        return res.status(200).json({ ok: true, mismatch: true });
+      }
+
+      const intentItems = Array.isArray(pending.items) ? pending.items : [];
+      const uid = pending.uid || null;
+
+      if (!uid) {
+        // A guest paid before signing in. The payment is safe here and the page claims it on
+        // sign-in; the order itself still waits for an account.
+        await pendingRef.set({
+          status: 'paid_unclaimed',
+          razorpayPaymentId: payment.id || null,
+          email: payment.email || null,
+          contact: payment.contact || null,
+          paidAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        if (eventId) await db.collection('webhook_events').doc(eventId).set({
+          type: eventType, orderId, handled: 'paid, no uid yet',
+          receivedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        return res.status(200).json({ ok: true, unclaimed: true });
+      }
+
+      const userRef = db.collection('users').doc(uid);
+      const userDoc = await userRef.get();
+      const user = userDoc.exists ? userDoc.data() : null;
+
+      const expiresAt = new Date();
+      expiresAt.setMonth(expiresAt.getMonth() + 6);
+
+      for (const cItem of intentItems) {
+        const pdfDoc = await db.collection('pdf_store').doc(String(cItem.id)).get();
+        if (!pdfDoc.exists) continue;
+        const d = pdfDoc.data();
+        await db.collection('orders').add({
+          uid,
+          docId: String(cItem.id),
+          subjectCode: d.subjectCode,
+          subjectName: d.subjectName || 'Assignment PDF',
+          medium: cItem.medium || d.medium || 'Hindi Medium',
+          session: cItem.session || 'June',
+          expiresAt: expiresAt.toISOString(),
+          timestamp: admin.firestore.FieldValue.serverTimestamp(),
+          razorpayOrderId: orderId,
+          razorpayPaymentId: payment.id || null,
+          recordedBy: 'webhook'
+        });
+      }
+
+      if (user) {
+        await userRef.update({
+          totalPdfsBought: (user.totalPdfsBought || 0) + intentItems.length
+        });
+      }
+
+      await pendingRef.set({
+        status: 'paid',
+        paidBy: 'webhook',
+        razorpayPaymentId: payment.id || null,
+        paidAt: admin.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+
+      if (eventId) await db.collection('webhook_events').doc(eventId).set({
+        type: eventType, orderId, handled: 'order recorded', items: intentItems.length,
+        receivedAt: admin.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+
+      return res.status(200).json({ ok: true, recorded: intentItems.length });
     }
 
     // 8. CREATE WALLET RECHARGE ORDER
