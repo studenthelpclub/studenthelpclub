@@ -1249,7 +1249,7 @@ const TITLE_DESC_FIX = {
     "d": "BHIE-143 assignment 2026-27 हल: सभी प्रश्नों के उत्तर, ₹25, payment के बाद instant download, पहले 3 पेज का preview."
   },
   "begc-103-assignment-english": {
-    "t": "BEGC-103 Question Paper 2026-27: All Questions Solved",
+    "t": "BEGC-103 Assignment 2026-27 Solved: All Questions Answered",
     "d": "BEGC-103 assignment 2026-27 solved: all printed questions answered in a typed PDF, Rs 25, instant download after payment, 3-page preview."
   },
   "bhdc-104-assignment": {
