@@ -1115,6 +1115,89 @@ window.shcItems = function (items) {
     }
   };
 
+  // The paid file, right here. No sign-in, no profile form: the buyer already paid for it.
+  // The account is offered only as a way to download it again later.
+  function showDownloadsPanel(downloads) {
+    const existing = document.getElementById('shcDownloadsPanel');
+    if (existing) existing.remove();
+    const box = document.createElement('div');
+    box.id = 'shcDownloadsPanel';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', 'Your download links');
+    box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+
+    const card = document.createElement('div');
+    card.style.cssText = 'background:#fff;border-radius:16px;max-width:520px;width:100%;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:90vh;overflow:auto';
+
+    const h = document.createElement('h3');
+    h.textContent = 'Payment successful. Your PDF is ready.';
+    h.style.cssText = 'font-weight:900;font-size:16px;margin-bottom:6px;color:#0f172a';
+    card.appendChild(h);
+
+    const p = document.createElement('p');
+    p.textContent = 'Download it now and keep the file. The link stays valid for 6 months. Signing in is optional and only lets you download it again later.';
+    p.style.cssText = 'font-size:12px;color:#475569;margin-bottom:14px;line-height:1.5';
+    card.appendChild(p);
+
+    downloads.forEach(function (d) {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-bottom:8px';
+      const label = document.createElement('div');
+      label.style.cssText = 'font-size:12px;font-weight:700;color:#0f172a';
+      label.textContent = (d.subjectCode || d.docId) + ' · ' + (d.medium || '') + ' · ' + (d.session || '');
+      row.appendChild(label);
+      if (d.downloadUrl) {
+        const a = document.createElement('a');
+        a.href = d.downloadUrl;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = 'Download PDF';
+        a.style.cssText = 'background:#16a34a;color:#fff;font-weight:900;font-size:11px;padding:9px 14px;border-radius:8px;text-decoration:none;white-space:nowrap';
+        row.appendChild(a);
+      } else {
+        const note = document.createElement('span');
+        note.textContent = 'Ask us on WhatsApp';
+        note.style.cssText = 'font-size:11px;font-weight:700;color:#b91c1c';
+        row.appendChild(note);
+      }
+      card.appendChild(row);
+    });
+
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.textContent = 'Save these to my account (optional)';
+    save.style.cssText = 'width:100%;margin-top:6px;background:#0f172a;color:#fff;font-weight:900;font-size:11px;padding:12px;border-radius:10px;text-transform:uppercase;letter-spacing:.05em';
+    save.onclick = function () { box.remove(); toggleLoginModal(); };
+    card.appendChild(save);
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Close';
+    close.style.cssText = 'width:100%;margin-top:8px;background:#f1f5f9;color:#0f172a;font-weight:900;font-size:11px;padding:12px;border-radius:10px;text-transform:uppercase;letter-spacing:.05em';
+    close.onclick = function () { box.remove(); };
+    card.appendChild(close);
+
+    box.appendChild(card);
+    document.body.appendChild(box);
+  }
+
+  // A guest who paid keeps the order; signing in later attaches it to the account. Runs on
+  // every sign-in and does nothing when there is no token, so it cannot interfere.
+  async function claimPendingGuestOrder(user) {
+    let token = null;
+    try { token = localStorage.getItem('shc_claim_token'); } catch (e) {}
+    if (!token || !user) return;
+    try {
+      const res = await fetch('/api/backend?action=claim-guest-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ claimToken: token, uid: user.uid })
+      });
+      if (res.ok) { try { localStorage.removeItem('shc_claim_token'); } catch (e) {} }
+    } catch (e) {}
+  }
+
   function showSuccessPopup(msg, url = "dashboard.html") {
     const modal = document.getElementById('successModal');
     document.getElementById('successModalMsg').innerText = msg;
@@ -1259,24 +1342,27 @@ window.shcItems = function (items) {
         order_id: order.order_id,
         handler: async function (response) {
           await recordPromoUsageAfterOrder(orderedCount);
-          if (!currentUser) {
-            alert("🎉 Payment Successful! Please Login with Google to claim and download your PDFs for 6 months.");
-            localStorage.setItem('pending_cart_payment', JSON.stringify({ response, items: cart, amount: adjustedAmountPaise }));
-            toggleCart();
-            toggleLoginModal();
-            return;
-          }
-
-          const fp = await getDeviceFootprint();
+          // The money is already taken at this point, so nothing here may depend on an account.
+          // The order is written and the download links come back either way; signing in only
+          // attaches those orders to the account for later re-downloads.
+          let fp = '';
+          try { fp = await getDeviceFootprint(); } catch (e) {}
+          const paidItems = cart.map(c => ({ id: c.id, medium: c.medium, session: c.session, mode: c.mode, price: c.price }));
           const vRes = await fetch('/api/backend?action=verify-cart-payment', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...response, uid: currentUser.uid, fingerprint: fp, items: cart })
+            body: JSON.stringify({ ...response, uid: currentUser ? currentUser.uid : null, fingerprint: fp, items: paidItems })
           });
           if (vRes.ok) {
+            const vData = await vRes.json().catch(() => ({}));
+            if (vData.claim_token) { try { localStorage.setItem('shc_claim_token', vData.claim_token); } catch (e) {} }
             window.shcTrack('purchase', { transaction_id: order.order_id, currency: 'INR', value: adjustedAmountPaise / 100, items: window.shcItems(cart) });
             cart = []; appliedPromo = { code: null, discount: 0, promoDoc: null }; localStorage.removeItem('shc_cart_v2'); invalidatePreOrder(); updateCartUI();
-            showSuccessPopup("🚀 Payment Verified! Opening Dashboard...");
+            if (Array.isArray(vData.downloads) && vData.downloads.length) {
+              showDownloadsPanel(vData.downloads);
+            } else {
+              showSuccessPopup("🚀 Payment Verified! Opening Dashboard...");
+            }
           } else { 
             alert("Payment verification failed. Contact support."); 
           }
@@ -1448,7 +1534,10 @@ window.shcItems = function (items) {
 
   onAuthStateChanged(auth, user => {
     currentUser = user;
-    if (user) { document.getElementById('headerAuthText').innerText = "My Dashboard"; }
+    if (user) {
+      document.getElementById('headerAuthText').innerText = "My Dashboard";
+      claimPendingGuestOrder(user);
+    }
   });
 
   // ---- Student feedback, read-only (with instant cache) ----
@@ -1734,4 +1823,4 @@ window.shcItems = function (items) {
   init();
 </script>
 </body>
-</html>
+  </html>
