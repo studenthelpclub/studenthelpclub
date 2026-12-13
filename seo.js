@@ -1458,40 +1458,6 @@ function applyTitleDescFix() {
   console.log('title/description fix applied to ' + n + ' pages');
 }
 
-// Full sitemap: every indexable page in the repo, at its clean URL. The old sitemap listed
-// .html URLs, which 308-redirect to the clean URL, and covered only a fraction of the site.
-// Rewritten on every deploy from the files that actually exist here.
-function buildSitemap() {
-  const fsS = require('fs'), pathS = require('path');
-  const SKIP_SM = new Set(['404.html', 'blog-template.html', 'dashboard.html', 'login.html', 'vishal.html', 'maintenance.html']);
-  const smPath = pathS.join(__dirname, 'sitemap.xml');
-  const prev = {};
-  try {
-    const old = fsS.readFileSync(smPath, 'utf8');
-    const re = /<loc>([^<]+)<\/loc>\s*(?:<lastmod>([^<]+)<\/lastmod>)?/g;
-    let m;
-    while ((m = re.exec(old))) {
-      const p = m[1].replace(/^https?:\/\/[^/]+/, '').replace(/\.html$/, '') || '/';
-      if (m[2]) prev[p] = m[2];
-    }
-  } catch (e) {}
-  const urls = [];
-  for (const f of fsS.readdirSync(__dirname)) {
-    if (!f.endsWith('.html')) continue;
-    if (SKIP_SM.has(f) || /^google[0-9a-z]+\.html$/i.test(f)) continue;
-    let h = '';
-    try { h = fsS.readFileSync(pathS.join(__dirname, f), 'utf8'); } catch (e) { continue; }
-    if (/<meta[^>]+name=["']robots["'][^>]+noindex/i.test(h)) continue;
-    urls.push(f === 'index.html' ? '/' : '/' + f.replace(/\.html$/, ''));
-  }
-  urls.sort();
-  const body = urls.map(p => '  <url>\n    <loc>https://www.studenthelpclub.in' + p + '</loc>' + (prev[p] ? '\n    <lastmod>' + prev[p] + '</lastmod>' : '') + '\n  </url>').join('\n');
-  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + body + '\n</urlset>\n';
-  fsS.writeFileSync(smPath, xml);
-  console.log('SHC sitemap: ' + urls.length + ' clean URLs written');
-}
-try { buildSitemap(); } catch (e) { console.log('sitemap build skipped: ' + e.message); }
-
 // Second GTM pass: all-courses.html and any other page written later in this script get the same tags.
 try { shcInjectGtm(); } catch (e) { console.log('gtm second pass skipped: ' + e.message); }
 
