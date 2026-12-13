@@ -93,10 +93,10 @@ window.shcItems = function (items) {
 
 <a class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:px-4 focus:py-2" href="#main-content">Skip to main content</a>
 <!-- ADMIN LIVE ANNOUNCEMENT / OFFER BANNER (Controlled from Admin Panel Settings) -->
-<div id="topAnnouncementBar" class="hidden notice-bar-anim bg-gradient-to-r from-slate-950 via-red-950 to-slate-950 text-white px-4 py-2.5 text-center border-b border-red-500/30 relative z-[1100]">
+<div id="topAnnouncementBar" class="notice-bar-anim bg-gradient-to-r from-slate-950 via-red-950 to-slate-950 text-white px-4 py-2.5 text-center border-b border-red-500/30 relative z-[1100]" style="min-height:84px;display:flex;align-items:center;justify-content:center">
   <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-2 text-xs font-extrabold tracking-wide">
     <span class="bg-yellow-400 text-slate-950 text-[9px] font-black uppercase px-2 py-0.5 rounded-full animate-pulse">LIVE NOTICE</span>
-    <span id="topAnnouncementText"></span>
+    <span id="topAnnouncementText"><a class="underline decoration-2 underline-offset-2 hover:text-yellow-400" href="/all-courses">Rs 25 per solved assignment PDF</a> &middot; browse all course codes</span>
     <button id="copyBannerPromoBtn" onclick="copyTopBannerCode()" class="hidden bg-white/15 hover:bg-yellow-400 hover:text-slate-950 text-yellow-300 border border-yellow-400/40 px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase transition">
       <i class="fas fa-copy mr-1"></i> Copy Code
     </button>
@@ -514,7 +514,7 @@ window.shcItems = function (items) {
     const copyBtn = document.getElementById('copyBannerPromoBtn');
 
     if (!data) {
-      bar.classList.add('hidden');
+      renderBannerDefault();
       return;
     }
 
@@ -536,8 +536,21 @@ window.shcItems = function (items) {
         copyBtn.classList.add('hidden');
       }
     } else {
-      bar.classList.add('hidden');
+      renderBannerDefault();
     }
+  }
+
+  // Default line for the bar when no admin notice is running: true, useful, and the same
+  // height as a notice so the page below never moves.
+  function renderBannerDefault() {
+    const txtEl = document.getElementById('topAnnouncementText');
+    const copyBtn = document.getElementById('copyBannerPromoBtn');
+    const bar = document.getElementById('topAnnouncementBar');
+    if (!txtEl || !bar) return;
+    detectedBannerPromoCode = '';
+    if (copyBtn) copyBtn.classList.add('hidden');
+    txtEl.innerHTML = '<a class="underline decoration-2 underline-offset-2 hover:text-yellow-400" href="/all-courses">Rs 25 per solved assignment PDF</a> &middot; browse all course codes';
+    bar.classList.remove('hidden');
   }
 
   // Paint the cached notice straight away: the bar sits above the hero, so letting it appear
