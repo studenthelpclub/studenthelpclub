@@ -256,20 +256,8 @@
         }, 12000);
     </script>
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyADB27lDGXm0g52dEErHUpPse-omSH1pA8",
-            authDomain: "ignou-web.firebaseapp.com",
-            projectId: "ignou-web",
-            storageBucket: "ignou-web.firebasestorage.app",
-            messagingSenderId: "854950506403",
-            appId: "1:854950506403:web:941a56126a36fd3f9d7416"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
+        // This page no longer loads the Firestore SDK at all. The catalog comes from
+        // /api/catalog or the static snapshot below, and the SDK is not needed for either.
         
 
         // One bag for the whole site. The homepage and the course pages used to keep separate
@@ -383,20 +371,28 @@
                             const arr = JSON.parse(raw);
                             if (Array.isArray(arr) && arr.length) { catalog = arr; catalogSource = 'cache'; }
                         }
-                    } catch (e) { /* a broken cache just means one Firestore read */ }
+                    } catch (e) { /* a broken cache just means the snapshot is fetched instead */ }
                 }
                 if (!catalog.length) {
-                    const snap = typeParam
-                        ? await getDocs(query(collection(db, "pdf_store"), where("courseName", "==", type)))
-                        : await getDocs(collection(db, "pdf_store"));
-                    catalog = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
-                    catalogSource = 'firestore';
-                    // Only a whole-collection read can be cached; a single-course query cannot.
-                    if (!typeParam && catalog.length) {
-                        try {
-                            localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(catalog));
-                            localStorage.setItem(CATALOG_CACHE_AT, String(Date.now()));
-                        } catch (e) {}
+                    // The static snapshot, rebuilt from Firestore by the GitHub Action and at
+                    // build time. This page used to read the whole collection on a cache miss:
+                    // 362 documents, which is what ran the free quota out. It reads no Firestore now.
+                    try {
+                        const snapRes = await fetch('/catalog.json', { cache: 'no-cache' });
+                        if (snapRes.ok) {
+                            const snapJson = await snapRes.json();
+                            if (Array.isArray(snapJson.products) && snapJson.products.length) {
+                                catalog = snapJson.products;
+                                catalogSource = 'snapshot';
+                                try {
+                                    localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(catalog));
+                                    localStorage.setItem(CATALOG_CACHE_AT, String(Date.now()));
+                                } catch (e) {}
+                            }
+                        }
+                    } catch (e) {
+                        // Both endpoints are down: the cached copy already loaded above stays in use.
+                        console.warn('Catalog snapshot unavailable, using the cached copy.', e);
                     }
                 }
                 fetchedData = typeParam
