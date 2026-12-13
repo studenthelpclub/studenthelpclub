@@ -24,7 +24,7 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
 </script>  
 
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet"/>
 <style>
   body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fdfdfd; scroll-behavior: smooth; overflow-x: hidden; }
   .offer-banner { background: linear-gradient(135deg, #d32f2f 0%, #a81d1d 100%); border-radius: 40px; padding: 50px 30px; color: white; text-align: center; position: relative; overflow: hidden; border: 6px solid white; box-shadow: 0 30px 60px -12px rgba(211, 47, 47, 0.3); }
@@ -127,7 +127,7 @@ window.shcItems = function (items) {
   </div>
   <div id="searchBar">
     <form class="max-w-4xl mx-auto py-4 px-4 sm:px-6 flex items-center gap-2 sm:gap-3" id="searchForm">
-      <input class="flex-1 bg-gray-50 border rounded-2xl px-5 py-3.5 outline-none focus:border-[#d32f2f] text-sm font-bold uppercase" id="searchInput" placeholder="Search Subject Code (e.g. MPA-036, BEVAE-181)..." type="search"/>
+      <input aria-label="Search by IGNOU subject code" class="flex-1 bg-gray-50 border rounded-2xl px-5 py-3.5 outline-none focus:border-[#d32f2f] text-sm font-bold uppercase" id="searchInput" placeholder="Search Subject Code (e.g. MPA-036, BEVAE-181)..." type="search"/>
       <button class="bg-[#d32f2f] text-white px-5 sm:px-6 py-3.5 rounded-2xl font-bold uppercase text-[10px] tracking-widest" type="submit">Search</button>
       <button type="button" onclick="resetSearch()" class="bg-gray-100 text-gray-600 px-3.5 py-3.5 rounded-2xl font-bold uppercase text-[10px]">Reset</button>
     </form>
@@ -468,9 +468,9 @@ window.shcItems = function (items) {
 </div>
 
 <div class="floating-social-container">
-  <button onclick="toggleAiScanner()" title="Photo / Text se Auto Add to Cart" class="social-float bg-[#d32f2f]"><i class="fas fa-camera"></i></button>
-  <a class="social-float bg-[#0088cc]" href="https://t.me/studenthelpclub" target="_blank"><i class="fab fa-telegram-plane"></i></a>
-  <a class="social-float bg-[#ff0000]" href="https://www.youtube.com/@vishalhelpclub" target="_blank"><i class="fab fa-youtube"></i></a>
+  <button onclick="toggleAiScanner()" title="Photo / Text se Auto Add to Cart" aria-label="Add a PDF by photo or text" class="social-float bg-[#d32f2f]"><i class="fas fa-camera"></i></button>
+  <a class="social-float bg-[#0088cc]" href="https://t.me/studenthelpclub" target="_blank" rel="noopener" aria-label="Student Help Club on Telegram"><i class="fab fa-telegram-plane"></i></a>
+  <a class="social-float bg-[#ff0000]" href="https://www.youtube.com/@vishalhelpclub" target="_blank" rel="noopener" aria-label="Student Help Club on YouTube"><i class="fab fa-youtube"></i></a>
 </div>
 
 <script type="module">
@@ -505,6 +505,10 @@ window.shcItems = function (items) {
 
   // Renders the announcement bar from whatever settings we have (or hides it).
   function renderAnnouncementBanner(data) {
+    try {
+      if (data) localStorage.setItem('shc_announcement_v1', JSON.stringify(data));
+      else localStorage.removeItem('shc_announcement_v1');
+    } catch (e) {}
     const bar = document.getElementById('topAnnouncementBar');
     const txtEl = document.getElementById('topAnnouncementText');
     const copyBtn = document.getElementById('copyBannerPromoBtn');
@@ -535,6 +539,13 @@ window.shcItems = function (items) {
       bar.classList.add('hidden');
     }
   }
+
+  // Paint the cached notice straight away: the bar sits above the hero, so letting it appear
+  // after the settings read moves every element below it. Same text, same height, no shift.
+  try {
+    const cachedNotice = localStorage.getItem('shc_announcement_v1');
+    if (cachedNotice) renderAnnouncementBanner(JSON.parse(cachedNotice));
+  } catch (e) {}
 
   // Cached read instead of a live listener. The listener used to hold a connection open
   // on every visitor's browser and re-read the document on every settings change; this is
@@ -844,11 +855,11 @@ window.shcItems = function (items) {
           <p class="text-[10px] text-gray-400 font-bold mb-3 truncate">${escapeHTML(p.subjectName || 'Solved Typed PDF')}</p>
           ${ytBtn}
           <div class="space-y-2 mb-4">
-            <select id="ses-${p.id}" class="w-full bg-gray-50 border p-2 rounded-xl text-[10px] font-bold">
+            <select id="ses-${p.id}" aria-label="Session for ${p.subjectCode}" class="w-full bg-gray-50 border p-2 rounded-xl text-[10px] font-bold">
               <option value="June">Session: June</option>
               <option value="December">Session: December</option>
             </select>
-            <select id="med-${p.id}" class="w-full bg-gray-50 border p-2 rounded-xl text-[10px] font-bold">
+            <select id="med-${p.id}" aria-label="Medium for ${p.subjectCode}" class="w-full bg-gray-50 border p-2 rounded-xl text-[10px] font-bold">
               ${mediumOptions}
             </select>
           </div>
