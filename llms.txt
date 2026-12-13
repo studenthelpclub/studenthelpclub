@@ -1,72 +1,44 @@
-# Student Help Club (SHC)
+# Student Help Club
 
-> Student Help Club is an independent study and reference service for IGNOU learners. It publishes practical study guides and sells reference study PDFs. It is not IGNOU and is not affiliated with or endorsed by IGNOU. Fees, dates and rules must always be checked on the official IGNOU website.
+> Student Help Club is an independent, student-run service for IGNOU learners in India. It publishes free study guides and sells typed solved-assignment reference PDFs, one per IGNOU course code and medium, at Rs 25 each for the 2026-27 session. It is not IGNOU and is not affiliated with, endorsed by or an official portal of IGNOU.
 
-## Also searched as
-- StudentHelpClub, Studenthelpclub, Students Help Club, Student Helpclub, SHC, SHC IGNOU, Student Help Club IGNOU (all refer to Student Help Club, https://www.studenthelpclub.in/)
+Every PDF is study and reference material: it helps a student understand the questions and write their own answers. It is not a script to submit. Fees, dates and rules must always be checked on the official IGNOU website or with the student's Study Centre; this site does not publish IGNOU deadlines.
 
-## What the site offers
-- Study guides on assignments, term end exam preparation, notes and time management: https://www.studenthelpclub.in/blog
-- Reference study PDFs by IGNOU course code (for learning and reference, not to be submitted as your own work): https://www.studenthelpclub.in/course
-- Course pages named <course-code>-assignment, for example https://www.studenthelpclub.in/mpse-011-assignment
+- Canonical host: https://www.studenthelpclub.in (bare domain redirects here)
+- Language: English pages, with Hindi and English versions of every course page
+- Price: Rs 25 per PDF. Promo codes shared on the site's Telegram and WhatsApp channels can reduce it
+- Session shown on course pages: 2026-27
 
-## Recent guides
-- IGNOU Assignment Handwriting and Presentation: A Practical Guide: https://www.studenthelpclub.in/ignou-assignment-handwriting-and-presentation
-- IGNOU Assignment Submission Checklist: Avoid Common Mistakes: https://www.studenthelpclub.in/ignou-assignment-submission-checklist
-- How to Write Your IGNOU Assignment in Your Own Words: https://www.studenthelpclub.in/ignou-assignment-writing-in-your-own-words
-- How to Balance Job, Family and Studies as a Distance Learner: https://www.studenthelpclub.in/ignou-balancing-job-family-and-studies
-- Beating Procrastination: How to Actually Start Studying When You Keep Delaying: https://www.studenthelpclub.in/ignou-beating-procrastination-and-getting-started
-- How to Write Case Study and Analytical Answers Step by Step: https://www.studenthelpclub.in/ignou-case-study-and-analytical-answers-guide
-- Choosing Your Answer Language: Writing Exams in Hindi or English: https://www.studenthelpclub.in/ignou-choosing-your-answer-language-medium
-- Citing Sources and Avoiding Plagiarism in Assignments and Projects: https://www.studenthelpclub.in/ignou-citing-sources-and-avoiding-plagiarism
-- How to Improve Concentration While Studying: A Guide for Distance Learners: https://www.studenthelpclub.in/ignou-concentration-and-focus-while-studying
-- How to Create a Study Space at Home, Even in a Small House: https://www.studenthelpclub.in/ignou-creating-a-study-space-at-home
-- A Daily Writing Practice Habit to Write Faster and Clearer in Exams: https://www.studenthelpclub.in/ignou-daily-writing-practice-habit
-- IGNOU Exam Day Tips: Time Management and Answer Writing in the Hall: https://www.studenthelpclub.in/ignou-exam-day-tips-and-time-management
-- First Semester Tips for New Distance Learning Students: https://www.studenthelpclub.in/ignou-first-semester-tips-for-new-students
-- Flashcards and Self-Quizzing: The Memory Habit That Beats Rereading: https://www.studenthelpclub.in/ignou-flashcards-and-self-quizzing-guide
-- Writing Skills for IGNOU Assignments: Grammar, Clarity and Structure: https://www.studenthelpclub.in/ignou-grammar-and-writing-skills-for-assignments
-- How to Handle Exam Stress and Anxiety: Practical Steps for Students: https://www.studenthelpclub.in/ignou-handling-exam-stress-and-anxiety
-- Health, Posture and Eye Care for Students Who Study for Long Hours: https://www.studenthelpclub.in/ignou-health-posture-and-eye-care-while-studying
-- How to Ask Doubts and Get Real Help When You Are Studying Alone: https://www.studenthelpclub.in/ignou-how-to-ask-doubts-and-get-help
-- How to Write Long Answers in IGNOU Exams: Structure, Examples and Time Planning: https://www.studenthelpclub.in/ignou-how-to-write-long-answers-structure
-- Last Week Before Exams: A 7-Day Revision Plan for Distance Learners: https://www.studenthelpclub.in/ignou-last-week-revision-plan
-- Learning From Mistakes and Feedback: Turn Errors Into Better Answers: https://www.studenthelpclub.in/ignou-learning-from-mistakes-and-feedback
-- Making the Most of Your Study Centre and Counselling Sessions: https://www.studenthelpclub.in/ignou-making-the-most-of-study-centre-and-counselling
-- How to Study Maths and Problem-Solving Subjects in Distance Learning: https://www.studenthelpclub.in/ignou-maths-and-problem-solving-practice
-- Memory Techniques for IGNOU Exam Revision: Recall, Spacing and Simple Memory Aids: https://www.studenthelpclub.in/ignou-memory-techniques-for-exam-revision
-- Mind Mapping for Revision: A Simple Visual Method That Works: https://www.studenthelpclub.in/ignou-mind-mapping-for-revision
-- How to Make Revision Notes from IGNOU Study Material: https://www.studenthelpclub.in/ignou-note-making-methods
-- Tips for Objective and Multiple Choice Questions: Prepare and Answer with Care: https://www.studenthelpclub.in/ignou-objective-and-multiple-choice-question-tips
-- How to Organise Notes and Study Materials So Revision Takes Minutes, Not Hours: https://www.studenthelpclub.in/ignou-organising-notes-and-study-materials
-- Planning Your Course Load Across Terms: A Practical Guide for Distance Learners: https://www.studenthelpclub.in/ignou-planning-course-load-across-terms
-- How to Use Previous Year Question Papers to Prepare for IGNOU Exams: https://www.studenthelpclub.in/ignou-previous-year-question-paper-practice
-- How to Plan and Write an IGNOU Project Report Step by Step: https://www.studenthelpclub.in/ignou-project-report-writing-guide
-- Failed or Missed an Exam? A Practical Plan for Your Next Attempt: https://www.studenthelpclub.in/ignou-reappear-exam-preparation-and-backlog-plan
-- Self-Assessment and Progress Tracking: How to Know If You Are Really Prepared: https://www.studenthelpclub.in/ignou-self-assessment-and-progress-tracking
-- How to Write Short Notes and Definition Answers in IGNOU Exams: https://www.studenthelpclub.in/ignou-short-notes-and-definitions-answer-writing
-- Spaced Repetition: A Simple Revision Schedule That Helps You Remember: https://www.studenthelpclub.in/ignou-spaced-repetition-revision-schedule
-- How to Stay Motivated and Consistent in Distance Learning with IGNOU: https://www.studenthelpclub.in/ignou-stay-motivated-in-distance-learning
-- Study Groups for Distance Learners: How to Learn With Others Online or Offline: https://www.studenthelpclub.in/ignou-study-group-and-peer-learning-tips
-- How to Read IGNOU Study Material Faster and Remember More: https://www.studenthelpclub.in/ignou-study-material-reading-strategy
-- IGNOU Study Timetable for Working Students and Homemakers: https://www.studenthelpclub.in/ignou-study-timetable-for-working-students
-- Studying with Poor Internet: Offline and Low-Connectivity Tips for Distance Learners: https://www.studenthelpclub.in/ignou-studying-offline-and-low-connectivity-tips
-- IGNOU Term End Exam Preparation Plan: A 6-Week Study Method: https://www.studenthelpclub.in/ignou-term-end-exam-preparation-plan
-- Time Blocking and the Pomodoro Method for Focused Study Sessions: https://www.studenthelpclub.in/ignou-time-blocking-and-pomodoro-study-method
-- How to Understand Assignment Questions Before You Answer Them: https://www.studenthelpclub.in/ignou-understanding-assignment-questions
-- Understanding Your Syllabus and Course Structure Before You Start Studying: https://www.studenthelpclub.in/ignou-understanding-your-syllabus-and-course-structure
-- Using Headings, Points and Diagrams to Make Your Answers Clear: https://www.studenthelpclub.in/ignou-using-headings-and-diagrams-in-answers
-- How to Use Online Resources and Videos Wisely for Distance Learning: https://www.studenthelpclub.in/ignou-using-online-resources-and-videos-wisely
-- How to Prepare for an IGNOU Viva Voce: Questions, Confidence and Practice: https://www.studenthelpclub.in/ignou-viva-voce-preparation-guide
-- Build Vocabulary and Reading Comprehension for Better Understanding and Answers: https://www.studenthelpclub.in/ignou-vocabulary-and-reading-comprehension-habits
-- Making the Most of Weekends and Holidays: A Study Routine That Includes Rest: https://www.studenthelpclub.in/ignou-weekend-and-holiday-study-routine
-- How to Write a Clear Introduction and Conclusion for Your Answers: https://www.studenthelpclub.in/ignou-writing-introduction-and-conclusion
-- How to Build Writing Speed for Exams: Timed Practice That Works: https://www.studenthelpclub.in/ignou-writing-speed-and-timed-practice-for-exams
+## Main pages
 
-## Policies and contact
-- About: https://www.studenthelpclub.in/about
-- Contact: https://www.studenthelpclub.in/contact (WhatsApp +91 9776986830)
-- Terms: https://www.studenthelpclub.in/terms
-- Refund policy: https://www.studenthelpclub.in/refund-policy
-- Privacy policy: https://www.studenthelpclub.in/privacy-policy
-- Disclaimer: https://www.studenthelpclub.in/disclaimer
+- [Home](https://www.studenthelpclub.in/): what the site is, the current price, and links to the course directory
+- [All IGNOU course codes](https://www.studenthelpclub.in/all-courses): every course code with a solved assignment page, searchable by code and filterable by Hindi or English medium
+- [Course store](https://www.studenthelpclub.in/course): the live catalogue, with a session and medium selector on each card
+- [Study guides](https://www.studenthelpclub.in/blog): the full list of free guides
+- [About](https://www.studenthelpclub.in/about) and [Contact](https://www.studenthelpclub.in/contact)
+
+## URL patterns
+
+- Course page, Hindi medium: https://www.studenthelpclub.in/<course-code>-assignment (for example /begc-107-assignment)
+- Course page, English medium: https://www.studenthelpclub.in/<course-code>-assignment-english (for example /begc-107-assignment-english)
+- Programme hub: https://www.studenthelpclub.in/<programme>-solved-assignments (for example /bag-solved-assignments)
+- Guides: https://www.studenthelpclub.in/ignou-<topic> (for example /ignou-assignment-submission-checklist)
+
+## Buying and downloading
+
+- [How to download your solved assignment PDF](https://www.studenthelpclub.in/download-guide): the full path from finding a page to the download link in the dashboard
+- [Find your assignment by subject code](https://www.studenthelpclub.in/ignou-assignment-by-subject-code): where the code is printed and how the search behaves
+- [Verify the correct assignment session](https://www.studenthelpclub.in/ignou-assignment-session-check): what the session means and where to check it
+- [Hindi or English medium](https://www.studenthelpclub.in/ignou-assignment-hindi-english-pdf): how the two pages differ and how to pick
+- [Typed vs handwritten](https://www.studenthelpclub.in/ignou-typed-vs-handwritten-assignment): every PDF here is typed; there is no handwritten product
+- [Check a PDF before ordering](https://www.studenthelpclub.in/ignou-assignment-pdf-check-before-ordering): the four things that have to match
+
+## Policies
+
+- [Refund policy](https://www.studenthelpclub.in/refund-policy): digital goods are not refunded in money once delivered; a verified mismatch, wrong code or unreadable file gets a free replacement within 1 hour
+- [Updates and corrections](https://www.studenthelpclub.in/update-policy): how files and the session shown on each page are kept current
+- [Terms](https://www.studenthelpclub.in/terms), [Privacy policy](https://www.studenthelpclub.in/privacy-policy), [Disclaimer](https://www.studenthelpclub.in/disclaimer)
+
+## Contact
+
+- Support: support@studenthelpclub.in, WhatsApp +91 97769 86830, Monday to Saturday 9am to 8pm IST, Sunday support only
