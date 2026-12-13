@@ -541,6 +541,30 @@ module.exports = async (req, res) => {
         throw e;
       }
 
+      // Razorpay cannot charge zero, and a promo can take a small bag all the way to zero (a
+      // Rs 25 code on one Rs 25 PDF). Sending that order anyway meant a 500 and the buyer seeing
+      // "the store is temporarily busy" for something we understand completely. Say what
+      // happened instead, in the same words the rest of the store uses, and leave the bag alone.
+      // The promo is never dropped silently: the reply carries the price without it so the page
+      // can show both numbers and let the buyer pay or remove the code.
+      if (!(Number(total) * 100 >= 100)) {
+        let withoutPromo = 0;
+        try {
+          for (const id of itemIds) {
+            const pdfDoc = await db.collection('pdf_store').doc(id).get();
+            if (pdfDoc.exists) withoutPromo += Number(pdfDoc.data().price || 25);
+          }
+        } catch (e) {}
+        return res.status(400).json({
+          code: 'PROMO_ZERO_TOTAL',
+          error: promoCode
+            ? 'Code ' + String(promoCode).toUpperCase() + ' is bag par lagane se total Rs 0 ho jata hai, aur Rs 0 ka order online nahi ban sakta. Aapka bag waise hi rakha hai: code hata kar Rs ' + withoutPromo + ' pay kar sakte hain.'
+            : 'Is bag ka total Rs 0 hai, isliye online payment nahi ho sakta. Bag waise hi rakha hai.',
+          total: Number(total) * 100,
+          total_without_promo: withoutPromo * 100
+        });
+      }
+
       // The Razorpay call keeps no short deadline of its own: it is a third party and can
       // legitimately take a couple of seconds. The page's own slow-checkout timer still covers it.
       const order = await razorpay.orders.create({
@@ -887,6 +911,20 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: 'Invalid Action' });
   } catch (err) {
     console.error('Backend Error:', err);
-    return res.status(500).json({ error: err.message });
+    // A Razorpay SDK rejection has no .message, so this used to return an empty body and the
+    // page had nothing to show but its generic "store busy" card. Always hand back a string.
+    let message = '';
+    if (err) {
+      if (typeof err === 'string') message = err;
+      else if (err.message) message = err.message;
+      else if (err.error && (err.error.description || err.error.reason || err.error.code)) {
+        message = err.error.description || err.error.reason || err.error.code;
+      } else if (err.description) message = err.description;
+    }
+    if (!message) {
+      try { message = JSON.stringify(err); } catch (e) { message = ''; }
+    }
+    if (!message || message === '{}') message = 'Server error. Please try again, or message us on WhatsApp.';
+    return res.status(500).json({ error: String(message).slice(0, 300) });
   }
 };
