@@ -227,6 +227,7 @@ function trustBlock() {
 }
 const COURSE_LINE = '<p id="course-assurance" class="text-center text-xs font-bold text-slate-500">Wrong or unreadable file? Free replacement within 1 hour. Paid but not delivered? Refund within 3 hours. <a href="/refund-policy" class="text-[#d32f2f]">Refund policy</a> | <a href="/update-policy" class="text-[#d32f2f]">Updates and corrections</a> | <a href="/contact" class="text-[#d32f2f]">Support</a></p>';
 const COURSE_LINE_HI = '<p id="course-assurance" class="text-center text-xs font-bold text-slate-500">फ़ाइल गलत या खुल न रहे? 1 घंटे में मुफ़्त रिप्लेसमेंट। भुगतान हो गया पर PDF नहीं मिली? 3 घंटे में रिफंड। <a href="/refund-policy" class="text-[#d32f2f]">रिफंड नीति</a> | <a href="/update-policy" class="text-[#d32f2f]">अपडेट और सुधार</a> | <a href="/contact" class="text-[#d32f2f]">सहायता</a></p>';
+const COURSE_CHECK = '<p id="course-checklist" class="text-center text-xs font-bold mt-1"><a href="/assignment-checklist" class="text-[#d32f2f]">Free checklist: check the code, medium and session before you pay</a></p>';
 function trustSeo(f, h) {
   const isHindiPage = /-assignment\.html$/.test(f);
   if (f === 'index.html' && !/id="home-trust"/.test(h) && /<section id="home-faq"/.test(h)) {
@@ -239,6 +240,9 @@ function trustSeo(f, h) {
       // Hindi page still carrying the English assurance line: swap it in place.
       h = h.replace(COURSE_LINE, COURSE_LINE_HI);
     }
+  }
+  if (/"@type"\s*:\s*"Product"/.test(h) && !/id="course-checklist"/.test(h) && /id="course-assurance"/.test(h)) {
+    h = h.replace(/(<p id="course-assurance"[\s\S]*?<\/p>)/, '$1\n  ' + COURSE_CHECK);
   }
   return h;
 }
@@ -451,6 +455,7 @@ function generateAllCourses() {
     + '<nav class="text-sm mb-6"><a class="text-indigo-600 hover:underline" href="/">Home</a> &rsaquo; <a class="text-indigo-600 hover:underline" href="/course">All courses</a></nav>\n'
     + '<h1 class="text-2xl font-bold text-slate-900 mb-2">All IGNOU solved assignments (2026-27)</h1>\n'
     + '<p class="text-slate-600 text-sm max-w-3xl">Every course code we publish a solved assignment page for, in Hindi and English. ' + total + ' pages. Each page shows the course details, the question list and how to order, and every solved assignment PDF is Rs 25. This is study and reference material; write your answers in your own words.</p>\n'
+    + '<p class="text-sm mt-2"><a class="text-indigo-600 font-bold underline" href="/assignment-checklist">Free printable checklist: six checks before you pay for a PDF</a></p>\n'
     + tools + '\n' + body + '\n</main>\n' + script + '\n</body>\n</html>\n';
   fs4.writeFileSync(path4.join(ROOT, 'all-courses.html'), html);
   const smPath = path4.join(ROOT, 'sitemap.xml');
