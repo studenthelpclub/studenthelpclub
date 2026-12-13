@@ -1,0 +1,26 @@
+name: Cleanup stray uploads
+
+# One-off: the browser file uploader committed copies with numeric prefixes
+# (1-index.html, 2-course.html, 3-build.js, 4-build.js). This removes them and
+# then removes itself, so the repository is left as it was plus the real fix.
+# It touches only those four names and this file.
+on:
+  push:
+    paths:
+      - '.github/workflows/cleanup-stray-uploads.yml'
+permissions:
+  contents: write
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove the stray copies and this workflow
+        run: |
+          git config user.name "shc-cleanup-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git rm -q --ignore-unmatch 1-index.html 2-course.html 3-build.js 4-build.js
+          git rm -q .github/workflows/cleanup-stray-uploads.yml
+          git commit -m "Remove the stray upload copies and the one-off cleanup workflow"
+          git push
