@@ -422,32 +422,17 @@ module.exports = async (req, res) => {
 
     // 4. SECURE GOOGLE DRIVE DOWNLOAD PROXY (Picks Hindi or English File ID based on Order)
     if (action === 'download-pdf' && req.method === 'POST') {
-      const { uid, docId, medium, claimToken } = req.body;
-      if (!uid && !claimToken) return res.status(400).json({ error: 'UID missing' });
+      const { uid, docId, medium } = req.body;
+      const userDoc = await db.collection('users').doc(uid).get();
+      if (!userDoc.exists) return res.status(403).json({ error: 'User not found' });
 
-      // Two ways in: an account, or the claim token handed to a buyer who paid without one.
-      // The token only ever reaches the order documents for the bag that was actually paid for.
-      let order = null;
-      if (claimToken) {
-        const claimSnap = await db.collection('orders')
-          .where('claimToken', '==', String(claimToken))
-          .get();
-        const match = claimSnap.docs.map(d => d.data()).find(o => String(o.docId) === String(docId));
-        if (match) order = match;
-      }
-      if (!order) {
-        if (!uid) return res.status(403).json({ error: 'Order not found!' });
-        const userDoc = await db.collection('users').doc(uid).get();
-        if (!userDoc.exists) return res.status(403).json({ error: 'User not found' });
+      const orderSnap = await db.collection('orders')
+        .where('uid', '==', uid)
+        .where('docId', '==', docId)
+        .get();
 
-        const orderSnap = await db.collection('orders')
-          .where('uid', '==', uid)
-          .where('docId', '==', docId)
-          .get();
-
-        if (orderSnap.empty) return res.status(403).json({ error: 'Order not found!' });
-        order = orderSnap.docs[0].data();
-      }
+      if (orderSnap.empty) return res.status(403).json({ error: 'Order not found!' });
+      const order = orderSnap.docs[0].data();
       if (new Date(order.expiresAt) < new Date()) {
         return res.status(403).json({ error: '6 Months Download Validity Expired!' });
       }
@@ -631,10 +616,6 @@ module.exports = async (req, res) => {
     }
 
     // 7. VERIFY RAZORPAY CART PAYMENT
-    // Money has already left the buyer's account by the time this runs, so it never depends on
-    // an account existing. A buyer with no uid gets the order written with a claim token and the
-    // download links back in this response; signing in later only attaches those orders to the
-    // account. Nothing here is gated behind a profile form.
     if (action === 'verify-cart-payment' && req.method === 'POST') {
       const { razorpay_order_id, razorpay_payment_id, razorpay_signature, uid, itemIds, items } = req.body;
 
@@ -645,121 +626,48 @@ module.exports = async (req, res) => {
         return res.status(400).json({ error: 'Payment Signature Mismatch!' });
       }
 
-      // What was bought. The page's own bag wins for medium and session, because that is the
-      // choice the buyer made last and the medium decides which file they receive. When the page
-      // sends no bag (a recovery call), the intent recorded at order creation is used instead.
-      let intent = null;
-      try {
-        const intentSnap = await db.collection('pending_orders').doc(String(razorpay_order_id)).get();
-        if (intentSnap.exists) intent = intentSnap.data();
-      } catch (e) {}
-
-      const cartList = (Array.isArray(items) && items.length)
+      const cartList = Array.isArray(items) && items.length
         ? items
-        : ((intent && Array.isArray(intent.items) && intent.items.length)
-            ? intent.items
-            : (Array.isArray(itemIds) ? itemIds.map(id => ({ id })) : []));
+        : (Array.isArray(itemIds) ? itemIds.map(id => ({ id })) : []);
 
-      const guest = !uid;
-      const claimToken = guest ? crypto.randomBytes(24).toString('hex') : null;
+      const userRef = db.collection('users').doc(uid);
+      const userDoc = await userRef.get();
+      const user = userDoc.data();
 
       const expiresAt = new Date();
       expiresAt.setMonth(expiresAt.getMonth() + 6);
 
-      const downloads = [];
+      const newCount = (user.totalPdfsBought || 0) + cartList.length;
+      await userRef.update({ totalPdfsBought: newCount });
 
       for (const cItem of cartList) {
-        const pdfDoc = await db.collection('pdf_store').doc(String(cItem.id)).get();
-        if (!pdfDoc.exists) continue;
-        const d = pdfDoc.data();
-        const medium = cItem.medium || d.medium || 'Hindi Medium';
-        const session = cItem.session || 'June';
-
-        const orderDoc = {
-          docId: String(cItem.id),
-          subjectCode: d.subjectCode,
-          subjectName: d.subjectName || 'Assignment PDF',
-          medium,
-          session,
-          amount: Number(d.price || 25),
-          expiresAt: expiresAt.toISOString(),
-          timestamp: admin.firestore.FieldValue.serverTimestamp(),
-          razorpayOrderId: razorpay_order_id,
-          razorpayPaymentId: razorpay_payment_id
-        };
-        if (guest) {
-          orderDoc.uid = null;
-          orderDoc.claimToken = claimToken;
-          orderDoc.claimed = false;
-        } else {
-          orderDoc.uid = uid;
-        }
-        await db.collection('orders').add(orderDoc);
-
-        const wantedMedium = String(medium || 'Hindi').toLowerCase();
-        const fileId = wantedMedium.includes('eng')
-          ? (d.englishFileId || d.fileId || d.driveId)
-          : (d.hindiFileId || d.fileId || d.driveId);
-        downloads.push({
-          docId: String(cItem.id),
-          subjectCode: d.subjectCode || String(cItem.id),
-          subjectName: d.subjectName || 'Assignment PDF',
-          medium,
-          session,
-          downloadUrl: fileId ? `https://drive.google.com/uc?export=download&id=${fileId}` : null
-        });
-      }
-
-      if (!guest) {
-        const userRef = db.collection('users').doc(uid);
-        const userDoc = await userRef.get();
-        const user = userDoc.exists ? userDoc.data() : null;
-        if (user) {
-          await userRef.update({ totalPdfsBought: (user.totalPdfsBought || 0) + cartList.length });
+        const pdfDoc = await db.collection('pdf_store').doc(cItem.id).get();
+        if (pdfDoc.exists) {
+          const d = pdfDoc.data();
+          await db.collection('orders').add({
+            uid,
+            docId: cItem.id,
+            subjectCode: d.subjectCode,
+            subjectName: d.subjectName || 'Assignment PDF',
+            medium: cItem.medium || d.medium || 'Hindi Medium',
+            session: cItem.session || 'June',
+            expiresAt: expiresAt.toISOString(),
+            timestamp: admin.firestore.FieldValue.serverTimestamp()
+          });
         }
       }
 
       // Mark the pending record paid so the webhook cannot record this payment twice.
       try {
-        await db.collection('pending_orders').doc(String(razorpay_order_id)).set({
+        await db.collection('pending_orders').doc(razorpay_order_id).set({
           status: 'paid',
           paidBy: 'client',
-          uid: uid || null,
-          claimToken: claimToken || null,
           razorpayPaymentId: razorpay_payment_id,
           paidAt: admin.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
       } catch (e) {}
 
-      return res.status(200).json({ success: true, claim_token: claimToken, downloads });
-    }
-
-    // 7a. CLAIM A GUEST ORDER AFTER SIGN-IN
-    // The buyer already has the file. This only moves the orders they paid for onto their
-    // account so they can download again later. Safe to call twice.
-    if (action === 'claim-guest-order' && req.method === 'POST') {
-      const { claimToken, uid } = req.body;
-      if (!claimToken || !uid) return res.status(400).json({ error: 'Invalid details' });
-
-      const claimSnap = await db.collection('orders')
-        .where('claimToken', '==', String(claimToken))
-        .get();
-      if (claimSnap.empty) return res.status(404).json({ error: 'Nothing to claim' });
-
-      let claimed = 0, already = 0;
-      for (const docSnap of claimSnap.docs) {
-        const o = docSnap.data();
-        if (o.uid === uid) { already++; continue; }
-        if (o.uid && o.uid !== uid) { already++; continue; }
-        await docSnap.ref.set({
-          uid,
-          claimed: true,
-          claimedAt: admin.firestore.FieldValue.serverTimestamp(),
-          claimToken: null
-        }, { merge: true });
-        claimed++;
-      }
-      return res.status(200).json({ success: true, claimed, already });
+      return res.status(200).json({ success: true });
     }
 
     // 7b. RAZORPAY WEBHOOK
