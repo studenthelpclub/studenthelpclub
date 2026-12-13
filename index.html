@@ -1024,7 +1024,15 @@ window.shcItems = function (items) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ itemIds: cart.map(c => c.id), promoCode: appliedPromo.code, items: cartItemsForOrder(), uid: currentUser ? currentUser.uid : null })
         });
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (res.status === 400) {
+            try {
+              const why = await res.json();
+              if (why && why.code === 'PROMO_ZERO_TOTAL') console.info('pre-order skipped: promo takes this bag to zero');
+            } catch (e) {}
+          }
+          return;
+        }
         const order = await res.json();
         // Only keep it if the bag is still exactly what we asked about.
         if (cartSignature() === sig && order && order.order_id) preOrder = { sig, order, at: Date.now() };
@@ -1125,6 +1133,70 @@ window.shcItems = function (items) {
   // Checkout could not be completed because the store's backend failed (quota or server
   // error). Show the customer a plain message and the WhatsApp contact; the technical
   // detail goes to the console only, never on screen.
+  // A promo can take a small bag to zero, and Razorpay cannot charge zero. The server now says
+  // so in plain words instead of failing. Show exactly that: the code cannot be used on this
+  // bag, the bag is untouched, and here is the price without the code, with one button to pay
+  // that price and one to leave things as they are.
+  function showPromoZeroTotal(order) {
+    const existing = document.getElementById('shcPromoZero');
+    if (existing) existing.remove();
+    const without = Number(order && order.total_without_promo) > 0
+      ? Math.round(Number(order.total_without_promo) / 100)
+      : cart.reduce((sum, c) => sum + (Number(c.price) || 0), 0);
+
+    const box = document.createElement('div');
+    box.id = 'shcPromoZero';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', 'Promo code cannot be used on this bag');
+    box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+
+    const card = document.createElement('div');
+    card.style.cssText = 'background:#fff;border-radius:16px;max-width:460px;width:100%;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.3)';
+
+    const h = document.createElement('h3');
+    h.textContent = 'Yeh code is bag par nahi lag sakta';
+    h.style.cssText = 'font-weight:900;font-size:15px;margin-bottom:8px;color:#0f172a';
+    card.appendChild(h);
+
+    const p = document.createElement('p');
+    p.textContent = (order && order.error) || 'Is bag ka total Rs 0 ho jata hai, aur Rs 0 ka order online nahi ban sakta.';
+    p.style.cssText = 'font-size:12px;color:#475569;line-height:1.6;margin-bottom:10px';
+    card.appendChild(p);
+
+    const totals = document.createElement('p');
+    totals.textContent = 'Code ke saath: Rs 0  ·  Code ke bina: Rs ' + without;
+    totals.style.cssText = 'font-size:12px;font-weight:900;color:#0f172a;margin-bottom:14px';
+    card.appendChild(totals);
+
+    const pay = document.createElement('button');
+    pay.type = 'button';
+    pay.textContent = 'Code hata kar Rs ' + without + ' pay karein';
+    pay.style.cssText = 'width:100%;background:#16a34a;color:#fff;font-weight:900;font-size:11px;padding:12px;border-radius:10px;text-transform:uppercase;letter-spacing:.05em';
+    pay.onclick = function () {
+      box.remove();
+      appliedPromo = { code: null, discount: 0, promoDoc: null };
+      invalidatePreOrder();
+      const input = document.getElementById('promoInput');
+      if (input) input.value = '';
+      const msg = document.getElementById('promoMsg');
+      if (msg) { msg.classList.add('hidden'); msg.innerText = ''; }
+      updateCartUI();
+      setTimeout(function () { window.payWithRazorpay(); }, 60);
+    };
+    card.appendChild(pay);
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Bag waise hi rakhein';
+    close.style.cssText = 'width:100%;margin-top:8px;background:#f1f5f9;color:#0f172a;font-weight:900;font-size:11px;padding:12px;border-radius:10px;text-transform:uppercase;letter-spacing:.05em';
+    close.onclick = function () { box.remove(); };
+    card.appendChild(close);
+
+    box.appendChild(card);
+    document.body.appendChild(box);
+  }
+
   function showStoreBusy() {
     let box = document.getElementById('shcStoreBusy');
     if (box) {
@@ -1235,7 +1307,10 @@ window.shcItems = function (items) {
       }
       const order = res === 'preorder' ? preOrderHit : await res.json();
       if (res !== 'preorder' && !res.ok) { 
-        if (res.status >= 500) { console.error('create-cart-order failed:', res.status, order && order.error); showStoreBusy(); }
+        if (order && order.code === 'PROMO_ZERO_TOTAL') {
+          console.info('checkout stopped: the promo takes this bag to zero, showing the price without it');
+          showPromoZeroTotal(order);
+        } else if (res.status >= 500) { console.error('create-cart-order failed:', res.status, order && order.error); showStoreBusy(); }
         else { alert((order && order.error) || "Could not start the payment. Please try again."); }
         btn.disabled = false;
         btn.innerHTML = `<i class="fas fa-bolt mr-1"></i> Instant UPI Pay`;
@@ -1734,4 +1809,4 @@ window.shcItems = function (items) {
   init();
 </script>
 </body>
-    </html>
+          </html>
