@@ -1227,6 +1227,7 @@ window.shcItems = function (items) {
         handler: async function (response) {
           await recordPromoUsageAfterOrder(orderedCount);
           if (!currentUser) {
+            window.shcTrack('purchase', { transaction_id: order.order_id, currency: 'INR', value: adjustedAmountPaise / 100, items: window.shcItems(cart) });
             alert("🎉 Payment Successful! Please Login with Google to claim and download your PDFs for 6 months.");
             localStorage.setItem('pending_cart_payment', JSON.stringify({ response, items: cart }));
             toggleCart();
