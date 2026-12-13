@@ -1229,8 +1229,8 @@ const TITLE_DESC_FIX = {
     "d": "BRL-114 assignment 2026-27 solved: every question answered in a typed PDF, Rs 25, instant download after payment, 3-page preview."
   },
   "bsoe-144-assignment-english": {
-    "t": "BSOE-144 IGNOU Assignment 2026-27: Reading Ethnographies",
-    "d": "BSOE-144 Reading Ethnographies solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+    "t": "BSOE-144 Solved Assignment 2025-26 (English Medium)",
+    "d": "BSOE-144 Reading Ethnographies solved assignment in English medium. This is the 2025-26 IGNOU paper, the latest published for this code, with the marks split and 10 answers, Rs 25."
   },
   "bsoc-101-assignment-english": {
     "t": "BSOC-101 Assignment 2026-27 Solved: Intro to Sociology-I",
@@ -1355,7 +1355,19 @@ const TITLE_DESC_FIX = {
   "mso-108-assignment-english": {
     "t": "MSO-108 Assignment 2026-27 Solved: Advanced Research Methods",
     "d": "MSO-108 assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment, 3-page preview."
-  }
+  },
+  "bapc-105-assignment-english": {
+    "t": "BAPC-105 Solved Assignment 2026-27 (English Medium)",
+    "d": "BAPC-105 Personnel Administration solved assignment in English medium for 2026-27: the official IGNOU paper with its marks split, 10 answers in a typed PDF, Rs 25."
+  },
+  "bapc-109-assignment-english": {
+    "t": "BAPC-109 Solved Assignment 2026-27 (English Medium)",
+    "d": "BAPC-109 Public Systems Management solved assignment in English medium for 2026-27: the official IGNOU paper, marks split, 10 answers in a typed PDF, Rs 25."
+  },
+  "bapc-108-assignment-english": {
+    "t": "BAPC-108 Solved Assignment 2026-27 (English Medium)",
+    "d": "BAPC-108 Public Policy and Administration in India solved assignment in English medium for 2026-27: the official paper, marks split, typed PDF, Rs 25."
+  },
 };
 
 // On-page title pass (12 Dec 2026). Vishal: the code, the course name, "Solved Assignment" and the
