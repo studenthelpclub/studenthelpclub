@@ -46,6 +46,37 @@
       gtag('config', 'G-WKEZF1XEMF');
     </script>
 
+    <!-- SHARED FUNNEL EVENTS: same helper and same GA4 property the homepage uses, so the
+         busiest page in the site shows up in the same funnel. The tag itself stays behind the
+         consent banner like every other analytics script on this page. -->
+    <script>
+      window.SHC_GA4 = 'G-QKTDRP3V9C';
+      window.shcTrack = function (name, params) {
+        try {
+          var p = params || {};
+          window.dataLayer = window.dataLayer || [];
+          var e = { event: name };
+          for (var k in p) { if (Object.prototype.hasOwnProperty.call(p, k)) e[k] = p[k]; }
+          window.dataLayer.push(e);
+          if (typeof window.gtag === 'function') window.gtag('event', name, p);
+        } catch (err) {}
+      };
+      window.shcItems = function (items) {
+        try {
+          return (items || []).map(function (c) {
+            var code = c.subjectCode || c.id;
+            var variant = [c.medium, c.session].filter(Boolean).join(' / ');
+            var row = { item_id: code, item_name: code + ' solved assignment', price: Number(c.price) || 0, quantity: 1 };
+            if (variant) row.item_variant = variant;
+            return row;
+          });
+        } catch (err) { return []; }
+      };
+    </script>
+    <script async="" data-consent-src="https://www.googletagmanager.com/gtag/js?id=G-QKTDRP3V9C" type="text/plain"></script>
+    <script data-consent-inline="analytics" type="text/plain">
+      gtag('config', 'G-QKTDRP3V9C', { send_page_view: false });
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     
@@ -518,6 +549,11 @@
                 cart.push({ id: p.id, subjectCode: p.subjectCode, medium: med, session: ses, mode: mode, price: getPrice(p), ytLink: p.ytLink || '' });
                 saveBag();
                 updateUI();
+                if (window.shcTrack) window.shcTrack('add_to_cart', {
+                    currency: 'INR',
+                    value: Number(getPrice(p)) || 0,
+                    items: window.shcItems([{ id: p.id, subjectCode: p.subjectCode, medium: med, session: ses, price: getPrice(p) }])
+                });
             }
         };
 
@@ -540,6 +576,12 @@
                         `------------------------------------------\n` +
                         `_Please confirm availability and delivery details for this study/reference PDF before payment._`;
             
+            if (window.shcTrack) window.shcTrack('begin_checkout', {
+                currency: 'INR',
+                value: Number(getPrice(p)) || 0,
+                shc_flow: 'direct_whatsapp',
+                items: window.shcItems([{ id: p.id, subjectCode: p.subjectCode, medium: med, session: ses, price: getPrice(p) }])
+            });
             window.open(`https://wa.me/919776986830?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
         };
 
@@ -637,6 +679,11 @@
 
         window.checkoutWA = () => {
             if(!cart.length) return;
+            if (window.shcTrack) window.shcTrack('begin_checkout', {
+                currency: 'INR',
+                value: cart.reduce((sum, c) => sum + (Number(c.price) || 0), 0),
+                items: window.shcItems(cart)
+            });
             // Same message the homepage checkout fallback uses, so both pages hand the same
             // bag over in the same shape.
             handoffCartToWhatsApp(bagWhatsAppHref());
