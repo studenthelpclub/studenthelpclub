@@ -44,11 +44,30 @@ async function main() {
     pageToken = j.nextPageToken || '';
   } while (pageToken);
 
-  if (!products.length) throw new Error('Refusing to write an empty catalog snapshot.');
-  const out = { generatedAt: new Date().toISOString(), count: products.length, products };
   const fs = await import('node:fs');
-  fs.writeFileSync(OUT, JSON.stringify(out));
-  console.log(`catalog.json written: ${products.length} products`);
+
+  // A failed or short read must never be published. The site serves this file to every
+  // visitor, so an empty or truncated snapshot would blank the store for everyone, which is
+  // exactly the failure the quota is trying to cause. Two guards, then an atomic swap:
+  //  1. nothing is written unless the read produced documents;
+  //  2. nothing is written if it came back with fewer than 90% of the last good count,
+  //     which is what a read that dies mid-pagination looks like.
+  if (!products.length) throw new Error('Refusing to publish an empty catalog snapshot.');
+  let previous = 0;
+  try {
+    const prev = JSON.parse(fs.readFileSync(OUT, 'utf8'));
+    previous = Number(prev.count) || (Array.isArray(prev.products) ? prev.products.length : 0);
+  } catch (e) { /* first run, or the old file is unreadable: no floor to compare against */ }
+  const floor = Math.max(200, Math.ceil(previous * 0.9));
+  if (products.length < floor) {
+    throw new Error(`Refusing to publish a short catalog snapshot: ${products.length} products, floor is ${floor} (last good ${previous}).`);
+  }
+
+  const out = { generatedAt: new Date().toISOString(), count: products.length, products };
+  const tmp = OUT + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(out));
+  fs.renameSync(tmp, OUT);
+  console.log(`catalog.json written: ${products.length} products (last good ${previous}, floor ${floor})`);
 }
 
-main().catch((e) => { console.error(e.message); process.exit(1); });
+main().catch((e) => { console.error('catalog snapshot not published: ' + e.message); process.exit(1); });
