@@ -789,8 +789,23 @@ async function writeCatalogSnapshot() {
     console.warn('SHC build: catalog snapshot skipped (' + e.message + '). Pages will fall back to Firestore.');
     return;
   }
+  // Never publish an empty or short catalog. If this read came back smaller than the last
+  // good one, the deploy keeps the committed snapshot instead of blanking the store.
+  let previous = 0;
+  try {
+    const prev = JSON.parse(fs.readFileSync(path.join(ROOT, CATALOG_FILE), 'utf8'));
+    previous = Number(prev.count) || (Array.isArray(prev.products) ? prev.products.length : 0);
+  } catch (e) { /* no committed snapshot yet: no floor to compare against */ }
+  const floor = Math.max(200, Math.ceil(previous * 0.9));
+  if (products.length < floor) {
+    console.warn('SHC build: catalog snapshot skipped (' + products.length + ' products, floor is ' + floor + '). Keeping the committed snapshot.');
+    return;
+  }
   const out = { generatedAt: new Date().toISOString(), count: products.length, products };
-  fs.writeFileSync(path.join(ROOT, CATALOG_FILE), JSON.stringify(out));
+  const target = path.join(ROOT, CATALOG_FILE);
+  const tmp = target + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(out));
+  fs.renameSync(tmp, target);
   console.log('SHC build: catalog.json written with ' + products.length + ' products');
 }
 
