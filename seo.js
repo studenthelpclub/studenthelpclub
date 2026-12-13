@@ -1513,6 +1513,85 @@ function addGuideCourseLinks() {
 }
 try { addGuideCourseLinks(); } catch (e) { console.log('guide links skipped: ' + e.message); }
 
+// 10) Course-page tidy, gated to one family per deploy.
+// - the repeated "Answer starts on page N of the PDF." line under every question becomes a
+//   compact "Page N" marker, so the same sentence is not printed ten times per page
+// - the sibling block lists this page's own family only, and uses each sibling's own course
+//   title as the anchor instead of a repeated label
+// Gate: SHC_TIDY_FAMILY. Widen it only after the gated family is verified on the live site.
+const SHC_TIDY_FAMILY = /^bapc-/;
+function courseTidy() {
+  const fs = require('fs'), path = require('path');
+  const RE = /^([a-z]{3,5})-(\d{3})-assignment(-english)?\.html$/;
+  const files = fs.readdirSync(ROOT).filter(function (f) { return RE.test(f); });
+  const titles = {};
+  for (const f of files) {
+    try {
+      const h = fs.readFileSync(path.join(ROOT, f), 'utf8');
+      const m = h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
+      if (!m) continue;
+      const t = m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      if (t) titles[f] = t;
+    } catch (e) {}
+  }
+  const HUBS = { bag: 'bag-solved-assignments.html', bam: 'bam-solved-assignments.html', bcomg: 'bcomg-solved-assignments.html', mhd: 'mhd-solved-assignments.html', mps: 'mps-solved-assignments.html', mso: 'mso-solved-assignments.html' };
+  let pages = 0, siblings = 0;
+  for (const f of files) {
+    if (!SHC_TIDY_FAMILY.test(f)) continue;
+    const fp = path.join(ROOT, f);
+    let h = fs.readFileSync(fp, 'utf8');
+    const before = h;
+
+    // 1) compact the repeated answer-page sentence
+    h = h.replace(/<p class="mt-3 text-sm font-medium text-slate-600">Answer starts on page (\d+) of the PDF\.<\/p>/g,
+      '<p class="mt-1 text-xs font-bold text-slate-500">Page $1</p>');
+    h = h.replace(/<p class="mt-3 text-sm font-medium text-slate-600">हल PDF के पेज (\d+) से शुरू\.<\/p>/g,
+      '<p class="mt-1 text-xs font-bold text-slate-500">पेज $1</p>');
+    h = h.replace(/The questions as printed in the PDF and the page where each answer starts\./,
+      'The questions as printed in the PDF, with the page where each answer starts.');
+
+    // 2) rebuild the sibling block with course titles
+    const m = f.match(RE);
+    if (m) {
+      const prefix = m[1], code = (m[1] + '-' + m[2]).toUpperCase(), eng = !!m[3];
+      const sibs = files.filter(function (x) {
+        const mm = x.match(RE);
+        return mm && mm[1] === prefix && x !== f;
+      }).sort(function (a, b) {
+        const ae = /-english\.html$/.test(a), be = /-english\.html$/.test(b);
+        return (ae === eng ? 0 : 1) - (be === eng ? 0 : 1) || a.localeCompare(b);
+      }).slice(0, 10);
+      if (sibs.length) {
+        const items = sibs.map(function (s) {
+          const mm = s.match(RE);
+          const sc = (mm[1] + '-' + mm[2]).toUpperCase();
+          const label = titles[s] || (sc + ' solved assignment');
+          const medium = mm[3] ? 'English' : 'Hindi';
+          return '<li><a class="text-indigo-600 hover:underline" href="/' + s.replace(/\.html$/, '') + '">' +
+            label + '</a> <span class="text-xs text-gray-500">(' + medium + ')</span></li>';
+        }).join('');
+        const hub = HUBS[prefix];
+        const hubLink = hub ? '<a class="text-indigo-600 hover:underline" href="/' + hub + '">All ' +
+          prefix.toUpperCase() + ' solved assignments</a> &middot; ' : '';
+        const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-related="1" aria-labelledby="shc-related-h">' +
+          '<h2 id="shc-related-h" class="text-xl font-bold text-slate-900 mb-3">Other ' + prefix.toUpperCase() +
+          ' solved assignments (2026-27)</h2>' +
+          '<ul class="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">' + items + '</ul>' +
+          '<p class="mt-4 text-sm">' + hubLink +
+          '<a class="text-indigo-600 hover:underline" href="/all-courses">All IGNOU courses</a></p></section>\n';
+        h = h.replace(/<section[^>]*data-shc-related="1"[\s\S]*?<\/section>\s*/, '');
+        if (h.indexOf('</main>') >= 0) {
+          h = h.replace('</main>', block + '</main>');
+          siblings++;
+        }
+      }
+    }
+    if (h !== before) { fs.writeFileSync(fp, h); pages++; }
+  }
+  console.log('SHC course tidy: ' + pages + ' pages, sibling block rebuilt on ' + siblings);
+}
+try { courseTidy(); } catch (e) { console.log('course tidy skipped: ' + e.message); }
+
 // Second GTM pass: all-courses.html and any other page written later in this script get the same tags.
 try { shcInjectGtm(); } catch (e) { console.log('gtm second pass skipped: ' + e.message); }
 
