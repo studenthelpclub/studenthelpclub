@@ -145,22 +145,54 @@ function parseCsv(text) {
   return rows;
 }
 
+// The Sheet's header order is not something we control: a column can be inserted, renamed
+// or left blank between one week and the next. Read the columns by name, fall back to the
+// order we have always seen, and never depend on a column staying in the same place.
+function sheetColumns(rows) {
+  const header = (rows[0] || []).map((h) => String(h || '').trim().toLowerCase());
+  const pick = (tests, fallback) => {
+    for (let i = 0; i < header.length; i++) {
+      for (const t of tests) if (t.test(header[i])) return i;
+    }
+    return fallback;
+  };
+  return {
+    code: pick([/subject\s*code/, /course\s*code/, /^code$/, /subject/], 0),
+    medium: pick([/medium/, /language/, /lang/], 1),
+    fileId: pick([/file\s*id/, /drive\s*id/, /^id$/, /file/], 2),
+    link: pick([/download\s*link/, /drive\s*link/, /link/, /url/], 3)
+  };
+}
+
+// A Drive id is a long id= parameter in the link, so the link is a usable fallback when the
+// File ID column is blank, renamed away or dropped.
+function fileIdFromLink(link) {
+  const m = String(link || '').match(/[?&]id=([A-Za-z0-9_-]{20,})/) || String(link || '').match(/\/d\/([A-Za-z0-9_-]{20,})/);
+  return m ? m[1] : '';
+}
+
 function readSheet(csvText) {
   const rows = parseCsv(csvText);
+  const cols = sheetColumns(rows);
   const subjects = new Map();
   const rawCodes = new Map();
   let dataRows = 0;
   let skipped = 0;
-  for (let i = 1; i < rows.length; i++) {
+  // Skip the first row only when it really is a header. If the header row has been deleted,
+  // the first row is a product and dropping it would quietly lose a subject.
+  const first = rows[0] || [];
+  const startsWithHeader = !normaliseCode(first[cols.code]);
+  for (let i = startsWithHeader ? 1 : 0; i < rows.length; i++) {
     const r = rows[i] || [];
-    if (!r.length || !String(r[0] || '').trim()) continue;
+    const rawCode = String(r[cols.code] || '').trim();
+    if (!rawCode) continue;
     dataRows++;
-    const code = normaliseCode(r[0]);
-    const medium = mediumLabel(r[1]);
-    const fileId = String(r[2] || '').trim();
+    const code = normaliseCode(rawCode);
+    const medium = mediumLabel(r[cols.medium]);
+    const fileId = String(r[cols.fileId] || '').trim() || fileIdFromLink(r[cols.link]);
     if (!code || !medium || !fileId) { skipped++; continue; }
     if (!rawCodes.has(code)) rawCodes.set(code, new Set());
-    rawCodes.get(code).add(String(r[0]).trim());
+    rawCodes.get(code).add(rawCode);
     let s = subjects.get(code);
     if (!s) { s = { code, mediums: [] }; subjects.set(code, s); }
     if (!s.mediums.includes(medium)) s.mediums.push(medium);
@@ -194,61 +226,39 @@ function makeProduct(id, code, fields) {
   };
 }
 
-// The merge Vishal set: Firestore wins wherever it has the subject, and the Sheet only
-// supplies subjects Firestore does not have. A subject Firestore knows about is served
-// entirely from the map, so its title, course grouping, price and mediums are exactly
-// what the site shows today. A subject only in the Sheet gets the Sheet's mediums and the
-// defaults the backend has always used.
+// The Sheet is the catalog now. Vishal's call: every subject the Sheet lists is a product,
+// and the mediums it lists are the mediums we sell. A subject with no Sheet row is not sold,
+// because there is no file behind it and selling it takes money and delivers nothing, which
+// is exactly what happened to MHD-16.
+//
+// The committed map is still read, but only for what the Sheet cannot say: the display
+// title, the course grouping, the price, the session labels and the YouTube link. It no
+// longer decides whether a product exists.
 function buildProducts(sheet, map) {
   const products = [];
-  let fromFirestore = 0;
-  let fromSheet = 0;
+  let withMapMeta = 0;
+  let fromSheetOnly = 0;
   for (const s of sheet.subjects.values()) {
-    const meta = map[s.code];
-    if (meta && meta.docId) {
-      fromFirestore++;
-      products.push(makeProduct(meta.docId, s.code, {
-        subjectCode: s.code,
-        subjectName: meta.subjectName,
-        courseName: meta.courseName,
-        courses: meta.courses,
-        price: meta.price,
-        mediums: (Array.isArray(meta.mediums) && meta.mediums.length) ? meta.mediums : s.mediums,
-        sessions: meta.sessions,
-        session: meta.session,
-        typedPDF: meta.typedPDF,
-        ytLink: meta.ytLink
-      }));
-    } else {
-      fromSheet++;
-      products.push(makeProduct(s.code, s.code, {
-        subjectCode: s.code,
-        mediums: s.mediums
-      }));
-    }
-  }
-  // A subject Firestore has and the Sheet does not must still appear: the site served it
-  // before the catalog moved to the Sheet, so dropping it would hide a real product.
-  let fromMapOnly = 0;
-  for (const [code, meta] of Object.entries(map)) {
-    if (!meta || !meta.docId) continue;
-    if (sheet.subjects.has(code)) continue;
-    fromMapOnly++;
-    products.push(makeProduct(meta.docId, code, {
-      subjectCode: meta.subjectCode || code,
-      subjectName: meta.subjectName,
-      courseName: meta.courseName,
-      courses: meta.courses,
-      price: meta.price,
-      mediums: meta.mediums,
-      sessions: meta.sessions,
-      session: meta.session,
-      typedPDF: meta.typedPDF,
-      ytLink: meta.ytLink
+    const meta = (map[s.code] && map[s.code].docId) ? map[s.code] : null;
+    if (meta) withMapMeta++; else fromSheetOnly++;
+    products.push(makeProduct(s.code, s.code, {
+      subjectCode: s.code,
+      subjectName: meta && meta.subjectName,
+      courseName: meta && meta.courseName,
+      courses: meta && meta.courses,
+      price: meta && meta.price,
+      mediums: s.mediums,
+      sessions: meta && meta.sessions,
+      session: meta && meta.session,
+      typedPDF: meta ? meta.typedPDF : true,
+      ytLink: (meta && meta.ytLink) || ''
     }));
   }
+  // Subjects the map knows and the Sheet does not. They are no longer sold, and the count is
+  // reported so a row missing from the Sheet is visible instead of silently disappearing.
+  const dropped = Object.keys(map).filter((c) => map[c] && map[c].docId && !sheet.subjects.has(c));
   products.sort((a, b) => a.subjectCode.localeCompare(b.subjectCode));
-  return { products, fromFirestore, fromSheet, fromMapOnly };
+  return { products, withMapMeta, fromSheetOnly, dropped };
 }
 
 function noStore(res) {
@@ -295,16 +305,18 @@ module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   return res.status(200).json({
     generatedAt: new Date().toISOString(),
-    source: 'sheet+map',
+    source: 'sheet',
     count: built.products.length,
     stats: {
       rows: sheet.dataRows,
       subjects: built.products.length,
       skipped: sheet.skipped,
       multiFormat: sheet.multiFormat.length,
-      fromFirestore: built.fromFirestore,
-      fromSheet: built.fromSheet,
-      fromMapOnly: built.fromMapOnly,
+      fromFirestore: built.withMapMeta,
+      fromSheet: built.fromSheetOnly,
+      fromMapOnly: 0,
+      droppedNoSheetRow: built.dropped.length,
+      droppedCodes: built.dropped.slice(0, 25),
       mapSource: mapInfo.mapSource,
       mapAdds: mapInfo.mapAdds,
       firestoreReads: mapInfo.firestoreReads,
