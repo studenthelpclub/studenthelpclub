@@ -1212,6 +1212,10 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "bcoc-138-assignment": {
+    "t": "BCOC-138 Solved Assignment Hindi Medium 2026-27 PDF ₹25",
+    "d": "BCOC-138 solved assignment in Hindi for 2026-27: हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन।"
+  },
   "bsoc-134-assignment": {
     "t": "BSOC-134 Assignment 2026-27 Solved: Sociological Enquiry",
     "d": "BSOC-134 Methods of Sociological Enquiry assignment 2026-27 solved in Hindi medium: every printed question answered, Rs 25, instant download after payment."
@@ -1875,3 +1879,37 @@ try { shcInjectGtm(); } catch (e) { console.log('gtm second pass skipped: ' + e.
 try { applyTitleDescFix(); } catch (e) { console.log('title/description fix skipped: ' + e.message); }
 try { applyOnpageTitlePass(); } catch (e) { console.log('on-page title pass skipped: ' + e.message); }
 try { addOfficialLink(); } catch (e) { console.log('official link skipped: ' + e.message); }
+
+// 14) Placeholder course names in page bodies. Nine MEG pages and mps-101 went out with
+// "Course title not printed in the PDF" wherever the course name belongs, because IGNOU's own
+// PDF cover does not print the name. The names below are read off IGNOU's 2026-27 cover pages.
+// Idempotent: only pages still carrying the placeholder are rewritten.
+const PLACEHOLDER_NAME = {
+  "meg-09-assignment-english.html": "Australian Literature",
+  "meg-10-assignment-english.html": "English Studies in India",
+  "meg-11-assignment-english.html": "American Novel",
+  "meg-12-assignment-english.html": "A Survey Course in 20th Century Canadian Literature",
+  "meg-13-assignment-english.html": "Writings from the Margins",
+  "meg-16-assignment-english.html": "Indian Folk Literature",
+  "meg-17-assignment-english.html": "American Drama",
+  "meg-18-assignment-english.html": "American Poetry",
+  "meg-19-assignment-english.html": "Australian Novel",
+  "mps-101-assignment-english.html": "Political Theory: Key Concepts",
+  "mps-solved-assignments.html": "Political Theory: Key Concepts"
+};
+function fixPlaceholderNames() {
+  const fsP = require('fs'), pathP = require('path');
+  const P = 'Course title not printed in the PDF';
+  let done = 0;
+  for (const slug of Object.keys(PLACEHOLDER_NAME)) {
+    const fp = pathP.join(ROOT, slug);
+    let h;
+    try { h = fsP.readFileSync(fp, 'utf8'); } catch (e) { continue; }
+    if (h.indexOf(P) < 0) continue;
+    h = h.split(P).join(PLACEHOLDER_NAME[slug]);
+    fsP.writeFileSync(fp, h);
+    done++;
+  }
+  console.log('SHC placeholder names fixed: ' + done);
+}
+try { fixPlaceholderNames(); } catch (e) { console.log('placeholder fix skipped: ' + e.message); }
