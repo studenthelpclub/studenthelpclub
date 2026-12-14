@@ -1,0 +1,165 @@
+# IndexNow ping: tells Bing, Yandex, Seznam and Naver which pages the last deploy changed.
+# Google ignores IndexNow, so this does nothing for Google indexing.
+name: IndexNow ping
+on:
+  push:
+    branches: [main]
+    paths: ['**.html', 'seo.js', 'build.js']
+  workflow_dispatch:
+    inputs:
+      all_pages:
+        description: 'Submit every URL in the live sitemap (use after a build-wide change)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  statuses: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SITE: https://www.studenthelpclub.in
+      HOST: www.studenthelpclub.in
+      INDEXNOW_KEY: 80bad8ff873e1219f4e891b00666a0c2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Wait for the Vercel deployment of this commit
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 40); do
+            state=$(curl -fsS -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+              "https://api.github.com/repos/${{ github.repository }}/commits/${{ github.sha }}/status" \
+              | python3 -c "import json,sys; print(json.load(sys.stdin).get('state',''))" || echo "")
+            echo "attempt $i: $state"
+            [ "$state" = "success" ] && exit 0
+            [ "$state" = "failure" ] && { echo "deployment reported failure"; exit 1; }
+            sleep 15
+          done
+          echo "deployment did not report success in 10 minutes"; exit 1
+
+      - name: Check the key file is reachable where the payload advertises it
+        run: |
+          set -euo pipefail
+          url="$SITE/indexnow-$INDEXNOW_KEY.txt"
+          body=$(curl -fsS "$url")
+          echo "key file: $url"
+          [ "$body" = "$INDEXNOW_KEY" ] || { echo "key file does not contain the key"; exit 1; }
+          echo "key file OK"
+          echo "Key file: $url answers with the key" >> $GITHUB_STEP_SUMMARY
+
+      - name: Write the payload builder
+        run: |
+          cat > /tmp/indexnow.py <<'PYEOF'
+          #!/usr/bin/env python3
+          """Build the IndexNow payload for the pages a commit changed.
+
+          Usage:
+            python3 indexnow.py --changed-files files.txt --key KEY --host www.studenthelpclub.in [--out payload.json]
+            python3 indexnow.py --sitemap live-sitemap.xml --key KEY --host www.studenthelpclub.in   # every page
+            python3 indexnow.py --urls urls.txt --key KEY --host www.studenthelpclub.in              # explicit list
+
+          files.txt is one repo path per line, as printed by: git diff --name-only HEAD~1 HEAD
+          Only .html files become URLs. index.html maps to /, and pages that must not be advertised
+          (404, dashboard, login, maintenance, blog-template, vishal, google site verification) are dropped.
+          Prints the count to stderr, writes the JSON payload to --out (default payload.json). Cap 10,000.
+          """
+          import argparse, json, re, sys
+
+          CAP = 10000
+          SKIP = {'404.html', 'dashboard.html', 'login.html', 'maintenance.html', 'blog-template.html', 'vishal.html'}
+          SKIP_PREFIX = 'google'
+
+          def url_for(path, host):
+              if path == 'index.html':
+                  return 'https://%s/' % host
+              if path.endswith('.html'):
+                  return 'https://%s/%s' % (host, path[:-5])
+              return None
+
+          def from_files(path, host):
+              out = []
+              for line in open(path, encoding='utf-8'):
+                  p = line.strip()
+                  if not p or not p.endswith('.html'):
+                      continue
+                  name = p.rsplit('/', 1)[-1]
+                  if name in SKIP or name.startswith(SKIP_PREFIX):
+                      continue
+                  u = url_for(p, host)
+                  if u:
+                      out.append(u)
+              return out
+
+          def from_sitemap(path):
+              text = open(path, encoding='utf-8').read()
+              return re.findall(r'<loc>\s*([^<]+?)\s*</loc>', text)
+
+          def main():
+              ap = argparse.ArgumentParser()
+              ap.add_argument('--changed-files')
+              ap.add_argument('--sitemap')
+              ap.add_argument('--urls')
+              ap.add_argument('--key', required=True)
+              ap.add_argument('--host', required=True)
+              ap.add_argument('--out', default='payload.json')
+              a = ap.parse_args()
+
+              if a.changed_files:
+                  urls = from_files(a.changed_files, a.host)
+              elif a.sitemap:
+                  urls = from_sitemap(a.sitemap)
+              elif a.urls:
+                  urls = [u.strip() for u in open(a.urls, encoding='utf-8') if u.strip()]
+              else:
+                  sys.exit('need one of --changed-files, --sitemap, --urls')
+
+              seen, uniq = set(), []
+              for u in urls:
+                  if u not in seen:
+                      seen.add(u)
+                      uniq.append(u)
+              uniq = uniq[:CAP]
+
+              json.dump({
+                  'host': a.host,
+                  'key': a.key,
+                  'keyLocation': 'https://%s/indexnow-%s.txt' % (a.host, a.key),
+                  'urlList': uniq,
+              }, open(a.out, 'w', encoding='utf-8'), ensure_ascii=False)
+              print('urls to submit: %d' % len(uniq), file=sys.stderr)
+              for u in uniq[:8]:
+                  print('  ' + u, file=sys.stderr)
+
+          if __name__ == '__main__':
+              main()
+          PYEOF
+
+      - name: Build the payload
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.all_pages }}" = "true" ]; then
+            curl -fsS "$SITE/sitemap.xml" -o live-sitemap.xml
+            python3 /tmp/indexnow.py --sitemap live-sitemap.xml --key "$INDEXNOW_KEY" --host "$HOST"
+          else
+            git diff --name-only HEAD~1 HEAD > changed.txt
+            python3 /tmp/indexnow.py --changed-files changed.txt --key "$INDEXNOW_KEY" --host "$HOST"
+          fi
+
+      - name: Submit
+        run: |
+          set -euo pipefail
+          count=$(python3 -c "import json;print(len(json.load(open('payload.json'))['urlList']))")
+          if [ "$count" = "0" ]; then echo "nothing changed, nothing to submit"; exit 0; fi
+          code=$(curl -sS -o response.txt -w '%{http_code}' -X POST \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            --data-binary @payload.json https://api.indexnow.org/indexnow)
+          echo "HTTP $code"; cat response.txt || true
+          echo "IndexNow HTTP status: $code for $count URLs" >> $GITHUB_STEP_SUMMARY
+          case "$code" in
+            200|202) echo "accepted $count URLs";;
+            *) echo "IndexNow rejected the submission"; exit 1;;
+          esac
