@@ -42,6 +42,170 @@ function deadlineAfter(ms) {
   });
 }
 
+// ====================================================
+// THE GOOGLE SHEET IS THE CATALOG
+// Vishal's call: the store sells what the Sheet lists, so the Sheet, not Firestore, has to
+// say which Drive file a buyer gets. Otherwise the catalogue and the delivery can disagree
+// and a buyer pays for a product we then hand them the wrong file for.
+// The sheet is shared by link, so this needs no auth and no service account. It is fetched
+// as CSV and cached per serverless instance for a few minutes, the same idea as the edge
+// cache /api/catalog uses.
+// ====================================================
+const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/1vKEf37-F10t_gL7qKzzG9GgiVHfHRT4--uYBp0IwLhM/export?format=csv&gid=0';
+const SHEET_TTL_MS = 5 * 60 * 1000;
+let SHEET_CACHE = { at: 0, value: null };
+
+function parseSheetCsv(text) {
+  const rows = [];
+  let row = [], field = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false; }
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+    else if (c !== '\r') field += c;
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+// The header order is not ours to control, so columns are found by name and fall back to the
+// order we have always seen. A renamed or blank column must not stop a sale.
+function sheetColumns(rows) {
+  const header = (rows[0] || []).map((h) => String(h || '').trim().toLowerCase());
+  const pick = (tests, fallback) => {
+    for (let i = 0; i < header.length; i++) {
+      for (const t of tests) if (t.test(header[i])) return i;
+    }
+    return fallback;
+  };
+  return {
+    code: pick([/subject\s*code/, /course\s*code/, /^code$/, /subject/], 0),
+    medium: pick([/medium/, /language/, /lang/], 1),
+    fileId: pick([/file\s*id/, /drive\s*id/, /^id$/, /file/], 2),
+    link: pick([/download\s*link/, /drive\s*link/, /link/, /url/], 3)
+  };
+}
+
+function normaliseSheetCode(raw) {
+  const m = String(raw || '').trim().match(/^([A-Za-z]{2,6})[\s_-]*(\d{1,3})/);
+  return m ? (m[1] + '-' + m[2]).toUpperCase() : '';
+}
+
+function sheetMediumLabel(raw) {
+  const t = String(raw || '').trim().toLowerCase();
+  if (t.startsWith('eng')) return 'English Medium';
+  if (t.startsWith('hin')) return 'Hindi Medium';
+  return '';
+}
+
+function sheetFileIdFromLink(link) {
+  const m = String(link || '').match(/[?&]id=([A-Za-z0-9_-]{20,})/) || String(link || '').match(/\/d\/([A-Za-z0-9_-]{20,})/);
+  return m ? m[1] : '';
+}
+
+// code + medium -> Drive id. A row with no usable file is left out on purpose: the product is
+// not sold either, so there is nothing to deliver and nothing to promise.
+function buildSheetFileMap(csvText) {
+  const rows = parseSheetCsv(csvText);
+  const cols = sheetColumns(rows);
+  const files = new Map();
+  const codes = new Set();
+  const first = rows[0] || [];
+  const startsWithHeader = !normaliseSheetCode(first[cols.code]);
+  for (let i = startsWithHeader ? 1 : 0; i < rows.length; i++) {
+    const r = rows[i] || [];
+    const code = normaliseSheetCode(r[cols.code]);
+    const medium = sheetMediumLabel(r[cols.medium]);
+    const fileId = String(r[cols.fileId] || '').trim() || sheetFileIdFromLink(r[cols.link]);
+    if (!code) continue;
+    codes.add(code);
+    if (!medium || !fileId) continue;
+    if (!files.has(code + '|' + medium)) files.set(code + '|' + medium, fileId);
+  }
+  return { files, codes };
+}
+
+// null means "we could not read the sheet", which is not the same as "the sheet has no such
+// row". The caller treats them differently: unknown falls back to the stored id so an outage
+// on Google's side does not stop every download, while a definite miss is reported honestly.
+async function loadSheetFileMap() {
+  if (SHEET_CACHE.value && Date.now() - SHEET_CACHE.at < SHEET_TTL_MS) return SHEET_CACHE.value;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch(SHEET_CSV_URL, { signal: ctl.signal, redirect: 'follow' });
+    clearTimeout(timer);
+    if (!r.ok) throw new Error('sheet export returned ' + r.status);
+    const csv = await r.text();
+    if (!csv || csv.length < 100) throw new Error('the sheet came back empty');
+    const value = buildSheetFileMap(csv);
+    SHEET_CACHE = { at: Date.now(), value };
+    return value;
+  } catch (e) {
+    clearTimeout(timer);
+    console.warn('sheet file map unavailable: ' + String((e && e.message) || e));
+    return null;
+  }
+}
+
+// A dead link is worse than a plain message, so the file is checked before it is handed over.
+// Only a definite 404 counts as missing; a timeout or a Google hiccup returns null and the
+// link is still handed over, because blocking a paid download on our own flaky check is worse.
+async function driveFileAlive(fileId) {
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 5000);
+    const r = await fetch('https://drive.google.com/file/d/' + encodeURIComponent(fileId) + '/view', { method: 'GET', redirect: 'follow', signal: ctl.signal });
+    clearTimeout(timer);
+    if (r.status === 404) return false;
+    return r.ok ? true : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// A code the Sheet does not list is not for sale, and that has to be true at the till as well
+// as in the catalogue. A stale bag, an old link or a page left over from before the switch
+// must not be able to take money for a subject we cannot deliver.
+// Checks the exact thing being sold, not just the code. A subject can be in the Sheet for one
+// medium and not the other: BEDSV-101 has an English row and no Hindi one, so a Hindi bag has
+// nothing behind it and must be refused before any money moves, not discovered at download.
+async function sheetRefusal(itemIds, items) {
+  const list = Array.isArray(items) && items.length
+    ? items.map((c) => ({ code: String((c && c.id) || '').trim().toUpperCase(), medium: String((c && c.medium) || '') }))
+    : (Array.isArray(itemIds) ? itemIds.map((id) => ({ code: String(id || '').trim().toUpperCase(), medium: '' })) : []);
+  const wanted = list.filter((x) => x.code);
+  if (!wanted.length) return null;
+  const sheetMap = await loadSheetFileMap();
+  if (!sheetMap) return null; // sheet unreachable: do not block a sale on our own outage
+
+  const missingCodes = [];
+  const missingMediums = [];
+  for (const w of wanted) {
+    if (!sheetMap.codes.has(w.code)) { if (!missingCodes.includes(w.code)) missingCodes.push(w.code); continue; }
+    if (!w.medium) continue;
+    const label = /eng/i.test(w.medium) ? 'English Medium' : 'Hindi Medium';
+    if (!sheetMap.files.has(w.code + '|' + label)) {
+      const entry = w.code + ' (' + label + ')';
+      if (!missingMediums.includes(entry)) missingMediums.push(entry);
+    }
+  }
+  if (!missingCodes.length && !missingMediums.length) return null;
+
+  const parts = [];
+  if (missingCodes.length) parts.push('Yeh subject abhi catalogue me nahi hai: ' + missingCodes.join(', ') + '.');
+  if (missingMediums.length) parts.push('Is medium ki PDF abhi nahi hai: ' + missingMediums.join(', ') + '.');
+  return {
+    code: 'NOT_IN_CATALOGUE',
+    error: parts.join(' ') + ' Bag se hata kar dobara try karein.',
+    missing: missingCodes.concat(missingMediums)
+  };
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -437,20 +601,51 @@ module.exports = async (req, res) => {
         return res.status(403).json({ error: '6 Months Download Validity Expired!' });
       }
 
-      const wantedMedium = String(medium || order.medium || 'Hindi').toLowerCase();
-      let fileId = "";
+      // Which file to hand over is decided by the Sheet, because the Sheet is what the
+      // catalogue sells. The stored id is only used when the Sheet cannot be read at all.
+      const code = String(docId).trim().toUpperCase();
+      const wantedMedium = /eng/i.test(String(medium || order.medium || 'Hindi')) ? 'English Medium' : 'Hindi Medium';
+      const sheetMap = await loadSheetFileMap();
+      let fileId = '';
+      let resolvedFrom = 'sheet';
 
-      const storeDoc = await db.collection('pdf_store').doc(docId).get();
-      if (storeDoc.exists) {
-        const d = storeDoc.data();
-        if (wantedMedium.includes('eng')) fileId = d.englishFileId || d.fileId || d.driveId;
-        else fileId = d.hindiFileId || d.fileId || d.driveId;
+      if (sheetMap) {
+        fileId = sheetMap.files.get(code + '|' + wantedMedium) || '';
+        if (!fileId) {
+          console.warn('download-pdf: no sheet row for ' + code + ' / ' + wantedMedium);
+          return res.status(404).json({
+            code: 'NOT_IN_SHEET',
+            error: sheetMap.codes.has(code)
+              ? 'Is subject ki ' + wantedMedium + ' PDF abhi catalogue me nahi hai. Aapka order safe hai: WhatsApp par message karein, hum file turant bhej denge.'
+              : 'Yeh subject abhi catalogue me nahi hai. Aapka order safe hai: WhatsApp par message karein, hum check kar ke bata denge.'
+          });
+        }
+      } else {
+        const storeDoc = await db.collection('pdf_store').doc(docId).get();
+        if (storeDoc.exists) {
+          const d = storeDoc.data();
+          fileId = wantedMedium === 'English Medium'
+            ? (d.englishFileId || d.fileId || d.driveId)
+            : (d.hindiFileId || d.fileId || d.driveId);
+        }
+        resolvedFrom = 'pdf_store_fallback';
       }
 
-      if (!fileId) return res.status(404).json({ error: 'Drive File ID not found!' });
+      if (!fileId) {
+        return res.status(404).json({ code: 'FILE_NOT_FOUND', error: 'Is PDF ki file abhi available nahi hai. WhatsApp par message karein, hum turant bhej denge.' });
+      }
+
+      const alive = await driveFileAlive(fileId);
+      if (alive === false) {
+        console.error('download-pdf: Drive file missing for ' + code + ' / ' + wantedMedium + ' (' + fileId + ')');
+        return res.status(404).json({
+          code: 'FILE_MISSING',
+          error: 'Is PDF ki file abhi upload ho rahi hai. Aapka order safe hai: WhatsApp par message karein, hum file turant bhej denge.'
+        });
+      }
 
       const directDownloadUrl = `https://drive.google.com/uc?export=download&id=${fileId}`;
-      return res.status(200).json({ downloadUrl: directDownloadUrl });
+      return res.status(200).json({ downloadUrl: directDownloadUrl, source: resolvedFrom });
     }
 
     // 5. DASHBOARD DATA
@@ -513,6 +708,8 @@ module.exports = async (req, res) => {
     // 6. CREATE RAZORPAY CART ORDER
     if (action === 'create-cart-order' && req.method === 'POST') {
       const { itemIds, promoCode, items, uid } = req.body;
+      const refused = await sheetRefusal(itemIds, items);
+      if (refused) return res.status(400).json(refused);
       // The Firestore SDK retries RESOURCE_EXHAUSTED with backoff, so a quota blip used to hold
       // the buyer for 9 to 13 seconds before the page gave up. The reads now run against a hard
       // deadline: if they are not back in time the request fails at once and the page shows its
@@ -613,6 +810,8 @@ module.exports = async (req, res) => {
     if (action === 'verify-cart-amount' && req.method === 'POST') {
       const { itemIds, promoCode } = req.body;
       if (!Array.isArray(itemIds) || !itemIds.length) return res.status(400).json({ error: 'Cart is empty' });
+      const refusedAmount = await sheetRefusal(itemIds);
+      if (refusedAmount) return res.status(400).json(refusedAmount);
       let total;
       try {
         total = await Promise.race([(async () => {
