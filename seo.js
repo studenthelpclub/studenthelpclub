@@ -1482,6 +1482,12 @@ const TITLE_DESC_FIX = {
     "t": "IGNOU BEGC-103 Indian Writing in English Solved Assignment 2026-27 English PDF",
     "d": "BEGC-103 Indian Writing in English solved assignment 2026-27, English medium: typed PDF, 10 pages, Rs 25. Questions solved listed with page numbers."
   },
+  // 15 Dec 2026: BEGC-101 was showing for a "download begc-101 assignment july 2026" query at
+  // position 6.4 with no click. The title now carries the words that query uses.
+  "begc-101-assignment-english": {
+    "t": "BEGC-101 Assignment July 2026 Download: Indian Classical Literature",
+    "d": "BEGC-101 Indian Classical Literature assignment for the July 2026 and January 2027 sessions: typed PDF, Rs 25, questions solved listed with page numbers, first 3 pages free to preview."
+  },
 };
 
 // On-page title pass (12 Dec 2026). Vishal: the code, the course name, "Solved Assignment" and the
