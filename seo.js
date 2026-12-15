@@ -1218,47 +1218,47 @@ const TITLE_DESC_FIX = {
   },
   "bsoc-134-assignment": {
     "t": "BSOC-134 Assignment 2026-27 Solved: Sociological Enquiry",
-    "d": "BSOC-134 Methods of Sociological Enquiry assignment 2026-27 solved in Hindi medium: every printed question answered, Rs 25, instant download after payment."
+    "d": "BSOC-134 Methods of Sociological Enquiry assignment 2026-27 solved in Hindi medium: solutions listed with PDF page numbers, Rs 25, instant download after payment."
   },
   "mps-101-assignment-english": {
     "t": "MPS-101 Assignment 2026-27 Solved: Political Theory",
-    "d": "MPS-101 Political Theory: Key Concepts assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment."
+    "d": "MPS-101 Political Theory: Key Concepts assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment."
   },
   "meg-19-assignment-english": {
     "t": "MEG-19 Assignment 2026-27 Solved: Australian Novel",
-    "d": "MEG-19 Australian Novel assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment."
+    "d": "MEG-19 Australian Novel assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment."
   },
   "meg-18-assignment-english": {
     "t": "MEG-18 Assignment 2026-27 Solved: American Poetry",
-    "d": "MEG-18 American Poetry assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment."
+    "d": "MEG-18 American Poetry assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment."
   },
   "meg-17-assignment-english": {
     "t": "MEG-17 Assignment 2026-27 Solved: American Drama",
-    "d": "MEG-17 American Drama assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment."
+    "d": "MEG-17 American Drama assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment."
   },
   "meg-16-assignment-english": {
     "t": "MEG-16 Assignment 2026-27 Solved: Indian Folk Literature",
-    "d": "MEG-16 Indian Folk Literature assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment."
+    "d": "MEG-16 Indian Folk Literature assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment."
   },
   "meg-13-assignment-english": {
     "t": "MEG-13 Assignment 2026-27 Solved: Writings from the Margins",
-    "d": "MEG-13 Writings from the Margins assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment."
+    "d": "MEG-13 Writings from the Margins assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment."
   },
   "meg-12-assignment-english": {
     "t": "MEG-12 Assignment 2026-27 Solved: Canadian Literature",
-    "d": "MEG-12 A Survey Course in 20th Century Canadian Literature assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment."
+    "d": "MEG-12 A Survey Course in 20th Century Canadian Literature assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment."
   },
   "meg-11-assignment-english": {
     "t": "MEG-11 Assignment 2026-27 Solved: American Novel",
-    "d": "MEG-11 American Novel assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment."
+    "d": "MEG-11 American Novel assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment."
   },
   "meg-10-assignment-english": {
     "t": "MEG-10 Assignment 2026-27 Solved: English Studies in India",
-    "d": "MEG-10 English Studies in India assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment."
+    "d": "MEG-10 English Studies in India assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment."
   },
   "meg-09-assignment-english": {
     "t": "MEG-09 Assignment 2026-27 Solved: Australian Literature",
-    "d": "MEG-09 Australian Literature assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment."
+    "d": "MEG-09 Australian Literature assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment."
   },
   "begc-103-syllabus": {
     "t": "BEGC-103 Syllabus 2026-27: Indian Writing, Four Blocks",
@@ -1270,7 +1270,7 @@ const TITLE_DESC_FIX = {
   },
   "bpce-143-assignment-english": {
     "t": "BPCE-143 IGNOU Assignment 2026-27: Solved PDF",
-    "d": "BPCE-143 IGNOU solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages free to preview."
+    "d": "BPCE-143 IGNOU solved assignment 2026-27, English medium: solutions listed with PDF page numbers, typed PDF Rs 25, first 3 pages free to preview."
   },
   "brl-114-assignment-english": {
     "t": "BRL-114 Assignment 2026-27 Solved: Visual Merchandising",
@@ -1282,51 +1282,51 @@ const TITLE_DESC_FIX = {
   },
   "bsoc-101-assignment-english": {
     "t": "BSOC-101 Assignment 2026-27 Solved: Intro to Sociology-I",
-    "d": "BSOC-101 assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment, first 3 pages to preview."
+    "d": "BSOC-101 assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, first 3 pages to preview."
   },
   "bsoc-106-assignment-english": {
     "t": "BSOC-106 Assignment 2026-27 Solved: Sociology of Religion",
-    "d": "BSOC-106 assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment, 3-page preview."
+    "d": "BSOC-106 assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
   },
   "begc-107-assignment-english": {
     "t": "BEGC-107 Assignment 2026-27 Solved, Syllabus Topics Listed",
-    "d": "BEGC-107 assignment 2026-27 solved: every printed question answered, syllabus topics listed, Rs 25, instant download after payment."
+    "d": "BEGC-107 assignment 2026-27 solved: solutions listed with PDF page numbers, syllabus topics listed, Rs 25, instant download after payment."
   },
   "bhie-143-assignment": {
     "t": "BHIE-143 Assignment 2026-27 Solved: पर्यावरण का इतिहास",
-    "d": "BHIE-143 assignment 2026-27 हल: सभी प्रश्नों के उत्तर, ₹25, payment के बाद instant download, पहले 3 पेज का preview."
+    "d": "BHIE-143 assignment 2026-27 हल: हल किए गए प्रश्न पेज संदर्भ के साथ, ₹25, payment के बाद instant download, पहले 3 पेज का preview."
   },
   "begc-103-assignment-english": {
-    "t": "BEGC-103 Assignment 2026-27 Solved: All Questions Answered",
-    "d": "BEGC-103 assignment 2026-27 solved: all printed questions answered in a typed PDF, Rs 25, instant download after payment, 3-page preview."
+    "t": "BEGC-103 Indian Writing in English Solved Assignment 2026-27",
+    "d": "BEGC-103 assignment 2026-27 solved: solutions listed with PDF page numbers in a typed PDF, Rs 25, instant download after payment, 3-page preview."
   },
   "bhdc-104-assignment": {
     "t": "BHDC-104 Assignment 2026-27 Solved: आधुनिक हिंदी कविता",
-    "d": "BHDC-104 assignment 2026-27 हल: सभी प्रश्नों के उत्तर, ₹25, payment के बाद instant download, पहले 3 पेज का preview."
+    "d": "BHDC-104 assignment 2026-27 हल: हल किए गए प्रश्न पेज संदर्भ के साथ, ₹25, payment के बाद instant download, पहले 3 पेज का preview."
   },
   "bhds-184-assignment": {
     "t": "BHDS-184 Assignment 2026-27 Solved: रेडियो लेखन",
-    "d": "BHDS-184 assignment 2026-27 हल: सभी प्रश्नों के उत्तर, ₹25, payment के बाद instant download, पहले 3 पेज का preview."
+    "d": "BHDS-184 assignment 2026-27 हल: हल किए गए प्रश्न पेज संदर्भ के साथ, ₹25, payment के बाद instant download, पहले 3 पेज का preview."
   },
   "bege-141-assignment-english": {
     "t": "BEGE-141 Assignment 2026-27 Solved: Understanding Prose",
-    "d": "BEGE-141 assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment, first 3 pages to preview."
+    "d": "BEGE-141 assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, first 3 pages to preview."
   },
   "begc-106-assignment-english": {
     "t": "BEGC-106 IGNOU Assignment 2026-27 | Popular Literature",
-    "d": "BEGC-106 Popular Literature solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+    "d": "BEGC-106 Popular Literature solved assignment 2026-27, English medium: solutions listed with PDF page numbers, typed PDF Rs 25, first 3 pages to preview."
   },
   "bhdc-105-assignment": {
     "t": "BHDC-105 Assignment 2026-27 Solved: छायावादोत्तर कविता",
-    "d": "BHDC-105 assignment 2026-27 हल: सभी प्रश्नों के उत्तर, ₹25, payment के बाद instant download, पहले 3 पेज का preview."
+    "d": "BHDC-105 assignment 2026-27 हल: हल किए गए प्रश्न पेज संदर्भ के साथ, ₹25, payment के बाद instant download, पहले 3 पेज का preview."
   },
   "begc-131-assignment-english": {
     "t": "BEGC-131 IGNOU Assignment 2026-27 | Individual and Society",
-    "d": "BEGC-131 Individual and Society solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+    "d": "BEGC-131 Individual and Society solved assignment 2026-27, English medium: solutions listed with PDF page numbers, typed PDF Rs 25, first 3 pages to preview."
   },
   "bhie-143-assignment-english": {
     "t": "BHIE-143 IGNOU Assignment 2026-27 English Solved PDF",
-    "d": "BHIE-143 History of Environment solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+    "d": "BHIE-143 History of Environment solved assignment 2026-27, English medium: solutions listed with PDF page numbers, typed PDF Rs 25, first 3 pages to preview."
   },
   "bhic-106-assignment": {
     "t": "BHIC-106 IGNOU Assignment 2026-27 Hindi Solved PDF",
@@ -1334,7 +1334,7 @@ const TITLE_DESC_FIX = {
   },
   "bhic-102-assignment-english": {
     "t": "BHIC-102 Assignment 2026-27 Solved: Ancient World Formations",
-    "d": "BHIC-102 assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment, 3-page preview."
+    "d": "BHIC-102 assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
   },
   "ignou-assignment-writing-in-your-own-words": {
     "t": "IGNOU Assignment Writing Rules 2026-27: In Your Own Words",
@@ -1354,15 +1354,15 @@ const TITLE_DESC_FIX = {
   },
   "msoe-105-assignment-english": {
     "t": "MSOE-105 Assignment 2026-27 Solved: Urban Sociology",
-    "d": "MSOE-105 assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment, 3-page preview."
+    "d": "MSOE-105 assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
   },
   "begc-105-assignment-english": {
     "t": "BEGC-105 Assignment 2026-27 Solved: American Literature",
-    "d": "BEGC-105 assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment, first 3 pages to preview."
+    "d": "BEGC-105 assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, first 3 pages to preview."
   },
   "bsss-183-assignment-english": {
     "t": "BSSS-183 IGNOU Assignment 2026-27 English Solved PDF",
-    "d": "BSSS-183 Life Skills solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview before buying."
+    "d": "BSSS-183 Life Skills solved assignment 2026-27, English medium: solutions listed with PDF page numbers, typed PDF Rs 25, first 3 pages to preview before buying."
   },
   "mpse-003-assignment": {
     "t": "MPSE-003 IGNOU Assignment 2026-27 Hindi Solved PDF",
@@ -1370,7 +1370,7 @@ const TITLE_DESC_FIX = {
   },
   "bhic-110-assignment-english": {
     "t": "BHIC-110 IGNOU Assignment 2026-27 English Solved PDF",
-    "d": "BHIC-110 History of India 1757-1857 solved assignment 2026-27, English medium: every printed question solved, typed PDF Rs 25, first 3 pages to preview."
+    "d": "BHIC-110 History of India 1757-1857 solved assignment 2026-27, English medium: solutions listed with PDF page numbers, typed PDF Rs 25, first 3 pages to preview."
   },
   "begc-132-assignment-english": {
     "t": "BEGC-132 IGNOU Assignment 2026-27 | Indian Writing PDF",
@@ -1382,27 +1382,27 @@ const TITLE_DESC_FIX = {
   },
   "begc-109-assignment-english": {
     "t": "BEGC-109 Assignment 2026-27 Solved: British Romantic Lit",
-    "d": "BEGC-109 assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment, 3-page preview."
+    "d": "BEGC-109 assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
   },
   "bsoc-132-assignment": {
     "t": "BSOC-132 Assignment 2026-27 Solved: भारत का समाजशास्त्र",
-    "d": "BSOC-132 assignment 2026-27 हल: सभी प्रश्नों के उत्तर, ₹25, payment के बाद instant download, पहले 3 पेज का preview."
+    "d": "BSOC-132 assignment 2026-27 हल: हल किए गए प्रश्न पेज संदर्भ के साथ, ₹25, payment के बाद instant download, पहले 3 पेज का preview."
   },
   "brl-111-assignment-english": {
     "t": "BRL-111 Assignment 2026-27 Solved: Retail Consumer Behaviour",
-    "d": "BRL-111 assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment, 3-page preview."
+    "d": "BRL-111 assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
   },
   "bsoe-142-assignment-english": {
     "t": "BSOE-142 Assignment 2026-27 Solved: Sociological Traditions",
-    "d": "BSOE-142 assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment, 3-page preview."
+    "d": "BSOE-142 assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
   },
   "bsoc-113-assignment-english": {
     "t": "BSOC-113 Assignment 2026-27 Solved: Sociological Thinkers-II",
-    "d": "BSOC-113 assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment, 3-page preview."
+    "d": "BSOC-113 assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
   },
   "mso-108-assignment-english": {
     "t": "MSO-108 Assignment 2026-27 Solved: Advanced Research Methods",
-    "d": "MSO-108 assignment 2026-27 solved: every printed question answered, Rs 25, instant download after payment, 3-page preview."
+    "d": "MSO-108 assignment 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
   },
   "bapc-105-assignment-english": {
     "t": "BAPC-105 Solved Assignment 2026-27 (English Medium)",
@@ -1420,7 +1420,7 @@ const TITLE_DESC_FIX = {
   // SHC batch 1 (15 Dec 2026). These keys also exist earlier in this object; a JS object
   // literal keeps the last duplicate, so these win. Titles carry what buyers type: IGNOU, the
   // code, the full course name, Solved Assignment, the session, the medium and PDF. Descriptions
-  // drop the unverifiable "every printed question answered" wording and state only what the page
+  // drop the unverifiable "solutions listed with PDF page numbers" wording and state only what the page
   // and PDF show: page count, price, page-referenced solutions, preview.
   "bhic-102-assignment-english": {
     "t": "IGNOU BHIC-102 Social Formations and Cultural Patterns of the Ancient World Solved Assignment 2026-27 English PDF",
@@ -2012,3 +2012,55 @@ function fixStaleTitleSentences() {
   console.log('SHC stale title sentences fixed: ' + done);
 }
 try { fixStaleTitleSentences(); } catch (e) { console.log('stale title sentence fix skipped: ' + e.message); }
+
+// 16) Course pages: a short "check before you buy" block that links the buyer guides, plus a
+// BreadcrumbList next to the Product schema they already carry. Both are idempotent and only
+// link to pages that exist in the repo.
+function addCourseGuideLinks() {
+  const fsB = require('fs'), pathB = require('path');
+  const COURSE_RE = /^([a-z]{3,5})-(\d{2,3})-assignment(-english)?\.html$/;
+  const guides = [
+    ['/download-guide', 'How to download your PDF after payment'],
+    ['/ignou-assignment-front-page-format', 'IGNOU assignment front page format'],
+    ['/ignou-assignment-submission-checklist', 'Submission checklist'],
+    ['/ignou-assignment-pdf-check-before-ordering', 'What to check before you order a PDF'],
+    ['/all-courses', 'All IGNOU course codes (Hindi and English)']
+  ].filter(function (g) { return fsB.existsSync(pathB.join(ROOT, g[0].slice(1) + '.html')); });
+  if (!guides.length) { console.log('buyer guide links: no guide pages found'); return; }
+  const list = guides.map(function (g) {
+    return '<li><a href="' + g[0] + '" style="color:#00b14f;font-weight:700">' + esc(g[1]) + '</a></li>';
+  }).join('');
+  const block = '<section data-shc-buyer-guides class="max-w-6xl mx-auto px-4 pb-12">'
+    + '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:18px 20px">'
+    + '<h2 style="margin:0 0 10px;font-size:18px;color:#0f172a">Check before you buy</h2>'
+    + '<ul style="margin:0;padding-left:20px;font-size:15px;line-height:1.8;color:#334155">' + list + '</ul>'
+    + '</div></section>';
+  let links = 0, crumbs = 0;
+  for (const f of fsB.readdirSync(ROOT)) {
+    const m = f.match(COURSE_RE);
+    if (!m) continue;
+    const fp = pathB.join(ROOT, f);
+    let h = fsB.readFileSync(fp, 'utf8');
+    const before2 = h;
+    if (h.indexOf('data-shc-buyer-guides') < 0) {
+      if (h.indexOf('</main>') >= 0) h = h.replace('</main>', block + '\n</main>');
+      else if (h.indexOf('<footer') >= 0) h = h.replace('<footer', block + '\n<footer');
+      if (h !== before2) links++;
+    }
+    if (h.indexOf('"BreadcrumbList"') < 0) {
+      const slug = f.replace(/\.html$/, '');
+      const tm = h.match(/<title>([\s\S]*?)<\/title>/);
+      const name = tm ? tm[1].replace(/\s*\|\s*Student Help Club\s*$/, '').trim() : slug;
+      const ld = '{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":['
+        + '{"@type":"ListItem","position":1,"name":"Home","item":"https://www.studenthelpclub.in/"},'
+        + '{"@type":"ListItem","position":2,"name":"All IGNOU courses","item":"https://www.studenthelpclub.in/all-courses"},'
+        + '{"@type":"ListItem","position":3,"name":' + JSON.stringify(name) + ',"item":"https://www.studenthelpclub.in/' + slug + '"}'
+        + ']}';
+      const tag = '<script type="application/ld+json">' + ld + '</script>';
+      if (h.indexOf('</head>') >= 0) { h = h.replace('</head>', tag + '\n</head>'); crumbs++; }
+    }
+    if (h !== before2) fsB.writeFileSync(fp, h);
+  }
+  console.log('buyer guide links on ' + links + ' course pages, breadcrumb schema on ' + crumbs);
+}
+try { addCourseGuideLinks(); } catch (e) { console.log('buyer guide links skipped: ' + e.message); }
