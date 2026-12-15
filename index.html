@@ -1350,6 +1350,7 @@ window.shcItems = function (items) {
           });
           if (vRes.ok) {
             window.shcTrack('purchase', { transaction_id: order.order_id, currency: 'INR', value: adjustedAmountPaise / 100, items: window.shcItems(cart) });
+            localStorage.removeItem('pending_cart_payment');
             cart = []; appliedPromo = { code: null, discount: 0, promoDoc: null }; localStorage.removeItem('shc_cart_v2'); invalidatePreOrder(); updateCartUI();
             showSuccessPopup("🚀 Payment Verified! Opening Dashboard...");
           } else { 
@@ -1809,4 +1810,4 @@ window.shcItems = function (items) {
   init();
 </script>
 </body>
-      </html>
+              </html>
