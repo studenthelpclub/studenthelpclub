@@ -849,6 +849,19 @@ module.exports = async (req, res) => {
         return res.status(400).json({ error: 'Payment Signature Mismatch!' });
       }
 
+      // One payment must produce one set of order rows. The Razorpay webhook and this call both
+      // reach the same payment, so if the record is already marked paid the rows exist: say yes
+      // and write nothing.
+      try {
+        const paidSnap = await db.collection('pending_orders').doc(razorpay_order_id).get();
+        const paidData = paidSnap.exists ? paidSnap.data() : null;
+        if (paidData && (paidData.status === 'paid' || paidData.status === 'paid_unclaimed')) {
+          return res.status(200).json({ success: true, duplicate: true });
+        }
+      } catch (e) {
+        console.warn('verify-cart-payment: could not read the pending record: ' + (e && e.message));
+      }
+
       const cartList = Array.isArray(items) && items.length
         ? items
         : (Array.isArray(itemIds) ? itemIds.map(id => ({ id })) : []);
@@ -867,7 +880,9 @@ module.exports = async (req, res) => {
         const pdfDoc = await db.collection('pdf_store').doc(cItem.id).get();
         if (pdfDoc.exists) {
           const d = pdfDoc.data();
-          await db.collection('orders').add({
+          // Keyed on the payment and the code, so a second write for the same payment
+          // overwrites this row instead of adding another one.
+          await db.collection('orders').doc(String(razorpay_payment_id) + '_' + String(cItem.id)).set({
             uid,
             docId: cItem.id,
             subjectCode: d.subjectCode,
@@ -875,7 +890,10 @@ module.exports = async (req, res) => {
             medium: cItem.medium || d.medium || 'Hindi Medium',
             session: cItem.session || 'June',
             expiresAt: expiresAt.toISOString(),
-            timestamp: admin.firestore.FieldValue.serverTimestamp()
+            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            razorpayOrderId: razorpay_order_id,
+            razorpayPaymentId: razorpay_payment_id,
+            recordedBy: 'client'
           });
         }
       }
@@ -1037,7 +1055,7 @@ module.exports = async (req, res) => {
         const pdfDoc = await db.collection('pdf_store').doc(String(cItem.id)).get();
         if (!pdfDoc.exists) continue;
         const d = pdfDoc.data();
-        await db.collection('orders').add({
+        await db.collection('orders').doc(String(payment.id || orderId) + '_' + String(cItem.id)).set({
           uid,
           docId: String(cItem.id),
           subjectCode: d.subjectCode,
