@@ -1417,70 +1417,70 @@ const TITLE_DESC_FIX = {
     "d": "BAPC-108 Public Policy and Administration in India solved assignment in English medium for 2026-27: the official paper, marks split, typed PDF, Rs 25."
   },
 
-  // SHC batch 1 (15 Dec 2026). Placed last on purpose: these keys already exist earlier in this
-  // object, and in a JS object literal the last duplicate wins. Titles follow what buyers type
-  // (IGNOU + code + course name + Solved Assignment + session + medium + PDF); descriptions drop
-  // the unverifiable "every printed question answered" wording and state only what the page and
-  // PDF show: page count, price, preview, page-referenced solutions.
+  // SHC batch 1 (15 Dec 2026). These keys also exist earlier in this object; a JS object
+  // literal keeps the last duplicate, so these win. Titles carry what buyers type: IGNOU, the
+  // code, the full course name, Solved Assignment, the session, the medium and PDF. Descriptions
+  // drop the unverifiable "every printed question answered" wording and state only what the page
+  // and PDF show: page count, price, page-referenced solutions, preview.
   "bhic-102-assignment-english": {
     "t": "IGNOU BHIC-102 Social Formations and Cultural Patterns of the Ancient World Solved Assignment 2026-27 English PDF",
-    "d": "BHIC-102 solved assignment 2026-27, English medium: typed PDF, 8 pages, Rs 25. The questions solved are listed on the page with the PDF page each solution starts on, and the first 3 pages can be previewed before you pay."
+    "d": "BHIC-102 solved assignment 2026-27, English medium: typed PDF, 8 pages, Rs 25. Questions solved are listed with page numbers; first 3 pages free to preview."
   },
   "bhic-102-assignment": {
     "t": "IGNOU BHIC-102 प्राचीन विश्व की सामाजिक संरचना और सांस्कृतिक पैटर्न सॉल्व्ड असाइनमेंट 2026-27 हिंदी PDF",
-    "d": "BHIC-102 प्राचीन विश्व की सामाजिक संरचना और सांस्कृतिक पैटर्न 2026-27, हिंदी माध्यम: टाइप्ड PDF, ₹25. हल किए गए प्रश्न पेज संदर्भ के साथ दिए हैं और पहले 3 पेज का पूर्वावलोकन उपलब्ध है।"
+    "d": "BHIC-102 प्राचीन विश्व की सामाजिक संरचना 2026-27, हिंदी माध्यम: टाइप्ड PDF, ₹25. हल किए गए प्रश्न पेज संदर्भ के साथ, पहले 3 पेज का पूर्वावलोकन।"
   },
   "bhdc-104-assignment": {
     "t": "IGNOU BHDC-104 आधुनिक हिंदी कविता (छायावाद तक) सॉल्व्ड असाइनमेंट 2026-27 हिंदी PDF",
-    "d": "BHDC-104 आधुनिक हिंदी कविता (छायावाद तक) 2026-27, हिंदी माध्यम: टाइप्ड PDF, ₹25. हल किए गए प्रश्न पेज संदर्भ के साथ और पहले 3 पेज का पूर्वावलोकन।"
+    "d": "BHDC-104 आधुनिक हिंदी कविता (छायावाद तक) 2026-27, हिंदी माध्यम: टाइप्ड PDF, ₹25. हल प्रश्न पेज संदर्भ के साथ, पहले 3 पेज का पूर्वावलोकन।"
   },
   "bhdc-105-assignment": {
     "t": "IGNOU BHDC-105 छायावादोत्तर हिंदी कविता सॉल्व्ड असाइनमेंट 2026-27 हिंदी PDF",
-    "d": "BHDC-105 छायावादोत्तर हिंदी कविता 2026-27, हिंदी माध्यम: टाइप्ड PDF, ₹25. हल किए गए प्रश्न पेज संदर्भ के साथ और पहले 3 पेज का पूर्वावलोकन।"
+    "d": "BHDC-105 छायावादोत्तर हिंदी कविता 2026-27, हिंदी माध्यम: टाइप्ड PDF, ₹25. हल प्रश्न पेज संदर्भ के साथ, पहले 3 पेज का पूर्वावलोकन।"
   },
   "begc-108-assignment-english": {
     "t": "IGNOU BEGC-108 British Literature: 18th Century Solved Assignment 2026-27 English PDF",
-    "d": "BEGC-108 British Literature: 18th Century solved assignment 2026-27, English medium: typed PDF, 11 pages, Rs 25. The questions are IGNOU's July 2026 and January 2027 paper, and the first 3 pages can be previewed."
+    "d": "BEGC-108 British Literature: 18th Century solved assignment 2026-27, English medium: typed PDF, 11 pages, Rs 25. First 3 pages free to preview."
   },
   "begc-133-assignment-english": {
     "t": "IGNOU BEGC-133 British Literature Solved Assignment 2026-27 English PDF",
-    "d": "BEGC-133 British Literature solved assignment 2026-27, English medium: typed PDF, 7 pages, Rs 25. The questions solved are listed on the page with the PDF page each solution starts on."
+    "d": "BEGC-133 British Literature solved assignment 2026-27, English medium: typed PDF, 7 pages, Rs 25. Questions solved are listed with page numbers."
   },
   "bhic-103-assignment-english": {
     "t": "IGNOU BHIC-103 History of India II Solved Assignment 2026-27 English PDF",
-    "d": "BHIC-103 History of India II solved assignment 2026-27, English medium: typed PDF, 6 pages, Rs 25. The questions solved are listed on the page with the PDF page each solution starts on."
+    "d": "BHIC-103 History of India II solved assignment 2026-27, English medium: typed PDF, 6 pages, Rs 25. Questions solved are listed with page numbers."
   },
   "bhie-143-assignment-english": {
     "t": "IGNOU BHIE-143 History of Environment Solved Assignment 2026-27 English PDF",
-    "d": "BHIE-143 History of Environment solved assignment 2026-27, English medium: typed PDF, 7 pages, Rs 25. The questions solved are listed on the page, with the first 3 pages free to preview."
+    "d": "BHIE-143 History of Environment solved assignment 2026-27, English medium: typed PDF, 7 pages, Rs 25. Questions solved listed with page numbers."
   },
   "bhie-143-assignment": {
     "t": "IGNOU BHIE-143 पर्यावरण का इतिहास सॉल्व्ड असाइनमेंट 2026-27 हिंदी PDF",
-    "d": "BHIE-143 पर्यावरण का इतिहास 2026-27, हिंदी माध्यम: टाइप्ड PDF, ₹25. हल किए गए प्रश्न पेज संदर्भ के साथ और पहले 3 पेज का पूर्वावलोकन।"
+    "d": "BHIE-143 पर्यावरण का इतिहास 2026-27, हिंदी माध्यम: टाइप्ड PDF, ₹25. हल प्रश्न पेज संदर्भ के साथ, पहले 3 पेज का पूर्वावलोकन।"
   },
   "bpag-171-assignment-english": {
     "t": "IGNOU BPAG-171 Disaster Management Solved Assignment 2026-27 English PDF",
-    "d": "BPAG-171 Disaster Management solved assignment 2026-27, English medium: typed PDF, 11 pages, Rs 25. The questions solved are listed on the page with the PDF page each solution starts on."
+    "d": "BPAG-171 Disaster Management solved assignment 2026-27, English medium: typed PDF, 11 pages, Rs 25. Questions solved are listed with page numbers."
   },
   "bpag-171-assignment": {
     "t": "IGNOU BPAG-171 आपदा प्रबंधन सॉल्व्ड असाइनमेंट 2026-27 हिंदी PDF",
-    "d": "BPAG-171 आपदा प्रबंधन 2026-27, हिंदी माध्यम: टाइप्ड PDF, ₹25. हल किए गए प्रश्न पेज संदर्भ के साथ और पहले 3 पेज का पूर्वावलोकन।"
+    "d": "BPAG-171 आपदा प्रबंधन 2026-27, हिंदी माध्यम: टाइप्ड PDF, ₹25. हल प्रश्न पेज संदर्भ के साथ, पहले 3 पेज का पूर्वावलोकन।"
   },
   "mso-108-assignment-english": {
     "t": "IGNOU MSO-108 Advanced Research Methods Solved Assignment 2026-27 English PDF",
-    "d": "MSO-108 Advanced Research Methods solved assignment 2026-27, English medium: typed PDF, 14 pages, Rs 25. The questions solved are listed with the PDF page each solution starts on, plus a 3-page preview."
+    "d": "MSO-108 Advanced Research Methods solved assignment 2026-27, English medium: typed PDF, 14 pages, Rs 25. Questions solved listed with page numbers."
   },
   "bcoc-135-assignment-english": {
     "t": "IGNOU BCOC-135 Company Law Solved Assignment 2026-27 English PDF",
-    "d": "BCOC-135 Company Law solved assignment 2026-27, English medium: typed PDF, 16 pages, Rs 25. The cover preview shows Questions 1 to 10, and the first 3 pages can be read before you pay."
+    "d": "BCOC-135 Company Law solved assignment 2026-27, English medium: typed PDF, 16 pages, Rs 25. Cover preview shows Questions 1 to 10; 3-page preview."
   },
   "meg-09-assignment-english": {
     "t": "IGNOU MEG-09 Australian Literature Solved Assignment 2026-27 English PDF",
-    "d": "MEG-09 Australian Literature solved assignment 2026-27, English medium: typed PDF, 8 pages, Rs 25. The questions solved are listed with the PDF page each solution starts on, and the first 3 pages can be previewed."
+    "d": "MEG-09 Australian Literature solved assignment 2026-27, English medium: typed PDF, 8 pages, Rs 25. Questions solved listed with page numbers."
   },
   "begc-103-assignment-english": {
     "t": "IGNOU BEGC-103 Indian Writing in English Solved Assignment 2026-27 English PDF",
-    "d": "BEGC-103 Indian Writing in English solved assignment 2026-27, English medium: typed PDF, 10 pages, Rs 25. The questions solved are listed with the PDF page each solution starts on, and the first 3 pages can be previewed."
+    "d": "BEGC-103 Indian Writing in English solved assignment 2026-27, English medium: typed PDF, 10 pages, Rs 25. Questions solved listed with page numbers."
   },
 };
 
@@ -1566,7 +1566,10 @@ function shcNewTitle(title) {
 function applyOnpageTitlePass() {
   const fsT = require('fs'), pathT = require('path');
   const files = fsT.readdirSync(__dirname).filter(f => f.endsWith('.html') && !SHC_SKIP.includes(f) && f !== 'maintenance.html' && f !== '404.html' && f !== 'blog-template.html').sort();
-  const take = files.slice(0, TITLE_BATCH * TITLE_BATCH_SIZE);
+  // Pages with an explicit entry in TITLE_DESC_FIX keep the title written for them there;
+  // the automatic 60-character rewrite must not overwrite a deliberate title.
+  const explicit = new Set(Object.keys(TITLE_DESC_FIX).map(k => k + '.html'));
+  const take = files.filter(f => !explicit.has(f)).slice(0, TITLE_BATCH * TITLE_BATCH_SIZE);
   let n = 0;
   for (const f of take) {
     const fp = pathT.join(__dirname, f);
