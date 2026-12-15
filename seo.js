@@ -1913,3 +1913,33 @@ function fixPlaceholderNames() {
   console.log('SHC placeholder names fixed: ' + done);
 }
 try { fixPlaceholderNames(); } catch (e) { console.log('placeholder fix skipped: ' + e.message); }
+
+// 15) Stale title sentences. These pages used to say the course title was not printed in the
+// PDF and that the name was inferred. Where the name now comes from IGNOU's own 2026-27
+// booklet the first sentence is replaced with the real name, and the "inferred ... unverified"
+// line is removed everywhere it appears (the MEG-01 to MEG-08 pages carry only that line).
+const STALE_B_ONLY = ['meg-01', 'meg-02', 'meg-03', 'meg-04', 'meg-05', 'meg-06', 'meg-07', 'meg-08']
+  .map(function (s) { return s + '-assignment-english.html'; });
+function fixStaleTitleSentences() {
+  const fsS = require('fs'), pathS = require('path');
+  const A = 'The course title is not printed in the PDF, so no title is stated here.';
+  const B = 'The course title is not printed in the PDF; the title used here is inferred from the questions solved and is unverified. ';
+  const M = 'The course title is not printed in the PDF. Questions solved are listed on the page;';
+  const named = Object.keys(PLACEHOLDER_NAME);
+  const all = named.concat(STALE_B_ONLY);
+  let done = 0;
+  for (const slug of all) {
+    const fp = pathS.join(ROOT, slug);
+    let h;
+    try { h = fsS.readFileSync(fp, 'utf8'); } catch (e) { continue; }
+    const before = h;
+    if (named.indexOf(slug) >= 0) {
+      h = h.split(A).join('The course title is ' + PLACEHOLDER_NAME[slug] + ", as printed in IGNOU's 2026-27 assignment booklet.");
+      h = h.split(M).join('Questions solved are listed on the page;');
+    }
+    h = h.split(B).join('');
+    if (h !== before) { fsS.writeFileSync(fp, h); done++; }
+  }
+  console.log('SHC stale title sentences fixed: ' + done);
+}
+try { fixStaleTitleSentences(); } catch (e) { console.log('stale title sentence fix skipped: ' + e.message); }
