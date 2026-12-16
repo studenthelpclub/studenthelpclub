@@ -5,6 +5,16 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/btsc-106-assignment",
+      "destination": "/btsc-106-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/btsc-106-assignment.html",
+      "destination": "/btsc-106-assignment-english",
+      "permanent": true
+    },
+    {
       "source": "/bapc-103-assignment",
       "destination": "/bpac-103-assignment",
       "permanent": true
