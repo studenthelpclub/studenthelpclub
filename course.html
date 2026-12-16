@@ -297,6 +297,15 @@
         // is merged in and cleared on first load so nobody loses what they already had.
               const BAG_KEY = 'shc_cart_v2';
         const LEGACY_BAG_KEYS = ['shc_final_v15'];
+        // Same session wording as the store page: the catalogue still spells the two
+        // sessions "June" and "December", and the exam year is added here so a bag filled
+        // on this page and a bag filled in the store name the same session.
+        function normaliseSession(value) {
+          const v = String(value || '').trim();
+          if (/^june$/i.test(v)) return 'June 2027';
+          if (/^december$/i.test(v)) return 'December 2027';
+          return v;
+        }
         function normaliseBagItem(raw) {
           if (!raw || typeof raw !== 'object') return null;
           const id = String(raw.id || raw.subjectCode || '').trim();
@@ -306,7 +315,7 @@
             id: id,
             subjectCode: String(raw.subjectCode || id).trim(),
             medium: String(raw.medium || 'Hindi Medium').trim(),
-            session: String(raw.session || '').trim(),
+            session: normaliseSession(raw.session),
             mode: String(raw.mode || 'Study PDF').trim(),
             price: Number.isFinite(price) && price >= 0 ? price : 25,
             ytLink: String(raw.ytLink || '')
@@ -458,7 +467,8 @@
                                 ${filter.map(p => {
                                     const currentPrice = getPrice(p); 
                                      
-                                    const sessionOptions = p.sessions ? p.sessions.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('') : `<option value="${escapeHTML(p.session || '')}">${escapeHTML(p.session || 'Confirm session before ordering')}</option>`;
+                                    const sessionList = (Array.isArray(p.sessions) && p.sessions.length ? p.sessions : [p.session]).filter(Boolean).map(normaliseSession);
+                                    const sessionOptions = sessionList.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('') || `<option value="">Confirm session before ordering</option>`;
                                     // Only offer a medium this subject actually has. A card that offers
                                     // English on a Hindi-only subject sends the buyer to a file they did
                                     // not choose, so the list comes from the product, never from a constant.
