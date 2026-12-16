@@ -103,6 +103,96 @@
       "source": "/bapc-109-assignment-english.html",
       "destination": "/bpac-109-assignment-english",
       "permanent": true
+    },
+    {
+      "source": "/1-begc-131-assignment-english",
+      "destination": "/begc-131-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/2-bpsc-103-assignment",
+      "destination": "/bpsc-103-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/3-msoe-105-assignment-english",
+      "destination": "/msoe-105-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/4-begc-105-assignment-english",
+      "destination": "/begc-105-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/5-begc-103-assignment-english",
+      "destination": "/begc-103-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/6-bhdc-105-assignment",
+      "destination": "/bhdc-105-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/8-bhds-184-assignment",
+      "destination": "/bhds-184-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/9-bsoc-132-assignment",
+      "destination": "/bsoc-132-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/10-begc-107-assignment-english",
+      "destination": "/begc-107-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/11-bpae-141-assignment-english",
+      "destination": "/bpae-141-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/12-begc-106-assignment-english",
+      "destination": "/begc-106-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/13-bhdc-104-assignment",
+      "destination": "/bhdc-104-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/14-bhic-103-assignment-english",
+      "destination": "/bhic-103-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/bpac-101-assignment.html",
+      "destination": "/bpac-101-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/mpa-036-assignment.html",
+      "destination": "/mpa-036-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/mpa-016-assignment.html",
+      "destination": "/mpa-016-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/mso-107-assignment.html",
+      "destination": "/mso-107-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/begae-182-assignment-english-2.html",
+      "destination": "/begae-182-assignment-english",
+      "permanent": true
     }
   ],
   "rewrites": [
