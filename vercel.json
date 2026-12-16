@@ -5,21 +5,6 @@
   "trailingSlash": false,
   "redirects": [
     {
-      "source": "/mps-3-assignment",
-      "destination": "/mps-003-assignment",
-      "permanent": true
-    },
-    {
-      "source": "/mps-3-assignment.html",
-      "destination": "/mps-003-assignment",
-      "permanent": true
-    },
-    {
-      "source": "/mps-3-assignment-english",
-      "destination": "/mps-003-assignment-english",
-      "permanent": true
-    },
-    {
       "source": "/bapc-103-assignment",
       "destination": "/bpac-103-assignment",
       "permanent": true
