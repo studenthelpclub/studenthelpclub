@@ -1674,15 +1674,15 @@ function applyOnpageTitlePass() {
       if (nt) nt = nt.replace(/[\s,;:.\-]+$/, '').replace(/\s+[A-Z]$/, '');
       if (nt && nt !== tm[1]) {
         h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + nt + '</title>');
-        h = h.replace(/<meta property="og:title" content="[\s\S]*?">/, '<meta property="og:title" content="' + nt + '">');
+        h = h.replace(/<meta property="og:title" content="[\s\S]*?"\s*\/?>/, '<meta property="og:title" content="' + nt + '">');
       }
     }
-    const dm = h.match(/<meta name="description" content="([\s\S]*?)">/);
+    const dm = h.match(/<meta name="description" content="([\s\S]*?)"\s*\/?>/);
     if (dm) {
       const nd = shcTrimDesc(dm[1]);
       if (nd && nd !== dm[1]) {
-        h = h.replace(/<meta name="description" content="[\s\S]*?">/, '<meta name="description" content="' + nd + '">');
-        h = h.replace(/<meta property="og:description" content="[\s\S]*?">/, '<meta property="og:description" content="' + nd + '">');
+        h = h.replace(/<meta name="description" content="[\s\S]*?"\s*\/?>/, '<meta name="description" content="' + nd + '">');
+        h = h.replace(/<meta property="og:description" content="[\s\S]*?"\s*\/?>/, '<meta property="og:description" content="' + nd + '">');
       }
     }
     if (h !== before) { fsT.writeFileSync(fp, h); n++; }
@@ -1700,9 +1700,9 @@ function applyTitleDescFix() {
     const before = h;
     const fix = TITLE_DESC_FIX[slug];
     h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + fix.t + '</title>');
-    if (fix.d) h = h.replace(/<meta name="description" content="[\s\S]*?">/, '<meta name="description" content="' + fix.d + '">');
-    h = h.replace(/<meta property="og:title" content="[\s\S]*?">/, '<meta property="og:title" content="' + fix.t + '">');
-    if (fix.d) h = h.replace(/<meta property="og:description" content="[\s\S]*?">/, '<meta property="og:description" content="' + fix.d + '">');
+    if (fix.d) h = h.replace(/<meta name="description" content="[\s\S]*?"\s*\/?>/, '<meta name="description" content="' + fix.d + '">');
+    h = h.replace(/<meta property="og:title" content="[\s\S]*?"\s*\/?>/, '<meta property="og:title" content="' + fix.t + '">');
+    if (fix.d) h = h.replace(/<meta property="og:description" content="[\s\S]*?"\s*\/?>/, '<meta property="og:description" content="' + fix.d + '">');
     if (h !== before) { fsT.writeFileSync(fp, h); n++; }
   }
   console.log('title/description fix applied to ' + n + ' pages');
@@ -2157,71 +2157,3 @@ function addCourseGuideLinks() {
   console.log('buyer guide links on ' + links + ' course pages, breadcrumb schema on ' + crumbs);
 }
 try { addCourseGuideLinks(); } catch (e) { console.log('buyer guide links skipped: ' + e.message); }
-
-// Product rich results need an image, and the Product schema on every course page has none.
-// Each page already shows three preview webp files; the first is the cover the buyer sees,
-// so it becomes the schema image. Idempotent: a Product block that already has an image is
-// left alone, and a block that would not parse is never written.
-function addProductImage() {
-  const fsP = require('fs'), pathP = require('path');
-  const RE = /^[a-z]{3,5}-\d{1,3}-assignment(-english)?\.html$/;
-  const SITE = 'https://www.studenthelpclub.in';
-  let done = 0, skipped = 0;
-  for (const f of fsP.readdirSync(ROOT)) {
-    if (!RE.test(f)) continue;
-    const fp = pathP.join(ROOT, f);
-    const h = fsP.readFileSync(fp, 'utf8');
-    const at = h.indexOf('"@type": "Product"');
-    if (at < 0) { skipped++; continue; }
-    const tagStart = h.lastIndexOf('<script type="application/ld+json">', at);
-    if (tagStart < 0) { skipped++; continue; }
-    const jsonStart = h.indexOf('>', tagStart) + 1;
-    const jsonEnd = h.indexOf('</script>', jsonStart);
-    if (jsonStart <= 0 || jsonEnd < 0) { skipped++; continue; }
-    const block = h.slice(jsonStart, jsonEnd);
-    if (block.indexOf('"image"') >= 0) { skipped++; continue; }
-    const pv = h.match(/\/pv\/[0-9a-f]{8,}\.webp/);
-    if (!pv) { skipped++; continue; }
-    const nextBlock = block.replace('"@type": "Product",', '"@type": "Product",\n  "image": ["' + SITE + pv[0] + '"],');
-    try { JSON.parse(nextBlock); } catch (e) { skipped++; continue; }
-    fsP.writeFileSync(fp, h.slice(0, jsonStart) + nextBlock + h.slice(jsonEnd));
-    done++;
-  }
-  console.log('product schema image on ' + done + ' course pages (' + skipped + ' skipped)');
-}
-try { addProductImage(); } catch (e) { console.log('product schema image skipped: ' + e.message); }
-
-// Hindi and English siblings are the same course on two URLs. Nothing paired them, so a
-// search engine had no reason to treat them as one page in two languages. Each pair now
-// carries hi, en and x-default alternates that point at each other; x-default is the Hindi
-// page, the site's primary. Pages with no sibling are left alone: a lone self-reference is
-// not a set. Idempotent by the marker comment.
-function addHreflang() {
-  const fsH = require('fs'), pathH = require('path');
-  const RE = /^([a-z]{3,5}-\d{1,3}-assignment)(-english)?\.html$/;
-  const SITE = 'https://www.studenthelpclub.in/';
-  const files = new Set(fsH.readdirSync(ROOT));
-  let pages = 0;
-  for (const f of files) {
-    const m = f.match(RE);
-    if (!m || m[2]) continue;                 // only start from a Hindi file
-    const hin = m[1];
-    const eng = m[1] + '-english';
-    if (!files.has(eng + '.html')) continue;  // no pair, nothing to declare
-    const tags = '<!-- shc-hreflang -->'
-      + '<link rel="alternate" hreflang="hi" href="' + SITE + hin + '"/>'
-      + '<link rel="alternate" hreflang="en" href="' + SITE + eng + '"/>'
-      + '<link rel="alternate" hreflang="x-default" href="' + SITE + hin + '"/>';
-    for (const name of [hin + '.html', eng + '.html']) {
-      const fp = pathH.join(ROOT, name);
-      let h = fsH.readFileSync(fp, 'utf8');
-      if (h.indexOf('shc-hreflang') >= 0 || h.indexOf('hreflang="hi"') >= 0) continue;
-      if (h.indexOf('</head>') < 0) continue;
-      h = h.replace('</head>', tags + '\n</head>');
-      fsH.writeFileSync(fp, h);
-      pages++;
-    }
-  }
-  console.log('hreflang alternates on ' + pages + ' course pages');
-}
-try { addHreflang(); } catch (e) { console.log('hreflang skipped: ' + e.message); }
