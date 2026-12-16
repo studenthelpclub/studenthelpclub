@@ -2190,3 +2190,38 @@ function addProductImage() {
   console.log('product schema image on ' + done + ' course pages (' + skipped + ' skipped)');
 }
 try { addProductImage(); } catch (e) { console.log('product schema image skipped: ' + e.message); }
+
+// Hindi and English siblings are the same course on two URLs. Nothing paired them, so a
+// search engine had no reason to treat them as one page in two languages. Each pair now
+// carries hi, en and x-default alternates that point at each other; x-default is the Hindi
+// page, the site's primary. Pages with no sibling are left alone: a lone self-reference is
+// not a set. Idempotent by the marker comment.
+function addHreflang() {
+  const fsH = require('fs'), pathH = require('path');
+  const RE = /^([a-z]{3,5}-\d{1,3}-assignment)(-english)?\.html$/;
+  const SITE = 'https://www.studenthelpclub.in/';
+  const files = new Set(fsH.readdirSync(ROOT));
+  let pages = 0;
+  for (const f of files) {
+    const m = f.match(RE);
+    if (!m || m[2]) continue;                 // only start from a Hindi file
+    const hin = m[1];
+    const eng = m[1] + '-english';
+    if (!files.has(eng + '.html')) continue;  // no pair, nothing to declare
+    const tags = '<!-- shc-hreflang -->'
+      + '<link rel="alternate" hreflang="hi" href="' + SITE + hin + '"/>'
+      + '<link rel="alternate" hreflang="en" href="' + SITE + eng + '"/>'
+      + '<link rel="alternate" hreflang="x-default" href="' + SITE + hin + '"/>';
+    for (const name of [hin + '.html', eng + '.html']) {
+      const fp = pathH.join(ROOT, name);
+      let h = fsH.readFileSync(fp, 'utf8');
+      if (h.indexOf('shc-hreflang') >= 0 || h.indexOf('hreflang="hi"') >= 0) continue;
+      if (h.indexOf('</head>') < 0) continue;
+      h = h.replace('</head>', tags + '\n</head>');
+      fsH.writeFileSync(fp, h);
+      pages++;
+    }
+  }
+  console.log('hreflang alternates on ' + pages + ' course pages');
+}
+try { addHreflang(); } catch (e) { console.log('hreflang skipped: ' + e.message); }
