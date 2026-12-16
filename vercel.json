@@ -3,7 +3,108 @@
   "outputDirectory": ".",
   "cleanUrls": true,
   "trailingSlash": false,
-  "redirects": [],
+  "redirects": [
+    {
+      "source": "/bapc-103-assignment",
+      "destination": "/bpac-103-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-103-assignment.html",
+      "destination": "/bpac-103-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-103-assignment-english",
+      "destination": "/bpac-103-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-103-assignment-english.html",
+      "destination": "/bpac-103-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-105-assignment",
+      "destination": "/bpac-105-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-105-assignment.html",
+      "destination": "/bpac-105-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-105-assignment-english",
+      "destination": "/bpac-105-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-105-assignment-english.html",
+      "destination": "/bpac-105-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-106-assignment",
+      "destination": "/bpac-106-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-106-assignment.html",
+      "destination": "/bpac-106-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-106-assignment-english",
+      "destination": "/bpac-106-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-106-assignment-english.html",
+      "destination": "/bpac-106-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-108-assignment",
+      "destination": "/bpac-108-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-108-assignment.html",
+      "destination": "/bpac-108-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-108-assignment-english",
+      "destination": "/bpac-108-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-108-assignment-english.html",
+      "destination": "/bpac-108-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-109-assignment",
+      "destination": "/bpac-109-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-109-assignment.html",
+      "destination": "/bpac-109-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-109-assignment-english",
+      "destination": "/bpac-109-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/bapc-109-assignment-english.html",
+      "destination": "/bpac-109-assignment-english",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
