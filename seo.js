@@ -386,10 +386,7 @@ function generateAllCourses() {
     '  var emptyEl=document.getElementById("ac-empty");',
     '  var chips=Array.prototype.slice.call(document.querySelectorAll(".ac-chip"));',
     '  var total=items.length, medium="all", sessionFilter="";',
-    // BAPC-105 and BPAC-105 are the same paper: the homepage search already maps one to the
-    // other, so the directory does the same here, before punctuation is stripped. One place,
-    // because both the typed query and every data-code go through this function.
-    '  function norm(s){return String(s||"").toUpperCase().replace(/BAPC/g,"BPAC").replace(/[^A-Z0-9]/g,"");}',
+    '  function norm(s){return String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}',
     '  function apply(){',
     '    var needle=norm(q.value), shown=0, i, it, show;',
     '    for(i=0;i<items.length;i++){',
@@ -1089,7 +1086,9 @@ function addOfficialPaper() {
       + '<h2 id="shc-paper-h" class="text-2xl font-black uppercase italic text-slate-800 mb-3">' + d.code + ' ' + (d.label || 'official assignment paper') + ' (' + d.session + ')</h2>'
       + '<p class="text-sm text-slate-600 mb-2">' + (d.intro || ('Printed on IGNOU\'s own assignment PDF for ' + d.code + ' ' + d.title + '. ')) + d.pattern + '</p>'
       + '<ol class="list-decimal pl-6 text-sm text-slate-700 mb-3">' + items + '</ol>'
-      + '<p class="text-sm text-slate-600 mb-2">' + d.deadlines + (d.foot || ' Write the answers in your own hand: IGNOU asks for a handwritten assignment in your own words, and a copy kept with you plus a receipt from the study centre.') + '</p>'
+      // Not every paper entry has a deadlines line; without the fallback the page printed
+      // the literal word undefined in front of the handwritten-answer note.
+      + '<p class="text-sm text-slate-600 mb-2">' + (d.deadlines || '') + (d.foot || ' Write the answers in your own hand: IGNOU asks for a handwritten assignment in your own words, and a copy kept with you plus a receipt from the study centre.') + '</p>'
       + '<p class="text-sm"><a class="text-indigo-600 hover:underline" href="' + d.src + '" rel="nofollow noopener" target="_blank">Official ' + d.code + ' assignment PDF on ignou.ac.in</a></p>'
       + '</section>\n';
     h = h.replace('<section id="buy"', block + '<section id="buy"');

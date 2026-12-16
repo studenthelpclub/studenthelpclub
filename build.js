@@ -902,6 +902,7 @@ async function main() {
 // exists, and nofollow them when it does not. Build-time only.
 function cleanSearchLinks() {
   const files = new Set(fs.readdirSync(ROOT).filter(f => f.endsWith('.html')));
+  const COURSE_PAGE = /^[a-z]{3,5}-\d{3}-assignment(-english)?\.html$/;
   const pick = (code) => {
     const c = code.toLowerCase();
     for (const cand of [c + '-assignment-english', c + '-assignment', c + '-assignment-hindi', c + '-syllabus']) {
@@ -910,12 +911,22 @@ function cleanSearchLinks() {
     return null;
   };
   const re = /<a\b([^>]*?)href="https:\/\/www\.studenthelpclub\.in\/\?search=([A-Za-z0-9-]{3,})"([^>]*)>/g;
-  let converted = 0, nofollowed = 0, pages = 0;
+  let converted = 0, nofollowed = 0, pages = 0, buyFixed = 0;
   for (const f of fs.readdirSync(ROOT)) {
     if (!f.endsWith('.html') || SKIP_FILES.has(f)) continue;
     const fp = path.join(ROOT, f);
     const before = fs.readFileSync(fp, 'utf8');
+    // On a course page every ?search=CODE anchor is that page's own buy CTA (hero button,
+    // bottom button, and the "search it in the store" line), not a "most searched" block.
+    // Those must stay search links and carry this page's medium: pointing a Hindi page's
+    // Buy button at the English sibling, or at the page itself, sells nothing.
+    const isCoursePage = COURSE_PAGE.test(f);
+    const engPage = /-assignment-english\.html$/.test(f);
     const after = before.replace(re, (m, pre, code, post) => {
+      if (isCoursePage) {
+        buyFixed++;
+        return '<a' + pre + 'href="/?search=' + code + (engPage ? '&amp;medium=english' : '') + '"' + post + '>';
+      }
       const target = pick(code);
       if (target) { converted++; return '<a' + pre + 'href="' + target + '"' + post + '>'; }
       nofollowed++;
@@ -926,7 +937,7 @@ function cleanSearchLinks() {
     });
     if (after !== before) { fs.writeFileSync(fp, after); pages++; }
   }
-  console.log('SHC build: search links to course pages ' + converted + ', nofollow ' + nofollowed + ', in ' + pages + ' pages');
+  console.log('SHC build: search links to course pages ' + converted + ', nofollow ' + nofollowed + ', buy CTAs kept as search links ' + buyFixed + ', in ' + pages + ' pages');
 }
 
 function cleanInternalLinks() {
