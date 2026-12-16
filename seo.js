@@ -2182,3 +2182,103 @@ function cleanInternalHtmlHrefs() {
   console.log('clean internal html hrefs: ' + links + ' links in ' + pages + ' pages');
 }
 try { cleanInternalHtmlHrefs(); } catch (e) { console.log('clean internal html hrefs skipped: ' + e.message); }
+
+// Social preview tags. The course pages had none, so a link shared on WhatsApp or Telegram
+// showed no cover; the homepage and /all-courses had no og tags at all. Each course page
+// gets the same first preview webp its Product schema uses, with the real pixel size read
+// from the file, and the two shared pages get their own title and description.
+// Idempotent: a page that already carries og:image (or og:title on the shared pages) is left alone.
+function webpSize(file) {
+  try {
+    const b = require('fs').readFileSync(file);
+    if (b.slice(0, 4).toString() !== 'RIFF' || b.slice(8, 12).toString() !== 'WEBP') return null;
+    const fmt = b.slice(12, 16).toString();
+    if (fmt === 'VP8X') return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
+    if (fmt === 'VP8 ') {
+      const i = b.indexOf(Buffer.from([0x9d, 0x01, 0x2a]));
+      if (i < 0) return null;
+      return { w: b.readUInt16LE(i + 3) & 0x3fff, h: b.readUInt16LE(i + 5) & 0x3fff };
+    }
+    if (fmt === 'VP8L') {
+      const bits = b.readUInt32LE(21);
+      return { w: (bits & 0x3fff) + 1, h: ((bits >> 14) & 0x3fff) + 1 };
+    }
+  } catch (e) {}
+  return null;
+}
+
+function jpgSize(file) {
+  try {
+    const b = require('fs').readFileSync(file);
+    if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+    let i = 2;
+    while (i < b.length - 9) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1];
+      const len = b.readUInt16BE(i + 2);
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+        return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+      }
+      i += 2 + len;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function addOpenGraph() {
+  const fsO = require('fs'), pathO = require('path');
+  const SITE2 = 'https://www.studenthelpclub.in';
+  const RE = /^[a-z]{3,5}-\d{1,3}-assignment(-english)?\.html$/;
+  let course = 0, shared = 0;
+  // The page title is already HTML-escaped, so only a raw double quote needs escaping here.
+  const esc2 = (s) => String(s || '').replace(/"/g, '&quot;');
+  for (const f of fsO.readdirSync(ROOT)) {
+    if (!f.endsWith('.html')) continue;
+    const fp = pathO.join(ROOT, f);
+    let h = fsO.readFileSync(fp, 'utf8');
+    if (h.indexOf('</head>') < 0) continue;
+    const before = h;
+    const url = f === 'index.html' ? SITE2 + '/' : SITE2 + '/' + f.replace(/\.html$/, '');
+    if (RE.test(f) && !/property="og:image"/.test(h)) {
+      const pv = h.match(/\/pv\/[0-9a-f]{8,}\.(webp|jpg)/);
+      if (!pv) continue;
+      const size = webpSize(pathO.join(ROOT, pv[0]));
+      const img = SITE2 + pv[0];
+      // A page that already carries a twitter:card is upgraded in place, never given a second one.
+      const hasCard = /name="twitter:card"/.test(h);
+      if (hasCard) h = h.replace(/<meta name="twitter:card" content="[^"]*"\s*\/?>/, '<meta name="twitter:card" content="summary_large_image"/>');
+      let tags = '<meta property="og:image" content="' + img + '"/>'
+        + (hasCard ? '' : '<meta name="twitter:card" content="summary_large_image"/>')
+        + '<meta name="twitter:image" content="' + img + '"/>';
+      if (size && size.w && size.h) {
+        tags += '<meta property="og:image:width" content="' + size.w + '"/>'
+          + '<meta property="og:image:height" content="' + size.h + '"/>';
+      }
+      h = h.replace('</head>', tags + '\n</head>');
+      course++;
+    } else if ((f === 'index.html' || f === 'all-courses.html') && !/property="og:title"/.test(h)) {
+      const tm = h.match(/<title>([\s\S]*?)<\/title>/);
+      const dm = h.match(/<meta name="description" content="([\s\S]*?)"\s*\/?>/);
+      const title = tm ? tm[1].trim() : 'Student Help Club';
+      const desc = dm ? dm[1].trim() : '';
+      const logo = SITE2 + '/shc-logo.jpg';
+      const size = webpSize(pathO.join(ROOT, 'shc-logo.jpg')) || jpgSize(pathO.join(ROOT, 'shc-logo.jpg'));
+      let tags = '<meta property="og:title" content="' + esc2(title) + '"/>'
+        + '<meta property="og:type" content="website"/>'
+        + '<meta property="og:url" content="' + url + '"/>';
+      if (desc) tags += '<meta property="og:description" content="' + esc2(desc) + '"/>';
+      tags += '<meta property="og:image" content="' + logo + '"/>'
+        + '<meta name="twitter:card" content="summary_large_image"/>'
+        + '<meta name="twitter:image" content="' + logo + '"/>';
+      if (size && size.w && size.h) {
+        tags += '<meta property="og:image:width" content="' + size.w + '"/>'
+          + '<meta property="og:image:height" content="' + size.h + '"/>';
+      }
+      h = h.replace('</head>', tags + '\n</head>');
+      shared++;
+    }
+    if (h !== before) fsO.writeFileSync(fp, h);
+  }
+  console.log('og tags: ' + course + ' course pages, ' + shared + ' shared pages');
+}
+try { addOpenGraph(); } catch (e) { console.log('og tags skipped: ' + e.message); }
