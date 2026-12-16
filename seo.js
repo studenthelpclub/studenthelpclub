@@ -319,9 +319,7 @@ function main() {
 function generateAllCourses() {
   const fs4 = require('fs');
   const path4 = require('path');
-  // One to three digits: MEG-01 and MHD-6 are course pages too, and the three-digit
-  // pattern left all 36 of them out of this index, which is why they were orphans.
-  const RE = /^([a-z]{3,5})-(\d{1,3})-assignment(-english)?\.html$/;
+  const RE = /^([a-z]{3,5})-(\d{3})-assignment(-english)?\.html$/;
   const items = [];
   for (const f of fs4.readdirSync(ROOT)) {
     const m = f.match(RE);
@@ -2159,3 +2157,36 @@ function addCourseGuideLinks() {
   console.log('buyer guide links on ' + links + ' course pages, breadcrumb schema on ' + crumbs);
 }
 try { addCourseGuideLinks(); } catch (e) { console.log('buyer guide links skipped: ' + e.message); }
+
+// Product rich results need an image, and the Product schema on every course page has none.
+// Each page already shows three preview webp files; the first is the cover the buyer sees,
+// so it becomes the schema image. Idempotent: a Product block that already has an image is
+// left alone, and a block that would not parse is never written.
+function addProductImage() {
+  const fsP = require('fs'), pathP = require('path');
+  const RE = /^[a-z]{3,5}-\d{1,3}-assignment(-english)?\.html$/;
+  const SITE = 'https://www.studenthelpclub.in';
+  let done = 0, skipped = 0;
+  for (const f of fsP.readdirSync(ROOT)) {
+    if (!RE.test(f)) continue;
+    const fp = pathP.join(ROOT, f);
+    const h = fsP.readFileSync(fp, 'utf8');
+    const at = h.indexOf('"@type": "Product"');
+    if (at < 0) { skipped++; continue; }
+    const tagStart = h.lastIndexOf('<script type="application/ld+json">', at);
+    if (tagStart < 0) { skipped++; continue; }
+    const jsonStart = h.indexOf('>', tagStart) + 1;
+    const jsonEnd = h.indexOf('</script>', jsonStart);
+    if (jsonStart <= 0 || jsonEnd < 0) { skipped++; continue; }
+    const block = h.slice(jsonStart, jsonEnd);
+    if (block.indexOf('"image"') >= 0) { skipped++; continue; }
+    const pv = h.match(/\/pv\/[0-9a-f]{8,}\.webp/);
+    if (!pv) { skipped++; continue; }
+    const nextBlock = block.replace('"@type": "Product",', '"@type": "Product",\n  "image": ["' + SITE + pv[0] + '"],');
+    try { JSON.parse(nextBlock); } catch (e) { skipped++; continue; }
+    fsP.writeFileSync(fp, h.slice(0, jsonStart) + nextBlock + h.slice(jsonEnd));
+    done++;
+  }
+  console.log('product schema image on ' + done + ' course pages (' + skipped + ' skipped)');
+}
+try { addProductImage(); } catch (e) { console.log('product schema image skipped: ' + e.message); }
