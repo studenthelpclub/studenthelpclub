@@ -311,6 +311,23 @@ module.exports = async (req, res) => {
     return res.status(503).json({ error: 'catalog build failed', detail: String((e && e.message) || e) });
   }
 
+  // A sheet that has lost rows must never pass for a healthy catalogue. The map is the
+  // committed record of what the store has ever sold, so a subject count that falls well
+  // below it means the sheet is short, not that the shop shrank. We still publish only what
+  // the sheet can deliver, because a listed code with no sheet row cannot be delivered
+  // either, but we say so loudly: in the response, in a header, and in the logs.
+  const mapSubjects = built.products.length + built.dropped.length;
+  const dropLimit = Math.max(5, Math.ceil(mapSubjects * 0.1));
+  const degraded = built.dropped.length > dropLimit;
+  const alert = degraded
+    ? 'sheet is short: ' + built.products.length + ' subjects from the sheet against ' + mapSubjects
+      + ' in the map, ' + built.dropped.length + ' codes dropped (' + built.dropped.slice(0, 10).join(', ') + ')'
+    : '';
+  if (degraded) {
+    console.error('catalog: ' + alert);
+    res.setHeader('X-Catalog-Degraded', String(built.dropped.length));
+  }
+
   const cacheValue = 'public, s-maxage=' + EDGE_MAX_AGE + ', stale-while-revalidate=' + EDGE_STALE + ', max-age=0';
   res.setHeader('Cache-Control', cacheValue);
   res.setHeader('Vercel-CDN-Cache-Control', cacheValue);
@@ -328,6 +345,10 @@ module.exports = async (req, res) => {
       fromSheet: built.fromSheetOnly,
       fromMapOnly: 0,
       droppedNoSheetRow: built.dropped.length,
+      mapSubjects: mapSubjects,
+      dropLimit: dropLimit,
+      degraded: degraded,
+      alert: alert,
       droppedCodes: built.dropped.slice(0, 25),
       mapSource: mapInfo.mapSource,
       mapAdds: mapInfo.mapAdds,
