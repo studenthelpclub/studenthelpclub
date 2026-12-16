@@ -319,7 +319,9 @@ function main() {
 function generateAllCourses() {
   const fs4 = require('fs');
   const path4 = require('path');
-  const RE = /^([a-z]{3,5})-(\d{3})-assignment(-english)?\.html$/;
+  // One to three digits: MEG-01 and MHD-6 are course pages too, and the three-digit
+  // pattern left all 36 of them out of this index, which is why they were orphans.
+  const RE = /^([a-z]{3,5})-(\d{1,3})-assignment(-english)?\.html$/;
   const items = [];
   for (const f of fs4.readdirSync(ROOT)) {
     const m = f.match(RE);
@@ -2282,3 +2284,62 @@ function addOpenGraph() {
   console.log('og tags: ' + course + ' course pages, ' + shared + ' shared pages');
 }
 try { addOpenGraph(); } catch (e) { console.log('og tags skipped: ' + e.message); }
+
+function addProductImage() {
+  const fsP = require('fs'), pathP = require('path');
+  const RE = /^[a-z]{3,5}-\d{1,3}-assignment(-english)?\.html$/;
+  const SITE = 'https://www.studenthelpclub.in';
+  let done = 0, skipped = 0;
+  for (const f of fsP.readdirSync(ROOT)) {
+    if (!RE.test(f)) continue;
+    const fp = pathP.join(ROOT, f);
+    const h = fsP.readFileSync(fp, 'utf8');
+    const at = h.indexOf('"@type": "Product"');
+    if (at < 0) { skipped++; continue; }
+    const tagStart = h.lastIndexOf('<script type="application/ld+json">', at);
+    if (tagStart < 0) { skipped++; continue; }
+    const jsonStart = h.indexOf('>', tagStart) + 1;
+    const jsonEnd = h.indexOf('</script>', jsonStart);
+    if (jsonStart <= 0 || jsonEnd < 0) { skipped++; continue; }
+    const block = h.slice(jsonStart, jsonEnd);
+    if (block.indexOf('"image"') >= 0) { skipped++; continue; }
+    const pv = h.match(/\/pv\/[0-9a-f]{8,}\.webp/);
+    if (!pv) { skipped++; continue; }
+    const nextBlock = block.replace('"@type": "Product",', '"@type": "Product",\n  "image": ["' + SITE + pv[0] + '"],');
+    try { JSON.parse(nextBlock); } catch (e) { skipped++; continue; }
+    fsP.writeFileSync(fp, h.slice(0, jsonStart) + nextBlock + h.slice(jsonEnd));
+    done++;
+  }
+  console.log('product schema image on ' + done + ' course pages (' + skipped + ' skipped)');
+}
+try { addProductImage(); } catch (e) { console.log('product schema image skipped: ' + e.message); }
+
+function addHreflang() {
+  const fsH = require('fs'), pathH = require('path');
+  const RE = /^([a-z]{3,5}-\d{1,3}-assignment)(-english)?\.html$/;
+  const SITE = 'https://www.studenthelpclub.in/';
+  const files = new Set(fsH.readdirSync(ROOT));
+  let pages = 0;
+  for (const f of files) {
+    const m = f.match(RE);
+    if (!m || m[2]) continue;                 // only start from a Hindi file
+    const hin = m[1];
+    const eng = m[1] + '-english';
+    if (!files.has(eng + '.html')) continue;  // no pair, nothing to declare
+    const tags = '<!-- shc-hreflang -->'
+      + '<link rel="alternate" hreflang="hi" href="' + SITE + hin + '"/>'
+      + '<link rel="alternate" hreflang="en" href="' + SITE + eng + '"/>'
+      + '<link rel="alternate" hreflang="x-default" href="' + SITE + hin + '"/>';
+    for (const name of [hin + '.html', eng + '.html']) {
+      const fp = pathH.join(ROOT, name);
+      let h = fsH.readFileSync(fp, 'utf8');
+      if (h.indexOf('shc-hreflang') >= 0 || h.indexOf('hreflang="hi"') >= 0) continue;
+      if (h.indexOf('</head>') < 0) continue;
+      h = h.replace('</head>', tags + '\n</head>');
+      fsH.writeFileSync(fp, h);
+      pages++;
+    }
+  }
+  console.log('hreflang alternates on ' + pages + ' course pages');
+}
+try { addHreflang(); } catch (e) { console.log('hreflang skipped: ' + e.message); }
