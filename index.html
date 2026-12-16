@@ -629,6 +629,16 @@ window.shcItems = function (items) {
   // is merged in and cleared on first load so nobody loses what they already had.
   const BAG_KEY = 'shc_cart_v2';
   const LEGACY_BAG_KEYS = ['shc_final_v15'];
+  // Bags saved before 16 Dec 2026 hold the bare "June"/"December" labels. The dropdown now
+  // carries the exam year, so map those two old values on load. loadBag dedupes on the
+  // session string, so without this an old line and a new line for the same PDF would both
+  // survive and a buyer could pay twice for one file. Any other value is left as it is.
+  function normaliseSession(value) {
+    const v = String(value || '').trim();
+    if (/^june$/i.test(v)) return 'June 2027';
+    if (/^december$/i.test(v)) return 'December 2027';
+    return v;
+  }
   function normaliseBagItem(raw) {
     if (!raw || typeof raw !== 'object') return null;
     const id = String(raw.id || raw.subjectCode || '').trim();
@@ -638,7 +648,7 @@ window.shcItems = function (items) {
       id: id,
       subjectCode: String(raw.subjectCode || id).trim(),
       medium: String(raw.medium || 'Hindi Medium').trim(),
-      session: String(raw.session || '').trim(),
+      session: normaliseSession(raw.session),
       mode: String(raw.mode || 'Study PDF').trim(),
       price: Number.isFinite(price) && price >= 0 ? price : 25,
       ytLink: String(raw.ytLink || '')
