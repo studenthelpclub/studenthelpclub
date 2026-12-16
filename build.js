@@ -905,7 +905,7 @@ async function main() {
 // exists, and nofollow them when it does not. Build-time only.
 function cleanSearchLinks() {
   const files = new Set(fs.readdirSync(ROOT).filter(f => f.endsWith('.html')));
-  const COURSE_PAGE = /^[a-z]{3,5}-\d{3}-assignment(-english)?\.html$/;
+  const COURSE_PAGE = /^[a-z]{3,5}-\d{1,3}-assignment(-english)?\.html$/;
   const pick = (code) => {
     const c = code.toLowerCase();
     for (const cand of [c + '-assignment-english', c + '-assignment', c + '-assignment-hindi', c + '-syllabus']) {

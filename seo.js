@@ -319,7 +319,9 @@ function main() {
 function generateAllCourses() {
   const fs4 = require('fs');
   const path4 = require('path');
-  const RE = /^([a-z]{3,5})-(\d{3})-assignment(-english)?\.html$/;
+  // One to three digits: MEG-01 and MHD-6 are course pages too, and the three-digit
+  // pattern left all 36 of them out of this index, which is why they were orphans.
+  const RE = /^([a-z]{3,5})-(\d{1,3})-assignment(-english)?\.html$/;
   const items = [];
   for (const f of fs4.readdirSync(ROOT)) {
     const m = f.match(RE);
