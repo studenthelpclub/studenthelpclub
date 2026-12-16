@@ -810,6 +810,9 @@ window.shcItems = function (items) {
     } else {
       renderInitialStore();
     }
+    // The snapshot/Firestore load above re-renders the grid, so the medium from the URL
+    // is applied again here; without this the fresh render would reset it to the default.
+    applyMediumParam();
   }
 
   function renderCourseFilters(data) {
