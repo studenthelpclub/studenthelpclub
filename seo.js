@@ -386,7 +386,10 @@ function generateAllCourses() {
     '  var emptyEl=document.getElementById("ac-empty");',
     '  var chips=Array.prototype.slice.call(document.querySelectorAll(".ac-chip"));',
     '  var total=items.length, medium="all", sessionFilter="";',
-    '  function norm(s){return String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}',
+    // BAPC-105 and BPAC-105 are the same paper: the homepage search already maps one to the
+    // other, so the directory does the same here, before punctuation is stripped. One place,
+    // because both the typed query and every data-code go through this function.
+    '  function norm(s){return String(s||"").toUpperCase().replace(/BAPC/g,"BPAC").replace(/[^A-Z0-9]/g,"");}',
     '  function apply(){',
     '    var needle=norm(q.value), shown=0, i, it, show;',
     '    for(i=0;i<items.length;i++){',
