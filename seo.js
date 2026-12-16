@@ -1559,7 +1559,14 @@ const TITLE_DESC_FIX = {
   "begc-101-assignment-english": {
     "t": "BEGC-101 Assignment July 2026 Download: Indian Classical Literature",
     "d": "BEGC-101 Indian Classical Literature assignment for the July 2026 and January 2027 sessions: typed PDF, Rs 25, questions solved listed with page numbers, first 3 pages free to preview."
+  },  // 16 Dec 2026: the brief's solved-assignment-PDF guide and the existing download page
+  // are the same intent, so one page owns both phrasings. Pinned here so the build's
+  // automatic title pass cannot overwrite it.
+  "download-guide": {
+    "t": "IGNOU Solved Assignment PDF 2026-27: Download Guide",
+    "d": "IGNOU solved assignment PDF 2026-27: what it is, where to find yours by course code, and the five steps to download it for Rs 25, with a 3-page preview first."
   },
+
 };
 
 // On-page title pass (12 Dec 2026). Vishal: the code, the course name, "Solved Assignment" and the
