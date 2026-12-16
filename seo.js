@@ -1566,6 +1566,12 @@ const TITLE_DESC_FIX = {
     "t": "IGNOU Solved Assignment PDF 2026-27: Download Guide",
     "d": "IGNOU solved assignment PDF 2026-27: what it is, where to find yours by course code, and the five steps to download it for Rs 25, with a 3-page preview first."
   },
+  // 16 Dec 2026: new guide, course-wise finder. Pinned so the build's automatic title
+  // pass cannot rewrite it.
+  "ignou-course-wise-assignment-finder": {
+    "t": "IGNOU Course-Wise Solved Assignments: Find Your Code",
+    "d": "Find your IGNOU solved assignment by course code: how the course-wise directory works, how to search a code, and which programme page lists your subject."
+  },
 
 };
 
