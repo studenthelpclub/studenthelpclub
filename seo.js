@@ -1242,6 +1242,10 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "bedsv-101-assignment": {
+    "t": "BEDSV-101 Solved Assignment English Medium 2026-27 PDF \u20b925",
+    "d": "BEDSV-101 solved assignment in English medium for 2026-27: \u092e\u0942\u0932\u094d\u092f\u092a\u0930\u0915 \u0936\u093f\u0915\u094d\u0937\u093e. Typed PDF \u20b925, all questions answered, preview of the first 3 pages."
+  },
   "bcoc-138-assignment": {
     "t": "BCOC-138 Solved Assignment Hindi Medium 2026-27 PDF ₹25",
     "d": "BCOC-138 solved assignment in Hindi for 2026-27: हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन।"
