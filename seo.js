@@ -451,6 +451,25 @@ function generateAllCourses() {
   ].join('\n') + '</script>';
   const title = 'All IGNOU Solved Assignments 2026-27 (Hindi & English) | Student Help Club';
   const desc = 'Every IGNOU course code with a solved assignment page on Student Help Club, ' + total + ' pages in Hindi and English for the 2026-27 session. Search by course code or filter by medium. Each PDF is Rs 25.';
+  // Programme hubs: one compact line near the top of the index linking every programme hub
+  // page that really exists in the repo, so a student who thinks in programme terms can reach
+  // it from here instead of only from a guide page. Counts come from each hub's own links.
+  let hubBlock = '';
+  {
+    const hubFiles = fs4.readdirSync(ROOT).filter(f => /^[a-z]{3,6}-solved-assignments\.html$/.test(f)).sort();
+    const items = [];
+    for (const f of hubFiles) {
+      const pre = f.replace(/-solved-assignments\.html$/, '');
+      let hh = '';
+      try { hh = fs4.readFileSync(path4.join(ROOT, f), 'utf8'); } catch (e) { continue; }
+      const h1m = hh.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
+      let label = pre.toUpperCase();
+      const paren = h1m ? (h1m[1].match(/\(([^)]+)\)/) || [])[1] : null;
+      if (paren) label += ' &ndash; ' + paren.trim();
+      items.push('<a class="text-indigo-600 font-bold hover:underline" href="/' + pre + '-solved-assignments">' + label + '</a>');
+    }
+    if (items.length) hubBlock = '<nav id="programme-hubs" class="text-sm mt-3 leading-7 text-slate-600"><strong class="text-slate-900">Programme hubs:</strong> ' + items.join(' &middot; ') + '</nav>\n';
+  }
   const html = '<!DOCTYPE html>\n<html lang="en-IN">\n<head>\n<meta charset="utf-8"/>\n'
     + '<meta content="width=device-width, initial-scale=1.0" name="viewport"/>\n'
     + '<title>' + title + '</title>\n'
@@ -464,6 +483,7 @@ function generateAllCourses() {
     + '<h1 class="text-2xl font-bold text-slate-900 mb-2">All IGNOU solved assignments (2026-27)</h1>\n'
     + '<p class="text-slate-600 text-sm max-w-3xl">Every course code we publish a solved assignment page for, in Hindi and English. ' + total + ' pages. Each page shows the course details, the question list and how to order, and every solved assignment PDF is Rs 25. This is study and reference material; write your answers in your own words.</p>\n'
     + '<p class="text-sm mt-2"><a class="text-indigo-600 font-bold underline" href="/assignment-checklist">Free printable checklist: six checks before you pay for a PDF</a></p>\n'
+    + hubBlock
     + tools + '\n' + body + '\n</main>\n' + script + '\n</body>\n</html>\n';
   fs4.writeFileSync(path4.join(ROOT, 'all-courses.html'), html);
   const smPath = path4.join(ROOT, 'sitemap.xml');
