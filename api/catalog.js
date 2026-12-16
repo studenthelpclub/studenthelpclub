@@ -234,12 +234,22 @@ function makeProduct(id, code, fields) {
 // The committed map is still read, but only for what the Sheet cannot say: the display
 // title, the course grouping, the price, the session labels and the YouTube link. It no
 // longer decides whether a product exists.
+// BAPC-103 and BPAC-103 are the same paper: IGNOU prints BPAC on the booklet and its newer
+// session rows spell it BAPC. Registering both spellings here means a buyer holding either
+// code still gets the right file, and a Sheet rename cannot strand an order.
+function codeAlias(code) {
+  const m = String(code || '').toUpperCase().match(/^B(APC|PAC)-(\d{1,3})$/);
+  return m ? 'B' + (m[1] === 'APC' ? 'PAC' : 'APC') + '-' + m[2] : '';
+}
+
 function buildProducts(sheet, map) {
   const products = [];
   let withMapMeta = 0;
   let fromSheetOnly = 0;
   for (const s of sheet.subjects.values()) {
-    const meta = (map[s.code] && map[s.code].docId) ? map[s.code] : null;
+    const twinCode = codeAlias(s.code);
+    const meta = (map[s.code] && map[s.code].docId) ? map[s.code]
+      : (twinCode && map[twinCode] && map[twinCode].docId) ? map[twinCode] : null;
     if (meta) withMapMeta++; else fromSheetOnly++;
     products.push(makeProduct(s.code, s.code, {
       subjectCode: s.code,
@@ -256,7 +266,9 @@ function buildProducts(sheet, map) {
   }
   // Subjects the map knows and the Sheet does not. They are no longer sold, and the count is
   // reported so a row missing from the Sheet is visible instead of silently disappearing.
-  const dropped = Object.keys(map).filter((c) => map[c] && map[c].docId && !sheet.subjects.has(c));
+  // A deliberate twin entry (BPAC-103 for a Sheet row that says BAPC-103) is not a lost subject.
+  const dropped = Object.keys(map).filter((c) => map[c] && map[c].docId && !sheet.subjects.has(c)
+    && !(codeAlias(c) && sheet.subjects.has(codeAlias(c))));
   products.sort((a, b) => a.subjectCode.localeCompare(b.subjectCode));
   return { products, withMapMeta, fromSheetOnly, dropped };
 }
