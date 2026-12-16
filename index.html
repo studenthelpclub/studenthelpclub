@@ -702,6 +702,18 @@ window.shcItems = function (items) {
 
   const escapeHTML = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+  // A course page can link to /?search=CODE&medium=english (or hindi) so the card opens
+  // with that medium already chosen. An absent or unrecognised value changes nothing.
+  function applyMediumParam() {
+    const raw = String(urlParams.get('medium') || '').toLowerCase().trim();
+    if (!raw) return;
+    const want = raw.startsWith('eng') ? 'English Medium' : (raw.startsWith('hin') ? 'Hindi Medium' : null);
+    if (!want) return;
+    document.querySelectorAll('#popularGrid select[id^="med-"]').forEach(sel => {
+      if (Array.from(sel.options).some(o => o.value === want)) sel.value = want;
+    });
+  }
+
   function renderInitialStore() {
     renderCourseFilters(cacheData);
     const initialSearch = urlParams.get('search');
@@ -714,6 +726,7 @@ window.shcItems = function (items) {
     } else {
       renderCards(cacheData.slice(0, 16));
     }
+    applyMediumParam();
   }
 
   async function init() {
