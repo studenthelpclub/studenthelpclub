@@ -564,7 +564,7 @@ function addRelatedLinks() {
     const items = sibs.map(s => '<li><a class="text-indigo-600 hover:underline" href="/' + s.file.replace(/\.html$/, '') + '">' +
       s.code + ' Solved Assignment ' + (s.eng ? 'English' : 'Hindi') + ' 2026-27</a></li>').join('');
     const hub = HUBS[p.prefix];
-    const hubLink = hub ? '<a class="text-indigo-600 hover:underline" href="/' + hub + '">All ' +
+    const hubLink = hub ? '<a class="text-indigo-600 hover:underline" href="/' + hub.replace(/\.html$/, '') + '">All ' +
       p.prefix.toUpperCase() + ' solved assignments</a> &middot; ' : '';
     const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-related="1" aria-labelledby="shc-related-h">'
       + '<h2 id="shc-related-h" class="text-xl font-bold text-slate-900 mb-3">Other ' + p.prefix.toUpperCase() + ' solved assignments (2026-27)</h2>'
@@ -1821,7 +1821,7 @@ function courseTidy() {
             label + '</a> <span class="text-xs text-gray-500">(' + medium + ')</span></li>';
         }).join('');
         const hub = HUBS[prefix];
-        const hubLink = hub ? '<a class="text-indigo-600 hover:underline" href="/' + hub + '">All ' +
+        const hubLink = hub ? '<a class="text-indigo-600 hover:underline" href="/' + hub.replace(/\.html$/, '') + '">All ' +
           prefix.toUpperCase() + ' solved assignments</a> &middot; ' : '';
         const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-related="1" aria-labelledby="shc-related-h">' +
           '<h2 id="shc-related-h" class="text-xl font-bold text-slate-900 mb-3">Other ' + prefix.toUpperCase() +
@@ -2157,3 +2157,28 @@ function addCourseGuideLinks() {
   console.log('buyer guide links on ' + links + ' course pages, breadcrumb schema on ' + crumbs);
 }
 try { addCourseGuideLinks(); } catch (e) { console.log('buyer guide links skipped: ' + e.message); }
+
+// Every internal href should point at the URL cleanUrls actually serves. build.js does this
+// for the pages as they arrive, but the passes in this file run afterwards and were writing
+// .html links of their own, which cost a 308 on every click and in every crawl. This runs
+// last and rewrites any internal href that names a page file we really have.
+function cleanInternalHtmlHrefs() {
+  const fsC = require('fs'), pathC = require('path');
+  const names = new Set(fsC.readdirSync(ROOT).filter(f => f.endsWith('.html')));
+  const skip = new Set(['404.html', 'blog-template.html', 'maintenance.html']);
+  let pages = 0, links = 0;
+  for (const f of fsC.readdirSync(ROOT)) {
+    if (!f.endsWith('.html')) continue;
+    const fp = pathC.join(ROOT, f);
+    const h = fsC.readFileSync(fp, 'utf8');
+    const before = h;
+    const out = h.replace(/href="\/?([a-z0-9-]+)\.html(#[^"]*)?"/g, (m, name, hash) => {
+      if (skip.has(name + '.html') || !names.has(name + '.html')) return m;
+      links++;
+      return 'href="/' + name + (hash || '') + '"';
+    });
+    if (out !== before) { fsC.writeFileSync(fp, out); pages++; }
+  }
+  console.log('clean internal html hrefs: ' + links + ' links in ' + pages + ' pages');
+}
+try { cleanInternalHtmlHrefs(); } catch (e) { console.log('clean internal html hrefs skipped: ' + e.message); }
