@@ -107,6 +107,14 @@ function sheetFileIdFromLink(link) {
   return m ? m[1] : '';
 }
 
+// BAPC-103 and BPAC-103 are the same paper: IGNOU prints BPAC on the booklet and its newer
+// session rows spell it BAPC. Registering both spellings here means a buyer holding either
+// code still gets the right file, whichever spelling the Sheet or the order carries.
+function codeAlias(code) {
+  const m = String(code || '').toUpperCase().match(/^B(APC|PAC)-(\d{1,3})$/);
+  return m ? 'B' + (m[1] === 'APC' ? 'PAC' : 'APC') + '-' + m[2] : '';
+}
+
 // code + medium -> Drive id. A row with no usable file is left out on purpose: the product is
 // not sold either, so there is nothing to deliver and nothing to promise.
 function buildSheetFileMap(csvText) {
@@ -125,6 +133,19 @@ function buildSheetFileMap(csvText) {
     codes.add(code);
     if (!medium || !fileId) continue;
     if (!files.has(code + '|' + medium)) files.set(code + '|' + medium, fileId);
+  }
+  // Register the twin spelling for every row, so BAPC-103 and BPAC-103 both resolve.
+  for (const key of Array.from(files.keys())) {
+    const cut = key.lastIndexOf('|');
+    const alt = codeAlias(key.slice(0, cut));
+    if (alt) {
+      const altKey = alt + key.slice(cut);
+      if (!files.has(altKey)) files.set(altKey, files.get(key));
+    }
+  }
+  for (const c of Array.from(codes)) {
+    const alt = codeAlias(c);
+    if (alt) codes.add(alt);
   }
   return { files, codes };
 }
