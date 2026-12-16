@@ -14,7 +14,7 @@
     <meta property="og:description" id="og-desc" content="Browse paid study and reference PDFs for IGNOU courses from an independent student-run service. Confirm course, session, medium and price before ordering.">
     <meta property="og:type" content="website">
     
-    <link rel="canonical" id="canonical-link" href="https://www.studenthelpclub.in/course.html" />
+    <link rel="canonical" id="canonical-link" href="https://www.studenthelpclub.in/all-courses" />
 
     <!-- DYNAMIC BREADCRUMB SCHEMA -->
     <script type="application/ld+json" id="breadcrumb-schema">
@@ -373,7 +373,7 @@
             document.getElementById('dynamic-desc').setAttribute("content", newDesc);
             document.getElementById('og-title').setAttribute("content", newTitle);
             document.getElementById('og-desc').setAttribute("content", newDesc);
-            document.getElementById('canonical-link').setAttribute("href", typeParam ? `https://www.studenthelpclub.in/course.html?type=${encodeURIComponent(type)}` : "https://www.studenthelpclub.in/course");
+            document.getElementById('canonical-link').setAttribute("href", "https://www.studenthelpclub.in/all-courses");
 
             try {
                 // Cached catalog endpoint first: /api/catalog is cached at the Vercel edge

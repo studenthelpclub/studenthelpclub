@@ -689,7 +689,10 @@ const MAINTENANCE = {
   // WhatsApp number in international format, digits only (country code first, no +).
   // Confirmed by Vishal on 12 Dec 2026. While this is empty the banner shows no number.
   whatsapp: '919776986830',
-  pages: ['index.html', 'course.html'],
+  // course.html is left out on purpose: that page is canonicalised to /all-courses, and the
+  // "store temporarily unavailable" line is not something a page we are deduplicating in
+  // search needs to carry in its static HTML. index.html keeps it, where the fallback shows.
+  pages: ['index.html'],
 };
 const MAINT_START = '<!--SHC_MAINTENANCE_START-->';
 const MAINT_END = '<!--SHC_MAINTENANCE_END-->';
