@@ -535,7 +535,7 @@ function addSyllabusLinks() {
 function addRelatedLinks() {
   const fs2 = require('fs');
   const path2 = require('path');
-  const RE = /^([a-z]{3,5})-(\d{3})-assignment(-english)?\.html$/;
+  const RE = /^([a-z]{3,5})-(\d{1,3})-assignment(-english)?\.html$/;
   const HUBS = {
     bag: 'bag-solved-assignments.html',
     bam: 'bam-solved-assignments.html',
@@ -1716,7 +1716,7 @@ function applyTitleDescFix() {
 // single link to /all-courses. Nothing is invented and nothing is duplicated.
 function addGuideCourseLinks() {
   const fsG = require('fs'), pathG = require('path');
-  const RE = /^([a-z]{3,5})-(\d{3})-assignment(-english)?\.html$/;
+  const RE = /^([a-z]{3,5})-(\d{1,3})-assignment(-english)?\.html$/;
   const pages = {};
   for (const f of fsG.readdirSync(ROOT)) {
     const m = f.match(RE);
@@ -1774,7 +1774,7 @@ try { addGuideCourseLinks(); } catch (e) { console.log('guide links skipped: ' +
 const SHC_TIDY_FAMILY = /^[a-z]{3,5}-/;
 function courseTidy() {
   const fs = require('fs'), path = require('path');
-  const RE = /^([a-z]{3,5})-(\d{3})-assignment(-english)?\.html$/;
+  const RE = /^([a-z]{3,5})-(\d{1,3})-assignment(-english)?\.html$/;
   const files = fs.readdirSync(ROOT).filter(function (f) { return RE.test(f); });
   const titles = {};
   for (const f of files) {
