@@ -170,27 +170,7 @@
       "permanent": true
     },
     {
-      "source": "/bpac-101-assignment.html",
-      "destination": "/bpac-101-assignment",
-      "permanent": true
-    },
-    {
-      "source": "/mpa-036-assignment.html",
-      "destination": "/mpa-036-assignment",
-      "permanent": true
-    },
-    {
-      "source": "/mpa-016-assignment.html",
-      "destination": "/mpa-016-assignment",
-      "permanent": true
-    },
-    {
-      "source": "/mso-107-assignment.html",
-      "destination": "/mso-107-assignment",
-      "permanent": true
-    },
-    {
-      "source": "/begae-182-assignment-english-2.html",
+      "source": "/begae-182-assignment-english-2",
       "destination": "/begae-182-assignment-english",
       "permanent": true
     }
