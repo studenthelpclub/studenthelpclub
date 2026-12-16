@@ -340,7 +340,13 @@ function generateAllCourses() {
   for (const pre of prefixes) {
     const rows = groups[pre].sort((a, b) => a.code.localeCompare(b.code) || (a.eng === b.eng ? 0 : a.eng ? -1 : 1));
     body += '<section class="ac-group" data-group="' + pre + '">'
-      + '<h2 class="text-lg font-bold text-slate-900 mt-8 mb-2">' + pre.toUpperCase() + ' <span class="text-slate-400 font-normal text-sm">(' + rows.length + ')</span></h2>'
+      + '<h2 class="text-lg font-bold text-slate-900 mt-8 mb-2">' + pre.toUpperCase() + ' <span class="text-slate-400 font-normal text-sm">(' + rows.length + ')</span>'
+      // Link the programme hub where one exists, so the hub is not an orphan and the index
+      // passes its authority down to it.
+      + (fs4.existsSync(path4.join(ROOT, pre + '-solved-assignments.html'))
+          ? ' <a class="text-sm font-normal text-indigo-600 hover:underline" href="/' + pre + '-solved-assignments">All ' + pre.toUpperCase() + ' solved assignments</a>'
+          : '')
+      + '</h2>'
       + '<ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 text-sm">'
       + rows.map(r => '<li class="ac-item" data-code="' + r.code + '" data-medium="' + (r.eng ? 'english' : 'hindi') + '" data-session="' + SESSION + '">'
         + '<a class="text-indigo-600 hover:underline" href="/' + r.file.replace(/\.html$/, '') + '">' + r.code + ' &ndash; ' + (r.eng ? 'English' : 'Hindi') + '</a></li>').join('')
