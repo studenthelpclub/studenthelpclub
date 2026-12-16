@@ -1414,8 +1414,11 @@ window.shcItems = function (items) {
       renderCards(cacheData.slice(0, 16));
       return;
     }
+    // BAPC-103 and BPAC-103 are the same paper, so a search for either finds the one card.
+    const canon = (s) => String(s || '').toUpperCase().replace(/BAPC-/g, 'BPAC-');
+    const qc = canon(q);
     const results = cacheData.filter(p =>
-      (p.subjectCode || '').toUpperCase().includes(q) ||
+      canon(p.subjectCode).includes(qc) ||
       (p.subjectName || '').toUpperCase().includes(q)
     );
     renderCards(results);
