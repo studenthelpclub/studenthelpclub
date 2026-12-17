@@ -1242,6 +1242,34 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "bcoc-136-assignment-english": {
+    "t": "BCOC-136 Solved Assignment English Medium 2026-27 PDF ₹25",
+    "d": "BCOC-136 Income Tax Law and Practice solved assignment 2026-27, english medium: all 14 questions of IGNOU's paper answered in a typed 19-page PDF, Rs 25."
+  },
+  "bhic-131-assignment-english": {
+    "t": "BHIC-131 Solved Assignment English Medium 2026-27 PDF ₹25",
+    "d": "BHIC-131 History of India from the Earliest Times solved assignment 2026-27, English medium: all 10 questions answered in a typed 13-page PDF, Rs 25."
+  },
+  "bpcs-183-assignment-english": {
+    "t": "BPCS-183 Solved Assignment English Medium 2026-27 PDF ₹25",
+    "d": "BPCS-183 Emotional Intelligence solved assignment 2026-27, english medium: all 11 questions of IGNOU's paper answered in a typed 10-page PDF, Rs 25."
+  },
+  "bpsc-101-assignment-english": {
+    "t": "BPSC-101 Solved Assignment English Medium 2026-27 PDF ₹25",
+    "d": "BPSC-101 Understanding Political Theory solved assignment 2026-27, english medium: all 10 questions of IGNOU's paper answered in a typed 11-page PDF, Rs 25."
+  },
+  "bpsc-103-assignment-english": {
+    "t": "BPSC-103 Solved Assignment English Medium 2026-27 PDF ₹25",
+    "d": "BPSC-103 Political Theory: Concepts and Debates solved assignment 2026-27, English medium: all 10 questions in a typed 9-page PDF, Rs 25."
+  },
+  "bpse-141-assignment-english": {
+    "t": "BPSE-141 Solved Assignment English Medium 2026-27 PDF ₹25",
+    "d": "BPSE-141 Gandhi and Contemporary World solved assignment 2026-27, english medium: all 10 questions of IGNOU's paper answered in a typed 10-page PDF, Rs 25."
+  },
+  "bsom-161-assignment-english": {
+    "t": "BSOM-161 Solved Assignment English Medium 2026-27 PDF ₹25",
+    "d": "BSOM-161 Introducing Sociology solved assignment 2026-27, english medium: all 11 questions of IGNOU's paper answered in a typed 9-page PDF, Rs 25."
+  },
   "bhdm-162-assignment": {
     "t": "BHDM-162 हिंदी भाषा के विविध प्रयोग सॉल्व्ड असाइनमेंट 2026-27 PDF ₹25",
     "d": "BHDM-162 (हिंदी भाषा के विविध प्रयोग) सॉल्व्ड असाइनमेंट 2026-27, हिंदी माध्यम: 8 प्रश्न और 4 टिप्पणियाँ हल, टाइप की हुई 12 पेज की PDF, ₹25."
