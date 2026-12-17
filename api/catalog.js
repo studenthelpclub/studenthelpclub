@@ -285,31 +285,57 @@ module.exports = async (req, res) => {
     return res.status(405).json({ error: 'GET only' });
   }
 
-  let csv;
-  try {
+  // One read of the sheet, parsed and built. A response that is not a CSV at all (a Google
+  // error or consent page) counts as a failed read, not as a sheet with no products.
+  const readOnce = async (bust) => {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 20000);
-    const r = await fetch(SHEET_CSV, { signal: ctl.signal, redirect: 'follow' });
-    clearTimeout(timer);
-    if (!r.ok) throw new Error('sheet export returned ' + r.status);
-    csv = await r.text();
+    let csv;
+    try {
+      const url = bust ? SHEET_CSV + '&cb=' + Date.now() : SHEET_CSV;
+      const r = await fetch(url, { signal: ctl.signal, redirect: 'follow', cache: 'no-store' });
+      if (!r.ok) throw new Error('sheet export returned ' + r.status);
+      csv = await r.text();
+    } finally {
+      clearTimeout(timer);
+    }
     if (!csv || csv.length < 100) throw new Error('the sheet came back empty');
+    if (/^\s*<(!doctype|html)/i.test(csv)) throw new Error('the sheet returned a web page, not a CSV');
+    const sheet = readSheet(csv);
+    const mapInfo = await augmentMap([...sheet.subjects.keys()]);
+    const built = buildProducts(sheet, loadMap());
+    if (!built.products.length) throw new Error('no products could be built from the sheet');
+    return { sheet, built, mapInfo };
+  };
+
+  let read;
+  try {
+    read = await readOnce(false);
   } catch (e) {
     // Never cache a failure. The pages fall back to their own Firestore read.
     noStore(res);
     return res.status(503).json({ error: 'catalog unavailable', detail: String((e && e.message) || e) });
   }
 
-  let sheet, built, mapInfo = { mapSource: 'committed', mapAdds: 0, firestoreReads: 0 };
-  try {
-    sheet = readSheet(csv);
-    mapInfo = await augmentMap([...sheet.subjects.keys()]);
-    built = buildProducts(sheet, loadMap());
-    if (!built.products.length) throw new Error('no products could be built from the sheet');
-  } catch (e) {
-    noStore(res);
-    return res.status(503).json({ error: 'catalog build failed', detail: String((e && e.message) || e) });
+  // A short read is not believed on the first try. The sheet has been seen to answer with a
+  // fraction of its rows for hours at a time, so before publishing a shrunken catalogue the
+  // read is repeated once, uncached, and the fuller answer wins. Only if both reads are short
+  // is the short one published, and then the alarm below says so.
+  const mapRef = read.built.products.length + read.built.dropped.length;
+  const shortRef = Math.max(5, Math.ceil(mapRef * 0.1));
+  let retried = false;
+  if (read.built.dropped.length > shortRef) {
+    retried = true;
+    try {
+      const again = await readOnce(true);
+      if (again.built.products.length > read.built.products.length) read = again;
+    } catch (e) {
+      console.warn('catalog: retry after a short read failed: ' + String((e && e.message) || e));
+    }
   }
+  const sheet = read.sheet;
+  const built = read.built;
+  const mapInfo = read.mapInfo;
 
   // A sheet that has lost rows must never pass for a healthy catalogue. The map is the
   // committed record of what the store has ever sold, so a subject count that falls well
@@ -348,6 +374,7 @@ module.exports = async (req, res) => {
       mapSubjects: mapSubjects,
       dropLimit: dropLimit,
       degraded: degraded,
+      retriedAfterShortRead: retried,
       alert: alert,
       droppedCodes: built.dropped.slice(0, 25),
       mapSource: mapInfo.mapSource,
