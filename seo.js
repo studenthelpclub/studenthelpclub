@@ -2769,3 +2769,25 @@ function addHreflang() {
   console.log('hreflang alternates on ' + pages + ' course pages');
 }
 try { addHreflang(); } catch (e) { console.log('hreflang skipped: ' + e.message); }
+
+// Buy links (17 Dec 2026). A course page's buy button used to point at /?search=CODE,
+// which is a substring search: MEG-02 offered MEG-02, MEG-021, MEG-022 and MEG-023, so a
+// buyer could add the wrong paper. Every course page now links with its own exact code
+// and medium, and the storefront resolves that exactly. The search box itself is
+// untouched and still returns every code that contains what is typed.
+function normaliseBuyLinks() {
+  const fsB = require('fs'), pathB = require('path');
+  const files = fsB.readdirSync(__dirname).filter(f => /-assignment(-english)?\.html$/.test(f));
+  let n = 0;
+  for (const f of files) {
+    const fp = pathB.join(__dirname, f);
+    let h = fsB.readFileSync(fp, 'utf8');
+    const before = h;
+    const med = /-english\.html$/.test(f) ? 'english' : 'hindi';
+    h = h.replace(/\?search=([A-Z]{2,6}-?\d{1,3})(?:&medium=[a-z]+)?/g,
+      (m, code) => '?code=' + code + '&medium=' + med);
+    if (h !== before) { fsB.writeFileSync(fp, h); n++; }
+  }
+  console.log('buy links: exact code and medium on ' + n + ' course pages');
+}
+try { normaliseBuyLinks(); } catch (e) { console.log('buy link pass skipped: ' + e.message); }

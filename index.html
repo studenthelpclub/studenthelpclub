@@ -724,8 +724,25 @@ window.shcItems = function (items) {
     });
   }
 
+  // A course page links here with ?code=CODE&medium=english (or hindi) so the buy path
+  // opens exactly that code and that medium. The plain ?search= box stays a broad
+  // substring search on purpose: typing a code there still returns every code that
+  // contains it. This exact path only ever matches a full code.
+  function applyExactCodeParam() {
+    const raw = String(urlParams.get('code') || '').toUpperCase().trim();
+    if (!raw) return false;
+    const norm = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const want = norm(raw);
+    if (!want) return false;
+    const hits = cacheData.filter(p => norm(p.subjectCode) === want);
+    if (!hits.length) return false;
+    renderCards(hits);
+    return true;
+  }
+
   function renderInitialStore() {
     renderCourseFilters(cacheData);
+    if (applyExactCodeParam()) { applyMediumParam(); return; }
     const initialSearch = urlParams.get('search');
     if (initialSearch) {
       document.getElementById('searchBar').classList.add('active');
