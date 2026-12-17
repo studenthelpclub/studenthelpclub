@@ -2784,7 +2784,7 @@ function normaliseBuyLinks() {
     let h = fsB.readFileSync(fp, 'utf8');
     const before = h;
     const med = /-english\.html$/.test(f) ? 'english' : 'hindi';
-    h = h.replace(/\?search=([A-Z]{2,6}-?\d{1,3})(?:&medium=[a-z]+)?/g,
+    h = h.replace(/\?(?:search|code)=([A-Z]{2,6}-?\d{1,3})(?:&(?:amp;)?medium=[a-z]+)*/g,
       (m, code) => '?code=' + code + '&medium=' + med);
     if (h !== before) { fsB.writeFileSync(fp, h); n++; }
   }
