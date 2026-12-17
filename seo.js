@@ -1242,6 +1242,10 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "bsom-162-assignment": {
+    "t": "BSOM-162 भारतीय समाज बोध सॉल्व्ड असाइनमेंट 2026-27 PDF ₹25",
+    "d": "BSOM-162 (भारतीय समाज बोध) सॉल्व्ड असाइनमेंट 2026-27, हिंदी माध्यम: सभी 10 प्रश्नों के हल, टाइप की हुई 8 पेज की PDF, ₹25."
+  },
   "bcoc-136-assignment-english": {
     "t": "BCOC-136 Solved Assignment English Medium 2026-27 PDF ₹25",
     "d": "BCOC-136 Income Tax Law and Practice solved assignment 2026-27, english medium: all 14 questions of IGNOU's paper answered in a typed 19-page PDF, Rs 25."
