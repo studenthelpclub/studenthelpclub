@@ -1242,6 +1242,14 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "bhdm-162-assignment": {
+    "t": "BHDM-162 हिंदी भाषा के विविध प्रयोग सॉल्व्ड असाइनमेंट 2026-27 PDF ₹25",
+    "d": "BHDM-162 (हिंदी भाषा के विविध प्रयोग) सॉल्व्ड असाइनमेंट 2026-27, हिंदी माध्यम: 8 प्रश्न और 4 टिप्पणियाँ हल, टाइप की हुई 12 पेज की PDF, ₹25."
+  },
+  "bhds-185-assignment": {
+    "t": "BHDS-185 टेलीविजन लेखन सॉल्व्ड असाइनमेंट 2026-27 PDF ₹25",
+    "d": "BHDS-185 (टेलीविजन लेखन) सॉल्व्ड असाइनमेंट 2026-27, हिंदी माध्यम: सभी 8 प्रश्नों के हल, टाइप की हुई 7 पेज की PDF, ₹25."
+  },
   "mhd-07-assignment": {
     "t": "MHD-07 हिंदी भाषा और विज्ञान सॉल्व्ड असाइनमेंट 2026-27 PDF ₹25",
     "d": "MHD-07 (हिंदी भाषा और विज्ञान) सॉल्व्ड असाइनमेंट 2026-27, हिंदी माध्यम: सभी 10 प्रश्नों के हल, टाइप की हुई 8 पेज की PDF, ₹25."
