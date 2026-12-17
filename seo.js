@@ -1242,6 +1242,14 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "ignou-previous-year-question-paper-practice": {
+    "t": "IGNOU PYQ: How to Use Previous Year Question Papers",
+    "d": "How to use IGNOU PYQ papers properly: spotting repeat patterns, timed practice, checking your own answers and building a revision plan from previous year question papers."
+  },
+  "ignou-typed-vs-handwritten-assignment": {
+    "t": "IGNOU Handwritten Assignment: Rules and Format",
+    "d": "IGNOU handwritten assignment rules in one place: handwritten only, A4 white paper, black or blue ink and never red, plus what a typed solved PDF does and does not give you."
+  },
   "bpcc-108-assignment-english": {
     "t": "BPCC-108 Solved Assignment English Medium 2026-27 PDF ₹25",
     "d": "BPCC-108 Statistical Methods for Psychological Research - II solved assignment 2026-27, English medium: all 11 questions answered in a typed 16-page PDF, Rs 25."
