@@ -1242,6 +1242,22 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "bpcc-110-assignment-english": {
+    "t": "BPCC-110 Solved Assignment English Medium 2026-27 PDF ₹25",
+    "d": "BPCC-110 Applied Social Psychology solved assignment 2026-27, English medium: all 8 questions of IGNOU's paper answered in a typed 7-page PDF, Rs 25."
+  },
+  "bpcc-114-assignment-english": {
+    "t": "BPCC-114 Solved Assignment English Medium 2026-27 PDF ₹25",
+    "d": "BPCC-114 Counselling Psychology solved assignment 2026-27, English medium: all 11 questions of IGNOU's paper answered in a typed 14-page PDF, Rs 25."
+  },
+  "bwee-006-assignment-english": {
+    "t": "BWEE-006 Solved Assignment English Medium 2026-27 PDF ₹25",
+    "d": "BWEE-006 Organization and Leadership solved assignment 2026-27, English medium: all 7 questions of IGNOU's paper answered in a typed 10-page PDF, Rs 25."
+  },
+  "bwef-002-assignment-english": {
+    "t": "BWEF-002 Solved Assignment English Medium 2026-27 PDF ₹25",
+    "d": "BWEF-002 Gender Training Perspectives solved assignment 2026-27, English medium: all 10 questions of IGNOU's paper answered in a typed 16-page PDF, Rs 25."
+  },
   "bgs-005-assignment-english": {
     "t": "BGS-005 Solved Assignment English Medium 2026-27 PDF ₹25",
     "d": "BGS-005 Issues of Gender and Development solved assignment 2026-27, English medium: all 6 questions of IGNOU's paper answered in a typed 9-page PDF, Rs 25."
