@@ -188,6 +188,16 @@
       "source": "/bapc-111-assignment",
       "destination": "/bpac-111-assignment",
       "permanent": true
+    },
+    {
+      "source": "/7-bhie-143-assignment",
+      "destination": "/bhie-143-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/15-bege-141-assignment-english",
+      "destination": "/bege-141-assignment-english",
+      "permanent": true
     }
   ],
   "rewrites": [
