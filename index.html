@@ -731,7 +731,7 @@ window.shcItems = function (items) {
   function applyExactCodeParam() {
     const raw = String(urlParams.get('code') || '').toUpperCase().trim();
     if (!raw) return false;
-    const norm = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const norm = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^([A-Z]+)0+(\d)/, '$1$2');
     const want = norm(raw);
     if (!want) return false;
     const hits = cacheData.filter(p => norm(p.subjectCode) === want);

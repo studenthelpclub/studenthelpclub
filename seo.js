@@ -1242,6 +1242,10 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "bskg-176-assignment": {
+    "t": "BSKG-176 भारतीय सामाजिक विचारधारा सॉल्व्ड असाइनमेंट 2026-27 PDF ₹25",
+    "d": "BSKG-176 (भारतीय सामाजिक विचारधारा में व्यक्ति, परिवार और समाज) सॉल्व्ड असाइनमेंट 2026-27, हिंदी माध्यम: सभी 10 प्रश्नों के हल, टाइप की हुई 15 पेज की PDF, ₹25."
+  },
   "bsom-162-assignment": {
     "t": "BSOM-162 भारतीय समाज बोध सॉल्व्ड असाइनमेंट 2026-27 PDF ₹25",
     "d": "BSOM-162 (भारतीय समाज बोध) सॉल्व्ड असाइनमेंट 2026-27, हिंदी माध्यम: सभी 10 प्रश्नों के हल, टाइप की हुई 8 पेज की PDF, ₹25."
@@ -2783,7 +2787,10 @@ function normaliseBuyLinks() {
     const fp = pathB.join(__dirname, f);
     let h = fsB.readFileSync(fp, 'utf8');
     const before = h;
-    const med = /-english\.html$/.test(f) ? 'english' : 'hindi';
+    // A page whose slug says Hindi can still sell the English PDF (BEDSV-101 is one:
+    // the code has no Hindi file at all). Those are listed here explicitly.
+    const MED_OVERRIDE = { 'bedsv-101-assignment.html': 'english' };
+    const med = MED_OVERRIDE[f] || (/-english\.html$/.test(f) ? 'english' : 'hindi');
     h = h.replace(/\?(?:search|code)=([A-Z]{2,6}-?\d{1,3})(?:&(?:amp;)?medium=[a-z]+)*/g,
       (m, code) => '?code=' + code + '&medium=' + med);
     if (h !== before) { fsB.writeFileSync(fp, h); n++; }
