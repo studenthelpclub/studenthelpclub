@@ -1242,6 +1242,14 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "bpcc-108-assignment-english": {
+    "t": "BPCC-108 Solved Assignment English Medium 2026-27 PDF ₹25",
+    "d": "BPCC-108 Statistical Methods for Psychological Research - II solved assignment 2026-27, English medium: all 11 questions answered in a typed 16-page PDF, Rs 25."
+  },
+  "bpvc-101-assignment-english": {
+    "t": "BPVC-101 Solved Assignment English Medium 2026-27 PDF ₹25",
+    "d": "BPVC-101 Food Science and Food Safety solved assignment 2026-27, English medium: all 13 questions of IGNOU's paper answered in a typed 22-page PDF, Rs 25."
+  },
   "bpcc-110-assignment-english": {
     "t": "BPCC-110 Solved Assignment English Medium 2026-27 PDF ₹25",
     "d": "BPCC-110 Applied Social Psychology solved assignment 2026-27, English medium: all 8 questions of IGNOU's paper answered in a typed 7-page PDF, Rs 25."
