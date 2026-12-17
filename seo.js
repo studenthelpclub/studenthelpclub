@@ -1242,6 +1242,14 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "babg-171-assignment-english": {
+    "t": "BABG-171 Solved Assignment English Medium 2026-27 PDF ₹25",
+    "d": "BABG-171 Understanding B.R. Ambedkar solved assignment 2026-27, English medium: all 10 questions of IGNOU's paper answered in a typed 10-page PDF, Rs 25."
+  },
+  "bans-183-assignment-english": {
+    "t": "BANS-183 Solved Assignment English Medium 2026-27 PDF ₹25",
+    "d": "BANS-183 Tourism Anthropology solved assignment 2026-27, English medium: all 10 questions of IGNOU's paper answered in a typed 8-page PDF, Rs 25."
+  },
   "bege-102-assignment-english": {
     "t": "BEGE-102 The Structure of Modern Solved Assignment 2026-27"
   },
