@@ -198,6 +198,16 @@
       "source": "/15-bege-141-assignment-english",
       "destination": "/bege-141-assignment-english",
       "permanent": true
+    },
+    {
+      "source": "/bhie-143-assignment-english",
+      "destination": "/bhie-143-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/bhic-106-assignment-english",
+      "destination": "/bhic-106-assignment",
+      "permanent": true
     }
   ],
   "rewrites": [
