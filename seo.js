@@ -1242,6 +1242,10 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "ignou-assignment-last-date-2027": {
+    "t": "IGNOU Assignment Last Date 2027: June and December TEE",
+    "d": "How IGNOU assignment last dates work for the June and December 2027 exams, how to confirm your exact date officially, and what happens if you miss it."
+  },
   "bskg-176-assignment": {
     "t": "BSKG-176 भारतीय सामाजिक विचारधारा सॉल्व्ड असाइनमेंट 2026-27 PDF ₹25",
     "d": "BSKG-176 (भारतीय सामाजिक विचारधारा में व्यक्ति, परिवार और समाज) सॉल्व्ड असाइनमेंट 2026-27, हिंदी माध्यम: सभी 10 प्रश्नों के हल, टाइप की हुई 15 पेज की PDF, ₹25."
@@ -1759,11 +1763,11 @@ const TITLE_DESC_FIX = {
     "t": "BHIC-107 भारत का इतिहास - IV असाइनमेंट 2026-27"
   },
   "bhic-107-assignment-english": {
-    "t": "BHIC-107 History of India IV (c. Solved Assignment 2026-27",
+    "t": "BHIC-107 History of India IV (c. 1206-1550) Rs 25",
     "d": "BHIC-107 History of India IV (c. 1206-1550) solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bhic-109-assignment-english": {
-    "t": "BHIC-109 History of India-V (c. Solved Assignment 2026-27",
+    "t": "BHIC-109 History of India-V (c. 1550-1605) Rs 25",
     "d": "BHIC-109 History of India-V (c. 1550-1605) solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bhic-111-assignment-english": {
@@ -1774,7 +1778,7 @@ const TITLE_DESC_FIX = {
     "t": "BHIC-112 भारत का इतिहास - VII असाइनमेंट 2026-27"
   },
   "bhic-112-assignment-english": {
-    "t": "BHIC-112 History of India-VII (c. Solved Assignment 2026-27",
+    "t": "BHIC-112 History of India-VII (c. 1605-1750) Rs 25",
     "d": "BHIC-112 History of India-VII (c. 1605-1750) solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bhic-113-assignment": {
