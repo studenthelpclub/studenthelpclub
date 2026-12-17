@@ -1536,89 +1536,49 @@ const TITLE_DESC_FIX = {
     "t": "BSOC-113 Solved Assignment 2026-27: Question Paper PDF",
     "d": "BSOC-113 Sociological Thinkers-II: IGNOU's 2026-27 questions answered in a typed PDF, Rs 25, English medium, solutions listed with page numbers."
   },
-  "bapc-105-assignment-english": {
-    "t": "BAPC-105 (BPAC-105) Solved Assignment 2026-27 (English Medium)",
-    "d": "BAPC-105 Personnel Administration solved assignment in English medium for 2026-27: the official IGNOU paper with its marks split, 10 answers in a typed PDF, Rs 25. IGNOU prints the paper as BPAC-105."
-  },
-  "bapc-109-assignment-english": {
-    "t": "BAPC-109 (BPAC-109) Solved Assignment 2026-27 (English Medium)",
-    "d": "BAPC-109 Public Systems Management solved assignment in English medium for 2026-27: the official IGNOU paper, marks split, 10 answers in a typed PDF, Rs 25. IGNOU prints the paper as BPAC-109."
-  },
   "bpac-103-assignment": {
-    "t": "BPAC-103 (BAPC-103) केन्द्रीय स्तर सॉल्व्ड असाइनमेंट 2026-27",
+    "t": "BPAC-103 (BAPC-103) केन्द्रीय स्तर पर प्रशासनिक प्रणाली",
     "d": "BPAC-103 solved assignment in Hindi: केन्द्रीय स्तर पर प्रशासनिक प्रणाली 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन."
   },
   "bpac-103-assignment-english": {
-    "t": "BPAC-103 (BAPC-103) Administrative System Assignment 2026-27",
+    "t": "BPAC-103 (BAPC-103) Administrative System at Union Level",
     "d": "BPAC-103 Administrative System at Union Level solved assignment 2026-27, English medium - typed PDF, ₹25. Answers to 10 questions with a preview of the first 3."
   },
   "bpac-105-assignment": {
-    "t": "BPAC-105 (BAPC-105) कार्मिक सॉल्व्ड असाइनमेंट 2026-27",
+    "t": "BPAC-105 (BAPC-105) कार्मिक प्रशासन सॉल्व्ड असाइनमेंट",
     "d": "BPAC-105 solved assignment in Hindi: कार्मिक प्रशासन 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन."
   },
   "bpac-105-assignment-english": {
-    "t": "BPAC-105 (BAPC-105) Personnel Solved Assignment 2026-27",
+    "t": "BPAC-105 (BAPC-105) Personnel Administration 2026-27",
     "d": "BPAC-105 Personnel Administration solved assignment in English medium for 2026-27: the official IGNOU paper with its marks split, 10 answers in a typed PDF."
   },
   "bpac-106-assignment": {
-    "t": "BPAC-106 (BAPC-106) लोक नीति का सॉल्व्ड असाइनमेंट 2026-27",
+    "t": "BPAC-106 (BAPC-106) लोक नीति का ज्ञान सॉल्व्ड असाइनमेंट",
     "d": "BPAC-106 solved assignment in Hindi: लोक नीति का ज्ञान 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन."
   },
   "bpac-106-assignment-english": {
-    "t": "BPAC-106 (BAPC-106) Understanding Solved Assignment 2026-27",
+    "t": "BPAC-106 (BAPC-106) Understanding Public Policy 2026-27",
     "d": "BPAC-106 Understanding Public Policy solved assignment 2026-27, English medium - typed PDF, ₹25. Answers to 10 questions with a preview of the first 3 pages."
   },
   "bpac-108-assignment": {
-    "t": "BPAC-108 (BAPC-108) भारत में लोक सॉल्व्ड असाइनमेंट 2026-27",
+    "t": "BPAC-108 (BAPC-108) भारत में लोक नीति और प्रशासन 2026-27",
     "d": "BPAC-108 solved assignment in Hindi: भारत में लोक नीति और प्रशासन 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन."
   },
   "bpac-108-assignment-english": {
-    "t": "BPAC-108 (BAPC-108) Public Policy Assignment 2026-27",
+    "t": "BPAC-108 Public Policy and Administration in India 2026-27",
     "d": "BPAC-108 Public Policy and Administration in India solved assignment in English medium for 2026-27: the official paper, marks split, typed PDF, Rs 25."
   },
   "bpac-109-assignment": {
-    "t": "BPAC-109 (BAPC-109) लोक प्रणाली सॉल्व्ड असाइनमेंट 2026-27",
+    "t": "BPAC-109 (BAPC-109) लोक प्रणाली प्रबंधन सॉल्व्ड असाइनमेंट",
     "d": "BPAC-109 solved assignment in Hindi: लोक प्रणाली प्रबंधन 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन."
   },
   "bpac-109-assignment-english": {
-    "t": "BPAC-109 (BAPC-109) Public Systems Solved Assignment 2026-27",
+    "t": "BPAC-109 (BAPC-109) Public Systems Management 2026-27",
     "d": "BPAC-109 Public Systems Management solved assignment in English medium for 2026-27: the official IGNOU paper, marks split, 10 answers in a typed PDF, Rs 25."
   },
   "bpac-111-assignment": {
-    "t": "BPAC-111 (BAPC-111) लोक वित्त और सॉल्व्ड असाइनमेंट 2026-27",
+    "t": "BPAC-111 (BAPC-111) लोक वित्त और प्रशासन सॉल्व्ड असाइनमेंट",
     "d": "BPAC-111 solved assignment in Hindi: लोक वित्त और प्रशासन 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, दसों प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन."
-  },
-  "bapc-108-assignment-english": {
-    "t": "BAPC-108 (BPAC-108) Solved Assignment 2026-27 (English Medium)",
-    "d": "BAPC-108 Public Policy and Administration in India solved assignment in English medium for 2026-27: the official paper, marks split, typed PDF, Rs 25. IGNOU prints the paper as BPAC-108."
-  },
-  "bapc-103-assignment": {
-    "t": "BAPC-103 (BPAC-103) Solved Assignment Hindi Medium 2026-27 PDF ₹25 | केन्द्रीय स्तर पर प्रशासनिक प्रणाली | Student Help Club",
-    "d": "BAPC-103 solved assignment in Hindi: केन्द्रीय स्तर पर प्रशासनिक प्रणाली 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन. IGNOU इस पेपर पर BPAC-103 छापता है।"
-  },
-  "bapc-103-assignment-english": {
-    "t": "BAPC-103 (BPAC-103) Solved Assignment English Medium 2026-27 | Administrative System at Union Level | Student Help Club",
-    "d": "BAPC-103 Administrative System at Union Level solved assignment 2026-27, English medium - typed PDF, ₹25. Answers to 10 questions with a preview of the first 3 pages. Study and reference material. IGNOU prints the paper as BPAC-103."
-  },
-  "bapc-105-assignment": {
-    "t": "BAPC-105 (BPAC-105) Solved Assignment Hindi Medium 2026-27 PDF ₹25 | कार्मिक प्रशासन | Student Help Club",
-    "d": "BAPC-105 solved assignment in Hindi: कार्मिक प्रशासन 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन. IGNOU इस पेपर पर BPAC-105 छापता है।"
-  },
-  "bapc-106-assignment": {
-    "t": "BAPC-106 (BPAC-106) Solved Assignment Hindi Medium 2026-27 PDF ₹25 | लोक नीति का ज्ञान | Student Help Club",
-    "d": "BAPC-106 solved assignment in Hindi: लोक नीति का ज्ञान 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन. IGNOU इस पेपर पर BPAC-106 छापता है।"
-  },
-  "bapc-106-assignment-english": {
-    "t": "BAPC-106 (BPAC-106) Solved Assignment English Medium 2026-27 | Understanding Public Policy | Student Help Club",
-    "d": "BAPC-106 Understanding Public Policy solved assignment 2026-27, English medium - typed PDF, ₹25. Answers to 10 questions with a preview of the first 3 pages. Study and reference material. IGNOU prints the paper as BPAC-106."
-  },
-  "bapc-108-assignment": {
-    "t": "BAPC-108 (BPAC-108) Solved Assignment Hindi Medium 2026-27 PDF ₹25 | भारत में लोक नीति और प्रशासन | Student Help Club",
-    "d": "BAPC-108 solved assignment in Hindi: भारत में लोक नीति और प्रशासन 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन. IGNOU इस पेपर पर BPAC-108 छापता है।"
-  },
-  "bapc-109-assignment": {
-    "t": "BAPC-109 (BPAC-109) Solved Assignment Hindi Medium 2026-27 PDF ₹25 | लोक प्रणाली प्रबंधन | Student Help Club",
-    "d": "BAPC-109 solved assignment in Hindi: लोक प्रणाली प्रबंधन 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन. IGNOU इस पेपर पर BPAC-109 छापता है।"
   },
 
   // SHC batch 1 (15 Dec 2026). These keys also exist earlier in this object; a JS object
@@ -1829,23 +1789,23 @@ const TITLE_DESC_FIX = {
     "d": "BHIS-183 Traditions and Perceptions of Crafts in Bharat solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bpac-101-assignment-english": {
-    "t": "BPAC-101 Perspectives on Public Solved Assignment 2026-27",
+    "t": "BPAC-101 (BAPC-101) Perspectives on Public Administration",
     "d": "BPAC-101 Perspectives on Public Administration solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bpac-107-assignment-english": {
-    "t": "BPAC-107 Comparative Public Solved Assignment 2026-27",
+    "t": "BPAC-107 (BAPC-107) Comparative Public Administration",
     "d": "BPAC-107 Comparative Public Administration solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bpac-114-assignment-english": {
     "t": "BPAC-114 Contemporary Issues and Concerns Assignment 2026-27",
-    "d": "BPAC-114 Contemporary Issues and Concerns in Indian Administration solved assignment 2026-27, English medium: typed PDF, Rs 25."
+    "d": "BPAC-114 Contemporary Issues and Concerns Assignment 2026-27 solved assignment 2026-27, English medium: typed PDF, Rs 25."
   },
   "bpac-131-assignment-english": {
-    "t": "BPAC-131 Perspectives on Public Solved Assignment 2026-27",
+    "t": "BPAC-131 (BAPC-131) Perspectives on Public Administration",
     "d": "BPAC-131 Perspectives on Public Administration solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bpac-133-assignment-english": {
-    "t": "BPAC-133 Administrative System Solved Assignment 2026-27",
+    "t": "BPAC-133 (BAPC-133) Administrative System at Union Level",
     "d": "BPAC-133 Administrative System at Union Level solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bpag-172-assignment-english": {
