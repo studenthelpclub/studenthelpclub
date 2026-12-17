@@ -1242,6 +1242,18 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "mhd-07-assignment": {
+    "t": "MHD-07 हिंदी भाषा और विज्ञान सॉल्व्ड असाइनमेंट 2026-27 PDF ₹25",
+    "d": "MHD-07 (हिंदी भाषा और विज्ञान) सॉल्व्ड असाइनमेंट 2026-27, हिंदी माध्यम: सभी 10 प्रश्नों के हल, टाइप की हुई 8 पेज की PDF, ₹25."
+  },
+  "bans-184-assignment": {
+    "t": "BANS-184 हिंदी माध्यम सॉल्व्ड असाइनमेंट 2026-27 PDF ₹25",
+    "d": "BANS-184 सॉल्व्ड असाइनमेंट 2026-27, हिंदी माध्यम: सभी 11 प्रश्नों के हल, टाइप की हुई 11 पेज की PDF, ₹25."
+  },
+  "bpcs-184-assignment": {
+    "t": "BPCS-184 हिंदी माध्यम सॉल्व्ड असाइनमेंट 2026-27 PDF ₹25",
+    "d": "BPCS-184 सॉल्व्ड असाइनमेंट 2026-27, हिंदी माध्यम: सभी 11 प्रश्नों के हल, टाइप की हुई 10 पेज की PDF, ₹25."
+  },
   "ignou-previous-year-question-paper-practice": {
     "t": "IGNOU PYQ: How to Use Previous Year Question Papers",
     "d": "How to use IGNOU PYQ papers properly: spotting repeat patterns, timed practice, checking your own answers and building a revision plan from previous year question papers."
