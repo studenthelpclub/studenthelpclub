@@ -2538,44 +2538,43 @@ try { applyOnpageTitlePass(); } catch (e) { console.log('on-page title pass skip
 function addPyqTitle() {
   const fsQ = require('fs'), pathQ = require('path');
   const REQ = /^([a-z]{3,5})-(\d{1,3})-assignment(-english)?\.html$/;
+  // Codes whose sold PDF is wrong or under review: their pages are left exactly as they are.
+  const SKIP = { 'bpsc-111': 1, 'bpsc-112': 1, 'bpsc-113': 1, 'bpsc-131': 1, 'bhdla-137': 1, 'bpac-131': 1, 'brl-004': 1, 'brl-105': 1, 'begae-182': 1, 'mpse-011': 1, 'bhic-132': 1 };
   let n = 0;
   for (const f of fsQ.readdirSync(__dirname)) {
-    if (!REQ.test(f)) continue;
+    const m = f.match(REQ);
+    if (!m) continue;
+    const code = (m[1] + '-' + m[2]).toUpperCase();
+    if (SKIP[code.toLowerCase()]) continue;
+    if (f === 'bpcs-186-assignment.html') continue;
     const fp = pathQ.join(__dirname, f);
     let h = fsQ.readFileSync(fp, 'utf8');
-    if (h.indexOf('data-shc-pyq') < 0) continue;
     const tm = h.match(/<title>([\s\S]*?)<\/title>/);
     if (!tm) continue;
     const cur = tm[1];
-    const m = f.match(REQ);
-    const code = (m[1] + '-' + m[2]).toUpperCase();
-    // Course name from the H1 (the hero pass has already appended " Question Paper").
+    const hasPyq = h.indexOf('data-shc-pyq') >= 0;
+    // Subject name from the page's own H1.
     let cn = '';
     const h1m = h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
     if (h1m) {
       cn = h1m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-      cn = cn.replace(new RegExp('^' + code.replace('-', '\\-') + '\\s*', 'i'), '').replace(/\s*(Question Paper|Solved Assignment)\s*$/i, '').trim();
+      cn = cn.replace(new RegExp('^' + code.replace('-', '\\-') + '\\s*', 'i'), '')
+             .replace(/\s*(Question Paper|Solved Assignment)\s*$/i, '').trim();
     }
-    if (/question paper/i.test(cur) && /syllabus/i.test(cur) && cn && cur.indexOf(cn) >= 0) continue;
-    const hasSyl = /syllabus/i.test(h);
     const cands = [];
-    if (cn) {
-      cands.push(code + ' ' + cn + ' Solved Assignment 2026-27');
-      cands.push(code + ' ' + cn + ' Assignment 2026-27');
-    }
-    cands.push(code + ' Solved Assignment 2026-27 + Question Paper');
-    if (hasSyl) cands.push(code + ' Syllabus, Question Paper and Assignment 2026-27');
-    cands.push(code + ' Assignment 2026-27: Question Paper and Answers');
-    cands.push(code + ' Question Paper 2026 and Solved Assignment 2026-27');
+    if (cn) cands.push(code + ' ' + cn + ' Solved Assignment 2026-27');
+    if (hasPyq) cands.push(code + ' Solved Assignment 2026-27 + Question Paper');
+    if (cn) cands.push(code + ' ' + cn + ' Assignment 2026-27');
+    cands.push(code + ' Solved Assignment 2026-27');
     let nt = null;
     for (const c of cands) { if (c && shcWidth(c) <= 60) { nt = c; break; } }
-    if (!nt) continue;
+    if (!nt || nt === cur) continue;
     h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + nt + '</title>');
     h = h.replace(/<meta property="og:title" content="[\s\S]*?"\s*\/?>/, '<meta property="og:title" content="' + nt + '">');
     fsQ.writeFileSync(fp, h);
     n++;
   }
-  console.log('SHC pyq title: question paper added to ' + n + ' titles');
+  console.log('SHC course titles: shaped ' + n + ' titles');
 }
 try { addPyqTitle(); } catch (e) { console.log('pyq title skipped: ' + e.message); }
 // 16) Course FAQ. Only questions the page can prove from its own inventory: which sessions it
