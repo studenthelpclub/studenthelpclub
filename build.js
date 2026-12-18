@@ -685,7 +685,7 @@ const LASTMOD_MAP = {
 // reads nothing, so it works even when Firestore is unavailable.
 // To turn it off, set enabled: false and redeploy. That is the only change needed.
 const MAINTENANCE = {
-  enabled: true,
+  enabled: false,
   // WhatsApp number in international format, digits only (country code first, no +).
   // Confirmed by Vishal on 12 Dec 2026. While this is empty the banner shows no number.
   whatsapp: '919776986830',
