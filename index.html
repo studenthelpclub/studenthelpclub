@@ -206,22 +206,7 @@ window.shcItems = function (items) {
         <span class="text-[10px] font-bold bg-red-50 text-[#d32f2f] px-3 py-1.5 rounded-full uppercase">Instant Auto-Delivery</span>
       </div>
     </div>
-    <div id="guidesStrip" class="mb-6">
-  <div class="shc-guides-strip" style="border:1px solid #f1d4d4;border-radius:20px;background:#fffdfd;padding:14px 16px">
-    <div class="flex items-start justify-between gap-3 mb-2">
-      <div>
-        <p class="text-[13px] font-black uppercase tracking-wide text-slate-900">Question Bank Guides</p>
-        <p class="text-[11px] font-bold text-gray-500 mt-1">Chapter-wise question banks built from eGyanKosh. These are not the Rs 25 solved assignments.</p>
-      </div>
-      <a href="/guides" class="text-[10px] font-black uppercase text-[#d32f2f] whitespace-nowrap">All guides &rarr;</a>
-    </div>
-    <div class="flex gap-3 overflow-x-auto pb-1" id="guidesStripCards"></div>
-  </div>
-  <a class="shc-guides-line items-center justify-between gap-2 border border-gray-200 rounded-xl px-3 py-2.5 bg-white" href="/guides">
-    <span class="text-[11px] font-black uppercase text-slate-900">Question Bank Guides<span class="block text-[9px] font-bold text-gray-500 normal-case tracking-normal">Chapter-wise question banks, not the Rs 25 assignments</span></span>
-    <span class="text-[11px] font-black text-[#d32f2f] whitespace-nowrap" id="guidesStripCount">View &rarr;</span>
-  </a>
-</div>
+    <div id="guidesStrip" class="mb-6"></div>
 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5 mb-4" id="popularGrid">
       <p class="col-span-full text-sm text-gray-500 font-bold">Loading latest IGNOU PDFs...</p>
     </div>
@@ -800,13 +785,32 @@ window.shcItems = function (items) {
     return true;
   }
 
-  // A guide shows up here the moment it has a code and a price. Add one object per guide:
-  // { code, title, meta, price, href }. While the list is empty the block above stays hidden,
-  // so the store never links to a guide page that does not exist.
+  // Question bank guides. None of this is in the page markup: the strip and the phone line
+  // are built here, and only when SHC_GUIDES has a guide in it. While the list is empty the
+  // block renders nothing at all, so no link to a guides page ships in the HTML.
+  // Set SHC_GUIDES_ALL to the real page when that page exists. Add one object per guide:
+  // { code, title, meta, price, href }.
   const SHC_GUIDES = [];
+  const SHC_GUIDES_ALL = '/guides';
   function renderGuidesStrip() {
     const wrap = document.getElementById('guidesStrip');
-    if (!wrap || !SHC_GUIDES.length) return;
+    if (!wrap) return;
+    if (!SHC_GUIDES.length) { wrap.textContent = ''; wrap.classList.remove('on'); return; }
+    wrap.innerHTML = `
+      <div class="shc-guides-strip" style="border:1px solid #f1d4d4;border-radius:20px;background:#fffdfd;padding:14px 16px">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <div>
+            <p class="text-[13px] font-black uppercase tracking-wide text-slate-900">Question Bank Guides</p>
+            <p class="text-[11px] font-bold text-gray-500 mt-1">Chapter-wise question banks built from eGyanKosh. These are not the Rs 25 solved assignments.</p>
+          </div>
+          <a href="${SHC_GUIDES_ALL}" class="text-[10px] font-black uppercase text-[#d32f2f] whitespace-nowrap">All guides &rarr;</a>
+        </div>
+        <div class="flex gap-3 overflow-x-auto pb-1" id="guidesStripCards"></div>
+      </div>
+      <a class="shc-guides-line items-center justify-between gap-2 border border-gray-200 rounded-xl px-3 py-2.5 bg-white" href="${SHC_GUIDES_ALL}">
+        <span class="text-[11px] font-black uppercase text-slate-900">Question Bank Guides<span class="block text-[9px] font-bold text-gray-500 normal-case tracking-normal">Chapter-wise question banks, not the Rs 25 assignments</span></span>
+        <span class="text-[11px] font-black text-[#d32f2f] whitespace-nowrap" id="guidesStripCount">View &rarr;</span>
+      </a>`;
     const cards = document.getElementById('guidesStripCards');
     const count = document.getElementById('guidesStripCount');
     if (count) count.textContent = SHC_GUIDES.length + (SHC_GUIDES.length === 1 ? ' guide' : ' guides') + ' \u2192';
@@ -828,7 +832,7 @@ window.shcItems = function (items) {
         pr.className = 'text-[12px] font-black text-[#d32f2f] mb-2';
         pr.textContent = '\u20b9' + g.price;
         const b = document.createElement('a');
-        b.href = g.href || '/guides';
+        b.href = g.href || SHC_GUIDES_ALL;
         b.className = 'block text-center bg-[#d32f2f] text-white rounded-lg py-2 text-[10px] font-black uppercase tracking-wider';
         b.textContent = '\u0917\u093e\u0907\u0921 \u0926\u0947\u0916\u0947\u0902';
         card.appendChild(chip); card.appendChild(t); card.appendChild(m); card.appendChild(pr); card.appendChild(b);
