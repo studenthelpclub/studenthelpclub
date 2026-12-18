@@ -1378,10 +1378,13 @@ window.shcItems = function (items) {
         handler: async function (response) {
           await recordPromoUsageAfterOrder(orderedCount);
           if (!currentUser) {
-            alert("🎉 Payment Successful! Please Login with Google to claim and download your PDFs for 6 months.");
-            localStorage.setItem('pending_cart_payment', JSON.stringify({ response, items: cart, amount: adjustedAmountPaise }));
+            // Paid without an account: hand the PDFs over now, and keep the receipt so signing
+            // in later attaches the same order rows to the account instead of starting over.
+            const paidItems = cart.slice();
+            localStorage.setItem('pending_cart_payment', JSON.stringify({ response, items: paidItems, amount: adjustedAmountPaise }));
+            cart = []; appliedPromo = { code: null, discount: 0, promoDoc: null }; localStorage.removeItem('shc_cart_v2'); invalidatePreOrder(); updateCartUI();
             toggleCart();
-            toggleLoginModal();
+            showGuestDownload(response, paidItems);
             return;
           }
 
@@ -1561,6 +1564,99 @@ window.shcItems = function (items) {
       alert(data.error || "Failed to save profile.");
     }
   });
+
+  // A guest has paid. The server checks the payment with Razorpay and mints a short-lived
+  // token; each PDF is fetched with that token, so no account and no public Firestore read is
+  // involved. Nothing here trusts the browser's word that the payment happened.
+  async function showGuestDownload(response, items) {
+    try {
+      const tRes = await fetch('/api/backend?action=guest-download-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ razorpay_payment_id: response.razorpay_payment_id, razorpay_order_id: response.razorpay_order_id })
+      });
+      const tData = await tRes.json().catch(() => ({}));
+      if (!tRes.ok || !tData.token) {
+        alert(tData.error || 'Your payment is safe. Message us on WhatsApp and we will send the PDF right away.');
+        return;
+      }
+      const links = [];
+      for (const it of (tData.items || [])) {
+        let url = '';
+        let error = '';
+        try {
+          const dRes = await fetch('/api/backend?action=guest-download', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: tData.token, code: it.code })
+          });
+          const dData = await dRes.json().catch(() => ({}));
+          url = dData.downloadUrl || '';
+          error = dData.error || '';
+        } catch (e) { error = 'Could not reach the server.'; }
+        links.push({ code: it.code, medium: it.medium || '', url, error });
+      }
+      renderGuestDownloadPanel(links);
+      window.shcTrack('purchase', { transaction_id: response.razorpay_order_id, currency: 'INR', value: (items || []).reduce((s, c) => s + (Number(c.price) || 0), 0), items: window.shcItems(items) });
+    } catch (e) {
+      console.error(e);
+      alert('Your payment is safe. Message us on WhatsApp and we will send the PDF right away.');
+    }
+  }
+
+  function renderGuestDownloadPanel(links) {
+    const old = document.getElementById('guestDownloadPanel');
+    if (old) old.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'guestDownloadPanel';
+    wrap.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+    const box = document.createElement('div');
+    box.style.cssText = 'background:#fff;border-radius:20px;max-width:420px;width:100%;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.25)';
+    const h = document.createElement('p');
+    h.textContent = 'Payment received. Your PDFs are ready:';
+    h.style.cssText = 'font-weight:900;font-size:16px;margin-bottom:14px;color:#0f172a';
+    box.appendChild(h);
+    (links || []).forEach((l) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'margin-bottom:10px';
+      if (l.url) {
+        const a = document.createElement('a');
+        a.href = l.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = 'Download ' + l.code + (l.medium ? ' (' + l.medium + ')' : '');
+        a.style.cssText = 'display:block;background:#d32f2f;color:#fff;text-align:center;padding:14px;border-radius:14px;font-weight:900;font-size:13px;text-decoration:none';
+        row.appendChild(a);
+      } else {
+        const p = document.createElement('p');
+        p.textContent = l.code + ': ' + (l.error || 'This file is not ready yet. Message us on WhatsApp and we will send it.');
+        p.style.cssText = 'font-size:12px;color:#b91c1c;font-weight:700';
+        row.appendChild(p);
+      }
+      box.appendChild(row);
+    });
+    const note = document.createElement('p');
+    note.textContent = 'Sign in with Google to keep these PDFs in your dashboard for 6 months.';
+    note.style.cssText = 'font-size:11px;color:#64748b;margin-top:6px;line-height:1.5';
+    box.appendChild(note);
+    const btnRow = document.createElement('div');
+    btnRow.style.cssText = 'display:flex;gap:8px;margin-top:14px';
+    const login = document.createElement('button');
+    login.type = 'button';
+    login.textContent = 'Sign in to save';
+    login.style.cssText = 'flex:1;background:#0f172a;color:#fff;padding:12px;border-radius:12px;font-weight:900;font-size:11px;text-transform:uppercase;letter-spacing:.08em;border:0;cursor:pointer';
+    login.onclick = () => { wrap.remove(); toggleLoginModal(); };
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Close';
+    close.style.cssText = 'flex:1;background:#e2e8f0;color:#0f172a;padding:12px;border-radius:12px;font-weight:900;font-size:11px;text-transform:uppercase;letter-spacing:.08em;border:0;cursor:pointer';
+    close.onclick = () => wrap.remove();
+    btnRow.appendChild(login);
+    btnRow.appendChild(close);
+    box.appendChild(btnRow);
+    wrap.appendChild(box);
+    document.body.appendChild(wrap);
+  }
 
   async function checkPendingPaymentAndRedirect(uid, fp) {
     const pending = localStorage.getItem('pending_cart_payment');
