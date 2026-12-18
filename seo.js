@@ -2569,7 +2569,7 @@ function addPyqTitle() {
     // Pages whose own queries ask for syllabus or question paper rather than the assignment
     // get a title that names that intent first; every other page leads with the assignment.
     const OVER = {
-      'begc-107-assignment-english.html': 'BEGC-107 Syllabus, Question Paper and Assignment 2026-27',
+      'begc-107-assignment-english.html': 'BEGC-107 Question Paper and Solved Assignment 2026-27',
       'begc-103-assignment-english.html': 'BEGC-103 Question Paper 2026 and Syllabus with Solved PDF',
       'bsoc-113-assignment-english.html': 'BSOC-113 Question Paper 2026 and Solved Assignment 2026-27'
     };
