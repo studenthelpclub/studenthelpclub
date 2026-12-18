@@ -2216,8 +2216,17 @@ function addPyqHero() {
       if (found.length) {
         const list = found.join(', ');
         const line = '<p class="mt-2 text-sm text-white/75" data-shc-pyq-line="1">This page carries the 2026-27 solved assignment (Rs 25 PDF) and IGNOU\'s own term-end question papers for ' + list + '. IGNOU papers checked December 2026.</p>';
+        const mf = f.match(RE);
+        const codeTxt = mf ? (mf[1] + '-' + mf[2]).toUpperCase() : '';
+        const mediumTxt = mf && mf[3] ? 'English' : 'Hindi';
+        const glance = '<div data-shc-glance="1" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-white/85 max-w-2xl">'
+          + '<div><span class="block text-white/50 uppercase text-[10px] tracking-widest">Code</span>' + codeTxt + '</div>'
+          + '<div><span class="block text-white/50 uppercase text-[10px] tracking-widest">Medium</span>' + mediumTxt + '</div>'
+          + '<div><span class="block text-white/50 uppercase text-[10px] tracking-widest">Session</span>2026-27</div>'
+          + '<div><span class="block text-white/50 uppercase text-[10px] tracking-widest">IGNOU papers</span>' + found.length + ' session' + (found.length > 1 ? 's' : '') + '</div>'
+          + '</div>';
         const anchor = h.match(/<p class="mt-4 text-white\/85[^"]*">[\s\S]*?<\/p>/);
-        if (anchor) { h = h.replace(anchor[0], anchor[0] + line); lines++; }
+        if (anchor) { h = h.replace(anchor[0], anchor[0] + line + glance); lines++; }
       }
     }
     if (h !== before) fs.writeFileSync(fp, h);
