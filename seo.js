@@ -2540,6 +2540,7 @@ function addPyqTitle() {
     const cands = [];
     if (hindiTitle) {
       cands.push(cur + ' Question Paper');
+      cands.push(code + ' Question Paper 2026 and Solved Assignment 2026-27');
     } else if (hasSyl) {
       cands.push(code + ' Syllabus, Question Paper and Solved Assignment 2026-27');
       cands.push(code + ' Syllabus, Question Paper and Assignment 2026-27');
