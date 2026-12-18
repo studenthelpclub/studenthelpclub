@@ -2199,14 +2199,21 @@ function courseTidy() {
   const RE = /^([a-z]{3,5})-(\d{1,3})-assignment(-english)?\.html$/;
   const files = fs.readdirSync(ROOT).filter(function (f) { return RE.test(f); });
   const titles = {};
+  const pyq = {};
   for (const f of files) {
     try {
       const h = fs.readFileSync(path.join(ROOT, f), 'utf8');
+      pyq[f] = h.indexOf('data-shc-pyq') >= 0;
       const m = h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
       if (!m) continue;
       const t = m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
       if (t) titles[f] = t;
     } catch (e) {}
+  }
+  const hubByPrefix = {};
+  for (const f of fs.readdirSync(ROOT)) {
+    const hm = f.match(/^([a-z]{3,5})-solved-assignments\.html$/);
+    if (hm) hubByPrefix[hm[1]] = f;
   }
   const HUBS = { bag: 'bag-solved-assignments.html', bam: 'bam-solved-assignments.html', bcomg: 'bcomg-solved-assignments.html', mhd: 'mhd-solved-assignments.html', mps: 'mps-solved-assignments.html', mso: 'mso-solved-assignments.html' };
   let pages = 0, siblings = 0;
@@ -2228,23 +2235,29 @@ function courseTidy() {
     const m = f.match(RE);
     if (m) {
       const prefix = m[1], code = (m[1] + '-' + m[2]).toUpperCase(), eng = !!m[3];
+      const otherFile = files.filter(function (x) {
+        const mm = x.match(RE);
+        return mm && (mm[1] + '-' + mm[2]).toUpperCase() === code && x !== f;
+      })[0];
       const sibs = files.filter(function (x) {
         const mm = x.match(RE);
-        return mm && mm[1] === prefix && x !== f;
+        return mm && mm[1] === prefix && x !== f && x !== otherFile;
       }).sort(function (a, b) {
         const ae = /-english\.html$/.test(a), be = /-english\.html$/.test(b);
         return (ae === eng ? 0 : 1) - (be === eng ? 0 : 1) || a.localeCompare(b);
-      }).slice(0, 10);
+      }).slice(0, otherFile ? 9 : 10);
+      if (otherFile) sibs.unshift(otherFile);
       if (sibs.length) {
         const items = sibs.map(function (s) {
           const mm = s.match(RE);
           const sc = (mm[1] + '-' + mm[2]).toUpperCase();
-          const label = titles[s] || (sc + ' solved assignment');
+          let label = titles[s] || (sc + ' solved assignment');
+          if (pyq[s]) label += ' question paper';
           const medium = mm[3] ? 'English' : 'Hindi';
           return '<li><a class="text-indigo-600 hover:underline" href="/' + s.replace(/\.html$/, '') + '">' +
             label + '</a> <span class="text-xs text-gray-500">(' + medium + ')</span></li>';
         }).join('');
-        const hub = HUBS[prefix];
+        const hub = hubByPrefix[prefix] || HUBS[prefix];
         const hubLink = hub ? '<a class="text-indigo-600 hover:underline" href="/' + hub.replace(/\.html$/, '') + '">All ' +
           prefix.toUpperCase() + ' solved assignments</a> &middot; ' : '';
         const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-related="1" aria-labelledby="shc-related-h">' +
