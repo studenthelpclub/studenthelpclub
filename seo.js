@@ -578,20 +578,36 @@ function addRelatedLinks() {
   }
   const byPrefix = {};
   for (const p of pages) (byPrefix[p.prefix] = byPrefix[p.prefix] || []).push(p);
+  // Sibling of the other medium for the same code, plus a map of which pages carry the
+  // official question-paper section, so the anchor can say so.
+  const byCode = {};
+  for (const p of pages) { byCode[p.code] = byCode[p.code] || {}; byCode[p.code][p.eng ? 'eng' : 'hi'] = p; }
+  const hasPyq = {};
+  for (const p of pages) {
+    try { hasPyq[p.file] = fs2.readFileSync(path2.join(ROOT, p.file), 'utf8').indexOf('data-shc-pyq') >= 0; } catch (e) { hasPyq[p.file] = false; }
+  }
+  // Every programme hub that really exists in the repo, not just the six hard-coded ones.
+  const hubByPrefix = {};
+  for (const f of fs2.readdirSync(ROOT)) {
+    const hm = f.match(/^([a-z]{3,5})-solved-assignments\.html$/);
+    if (hm) hubByPrefix[hm[1]] = f;
+  }
   let done = 0;
   for (const p of pages) {
     const fp = path2.join(ROOT, p.file);
     let h = fs2.readFileSync(fp, 'utf8');
     if (h.indexOf('data-shc-related') >= 0) continue;
     if (h.indexOf('</main>') < 0) continue;
-    const sibs = (byPrefix[p.prefix] || [])
+    const pair = byCode[p.code] || {};
+    const other = p.eng ? pair.hi : pair.eng;
+    const sibsAll = (byPrefix[p.prefix] || [])
       .filter(x => x.file !== p.file)
-      .sort((a, b) => (a.eng === p.eng ? 0 : 1) - (b.eng === p.eng ? 0 : 1) || a.code.localeCompare(b.code))
-      .slice(0, 10);
+      .sort((a, b) => (a.eng === p.eng ? 0 : 1) - (b.eng === p.eng ? 0 : 1) || a.code.localeCompare(b.code));
+    const sibs = (other ? [other].concat(sibsAll.filter(x => x.file !== other.file)) : sibsAll).slice(0, 10);
     if (!sibs.length) continue;
     const items = sibs.map(s => '<li><a class="text-indigo-600 hover:underline" href="/' + s.file.replace(/\.html$/, '') + '">' +
-      s.code + ' Solved Assignment ' + (s.eng ? 'English' : 'Hindi') + ' 2026-27</a></li>').join('');
-    const hub = HUBS[p.prefix];
+      s.code + (hasPyq[s.file] ? ' question paper and solved assignment ' : ' Solved Assignment ') + (s.eng ? 'English' : 'Hindi') + ' 2026-27</a></li>').join('');
+    const hub = hubByPrefix[p.prefix] || HUBS[p.prefix];
     const hubLink = hub ? '<a class="text-indigo-600 hover:underline" href="/' + hub.replace(/\.html$/, '') + '">All ' +
       p.prefix.toUpperCase() + ' solved assignments</a> &middot; ' : '';
     const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-related="1" aria-labelledby="shc-related-h">'
