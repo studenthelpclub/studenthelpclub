@@ -2648,6 +2648,12 @@ function stampCourseLastmod() {
       n++;
       return m.replace('<lastmod>' + d + '</lastmod>', '<lastmod>' + DAY + '</lastmod>');
     });
+  // Course pages build.js had no date for carry no lastmod at all; give them the same day.
+  sm = sm.replace(/<url>(\s*)<loc>(https:\/\/www\.studenthelpclub\.in\/[a-z]{3,5}-\d{1,3}-assignment(?:-english)?)<\/loc>(\s*)<\/url>/g,
+    function (m, a, u, b) {
+      n++;
+      return '<url>' + a + '<loc>' + u + '</loc>' + a + '<lastmod>' + DAY + '</lastmod>' + b + '</url>';
+    });
   if (n) fsS.writeFileSync(smP, sm);
   console.log('SHC sitemap: ' + n + ' course pages stamped ' + DAY);
 }
