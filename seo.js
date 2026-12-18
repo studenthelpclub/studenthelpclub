@@ -2566,8 +2566,16 @@ function addPyqTitle() {
     if (hasPyq) cands.push(code + ' Solved Assignment 2026-27 + Question Paper');
     if (cn) cands.push(code + ' ' + cn + ' Assignment 2026-27');
     cands.push(code + ' Solved Assignment 2026-27');
+    // Pages whose own queries ask for syllabus or question paper rather than the assignment
+    // get a title that names that intent first; every other page leads with the assignment.
+    const OVER = {
+      'begc-107-assignment-english.html': 'BEGC-107 Syllabus, Question Paper and Assignment 2026-27',
+      'begc-103-assignment-english.html': 'BEGC-103 Question Paper 2026 and Syllabus with Solved PDF',
+      'bsoc-113-assignment-english.html': 'BSOC-113 Question Paper 2026 and Solved Assignment 2026-27'
+    };
     let nt = null;
-    for (const c of cands) { if (c && shcWidth(c) <= 60) { nt = c; break; } }
+    if (OVER[f]) nt = OVER[f];
+    if (!nt) for (const c of cands) { if (c && shcWidth(c) <= 60) { nt = c; break; } }
     if (!nt || nt === cur) continue;
     h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + nt + '</title>');
     h = h.replace(/<meta property="og:title" content="[\s\S]*?"\s*\/?>/, '<meta property="og:title" content="' + nt + '">');
