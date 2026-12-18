@@ -2573,6 +2573,53 @@ function addPyqTitle() {
   console.log('SHC pyq title: question paper added to ' + n + ' titles');
 }
 try { addPyqTitle(); } catch (e) { console.log('pyq title skipped: ' + e.message); }
+// 16) Course FAQ. Only questions the page can prove from its own inventory: which sessions it
+// carries, what the solved PDF is, and whether the other medium exists for the code. Pages that
+// already have an FAQ are left alone.
+function addPyqFaq() {
+  const fsF = require('fs'), pathF = require('path');
+  const REF = /^([a-z]{3,5})-(\d{1,3})-assignment(-english)?\.html$/;
+  const SESS = { qpjune2026: 'June 2026', qpdec2025: 'December 2025', qpjune2025: 'June 2025', qpdec2026: 'December 2026' };
+  let n = 0;
+  for (const f of fsF.readdirSync(__dirname)) {
+    const m = f.match(REF);
+    if (!m) continue;
+    const fp = pathF.join(__dirname, f);
+    let h = fsF.readFileSync(fp, 'utf8');
+    if (h.indexOf('data-shc-pyq') < 0) continue;
+    if (h.indexOf('data-shc-faq') >= 0) continue;
+    if (/Frequently asked|अक्सर पूछे/i.test(h)) continue;
+    if (h.indexOf('</main>') < 0) continue;
+    const code = (m[1] + '-' + m[2]).toUpperCase();
+    const eng = !!m[3];
+    const medium = eng ? 'English' : 'Hindi';
+    const otherFile = (eng ? (m[1] + '-' + m[2] + '-assignment.html') : (m[1] + '-' + m[2] + '-assignment-english.html'));
+    const otherExists = fsF.existsSync(pathF.join(__dirname, otherFile));
+    const found = [];
+    const re = /viewFile\/ldd\/(qp[a-z]+\d{4})\//g;
+    let mm;
+    while ((mm = re.exec(h))) { const l = SESS[mm[1]]; if (l && found.indexOf(l) < 0) found.push(l); }
+    if (!found.length) continue;
+    const list = found.join(', ');
+    const qa = [
+      ['Which IGNOU question papers does this page carry?', 'The ' + code + ' term-end papers for ' + list + ', each linked above straight from ignou.ac.in.'],
+      ['What is the solved PDF on this page?', 'A typed PDF answering the 2026-27 assignment questions for ' + code + ', Rs 25, with the first 3 pages free to preview.'],
+      ['Is there a ' + (eng ? 'Hindi' : 'English') + ' medium page for ' + code + '?', otherExists
+        ? 'Yes, ' + code + ' has a ' + (eng ? 'Hindi' : 'English') + ' page as well: <a class="text-indigo-600 underline" href="/' + otherFile.replace(/\.html$/, '') + '">' + code + ' ' + (eng ? 'Hindi' : 'English') + ' medium</a>.'
+        : 'No. Only the ' + medium + ' medium page exists for ' + code + ' on this site.']
+    ];
+    const items = qa.map(function (p) {
+      return '<div class="mb-3"><h3 class="font-bold text-slate-900">' + p[0] + '</h3><p class="text-slate-700">' + p[1] + '</p></div>';
+    }).join('');
+    const block = '<section data-shc-faq="1"><h2 class="text-2xl font-black uppercase italic">Frequently asked questions</h2>' + items + '</section>\n';
+    h = h.replace('</main>', block + '</main>');
+    fsF.writeFileSync(fp, h);
+    n++;
+  }
+  console.log('SHC course FAQ: added to ' + n + ' pages');
+}
+try { addPyqFaq(); } catch (e) { console.log('course FAQ skipped: ' + e.message); }
+
 
 try { addOfficialLink(); } catch (e) { console.log('official link skipped: ' + e.message); }
 
