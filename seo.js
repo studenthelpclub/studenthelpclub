@@ -2532,24 +2532,29 @@ function addPyqTitle() {
     const tm = h.match(/<title>([\s\S]*?)<\/title>/);
     if (!tm) continue;
     const cur = tm[1];
-    if (/question paper/i.test(cur) && /syllabus/i.test(cur)) continue;
     const m = f.match(REQ);
     const code = (m[1] + '-' + m[2]).toUpperCase();
-    const hindiTitle = /[\u0900-\u097F]/.test(cur);
+    // Course name from the H1 (the hero pass has already appended " Question Paper").
+    let cn = '';
+    const h1m = h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
+    if (h1m) {
+      cn = h1m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      cn = cn.replace(new RegExp('^' + code.replace('-', '\\-') + '\\s*', 'i'), '').replace(/\s*Question Paper\s*$/i, '').trim();
+    }
+    if (/question paper/i.test(cur) && /syllabus/i.test(cur) && cn && cur.indexOf(cn) >= 0) continue;
     const hasSyl = /syllabus/i.test(h);
     const cands = [];
-    if (hindiTitle) {
-      cands.push(cur + ' Question Paper');
-      cands.push(code + ' Question Paper 2026 and Solved Assignment 2026-27');
-    } else if (hasSyl) {
-      cands.push(code + ' Syllabus, Question Paper and Solved Assignment 2026-27');
-      cands.push(code + ' Syllabus, Question Paper and Assignment 2026-27');
-    } else {
-      cands.push(code + ' Question Paper 2026 and Solved Assignment 2026-27');
-      cands.push(cur + ' Question Paper');
+    if (cn) {
+      if (hasSyl) cands.push(code + ' ' + cn + ' Syllabus and Question Paper 2026-27');
+      cands.push(code + ' ' + cn + ' Question Paper 2026-27');
+      cands.push(code + ' ' + cn + ' Question Paper');
     }
+    if (hasSyl) {
+      cands.push(code + ' Syllabus, Question Paper and Assignment 2026-27');
+    }
+    cands.push(code + ' Question Paper 2026 and Solved Assignment 2026-27');
     let nt = null;
-    for (const c of cands) { if (shcWidth(c) <= 60) { nt = c; break; } }
+    for (const c of cands) { if (c && shcWidth(c) <= 60) { nt = c; break; } }
     if (!nt) continue;
     h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + nt + '</title>');
     h = h.replace(/<meta property="og:title" content="[\s\S]*?"\s*\/?>/, '<meta property="og:title" content="' + nt + '">');
