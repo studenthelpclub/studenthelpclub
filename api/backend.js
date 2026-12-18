@@ -873,10 +873,16 @@ module.exports = async (req, res) => {
       // One payment must produce one set of order rows. The Razorpay webhook and this call both
       // reach the same payment, so if the record is already marked paid the rows exist: say yes
       // and write nothing.
+      let priorStatus = null;
       try {
         const paidSnap = await db.collection('pending_orders').doc(razorpay_order_id).get();
         const paidData = paidSnap.exists ? paidSnap.data() : null;
-        if (paidData && (paidData.status === 'paid' || paidData.status === 'paid_unclaimed')) {
+        if (paidData) priorStatus = String(paidData.status || '');
+        // 'paid' means the rows are already there: whichever path got here first wrote them.
+        // 'paid_unclaimed' is different: the webhook kept a guest's captured payment but could
+        // not turn it into an order because there was no account yet. That record must NOT
+        // short-circuit, because this call is the claim that writes the rows.
+        if (priorStatus === 'paid') {
           return res.status(200).json({ success: true, duplicate: true });
         }
       } catch (e) {
@@ -887,8 +893,10 @@ module.exports = async (req, res) => {
         ? items
         : (Array.isArray(itemIds) ? itemIds.map(id => ({ id })) : []);
 
+      if (!uid) return res.status(400).json({ error: 'Sign in to claim this payment.' });
       const userRef = db.collection('users').doc(uid);
       const userDoc = await userRef.get();
+      if (!userDoc.exists) return res.status(400).json({ error: 'Account not found for this payment.' });
       const user = userDoc.data();
 
       const expiresAt = new Date();
@@ -924,6 +932,8 @@ module.exports = async (req, res) => {
         await db.collection('pending_orders').doc(razorpay_order_id).set({
           status: 'paid',
           paidBy: 'client',
+          claimedFrom: priorStatus || 'created',
+          uid,
           razorpayPaymentId: razorpay_payment_id,
           paidAt: admin.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
@@ -1047,6 +1057,22 @@ module.exports = async (req, res) => {
 
       const intentItems = Array.isArray(pending.items) ? pending.items : [];
       const uid = pending.uid || null;
+
+      // A captured payment with nothing recorded to deliver cannot become an order. Say so
+      // instead of marking it paid: 'paid' tells every later claim the rows exist.
+      if (!intentItems.length) {
+        await pendingRef.set({
+          status: 'paid_no_items',
+          razorpayPaymentId: payment.id || null,
+          paidAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        console.error('razorpay-webhook: payment ' + payment.id + ' for order ' + orderId + ' has no items recorded');
+        if (eventId) await db.collection('webhook_events').doc(eventId).set({
+          type: eventType, orderId, handled: 'paid, no items',
+          receivedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        return res.status(200).json({ ok: true, noItems: true });
+      }
 
       if (!uid) {
         // A guest paid before signing in. The payment is safe here and the page claims it on
