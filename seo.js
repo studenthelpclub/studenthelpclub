@@ -2561,17 +2561,21 @@ function addPyqTitle() {
       cn = cn.replace(new RegExp('^' + code.replace('-', '\\-') + '\\s*', 'i'), '')
              .replace(/\s*(Question Paper|Solved Assignment)\s*$/i, '').trim();
     }
-    // One shape for every course page: code, subject name where it fits, then
-    // "Solved Assignment 2026-27" and the medium as a word. No "Question Paper" in any title,
-    // no " - English" suffix, and 60 characters is a hard limit: if the subject name does not
-    // fit, the subject goes, never the year or the medium.
-    const medium = m[3] ? 'English' : 'Hindi';
-    const base = ' Solved Assignment 2026-27 ' + medium;
     const cands = [];
-    if (cn) cands.push(code + ' ' + cn + base);
-    cands.push(code + base);
+    if (cn) cands.push(code + ' ' + cn + ' Solved Assignment 2026-27');
+    if (hasPyq) cands.push(code + ' Solved Assignment 2026-27 + Question Paper');
+    if (cn) cands.push(code + ' ' + cn + ' Assignment 2026-27');
+    cands.push(code + ' Solved Assignment 2026-27');
+    // Pages whose own queries ask for syllabus or question paper rather than the assignment
+    // get a title that names that intent first; every other page leads with the assignment.
+    const OVER = {
+      'begc-107-assignment-english.html': 'BEGC-107 Question Paper and Solved Assignment 2026-27',
+      'begc-103-assignment-english.html': 'BEGC-103 Question Paper 2026 and Syllabus with Solved PDF',
+      'bsoc-113-assignment-english.html': 'BSOC-113 Question Paper 2026 and Solved Assignment 2026-27'
+    };
     let nt = null;
-    for (const c of cands) { if (c && shcWidth(c) <= 60) { nt = c; break; } }
+    if (OVER[f]) nt = OVER[f];
+    if (!nt) for (const c of cands) { if (c && shcWidth(c) <= 60) { nt = c; break; } }
     if (!nt || nt === cur) continue;
     h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + nt + '</title>');
     h = h.replace(/<meta property="og:title" content="[\s\S]*?"\s*\/?>/, '<meta property="og:title" content="' + nt + '">');
@@ -2627,6 +2631,28 @@ function addPyqFaq() {
   console.log('SHC course FAQ: added to ' + n + ' pages');
 }
 try { addPyqFaq(); } catch (e) { console.log('course FAQ skipped: ' + e.message); }
+// 17) Sitemap freshness for course pages. Their titles, H1s, paper sections and FAQs all
+// changed on 18 Dec 2026, so that is their real lastmod. build.js never stamps the deploy
+// date, and this only moves a date forward to a day the page actually changed, so it is
+// idempotent and does not claim freshness the page does not have.
+function stampCourseLastmod() {
+  const fsS = require('fs'), pathS = require('path');
+  const smP = pathS.join(__dirname, 'sitemap.xml');
+  if (!fsS.existsSync(smP)) return;
+  const DAY = '2026-12-18';
+  let sm = fsS.readFileSync(smP, 'utf8');
+  let n = 0;
+  sm = sm.replace(/<url>\s*<loc>https:\/\/www\.studenthelpclub\.in\/([a-z]{3,5}-\d{1,3}-assignment(?:-english)?)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g,
+    function (m, slug, d) {
+      if (d >= DAY) return m;
+      n++;
+      return m.replace('<lastmod>' + d + '</lastmod>', '<lastmod>' + DAY + '</lastmod>');
+    });
+  if (n) fsS.writeFileSync(smP, sm);
+  console.log('SHC sitemap: ' + n + ' course pages stamped ' + DAY);
+}
+try { stampCourseLastmod(); } catch (e) { console.log('sitemap stamp skipped: ' + e.message); }
+
 
 
 try { addOfficialLink(); } catch (e) { console.log('official link skipped: ' + e.message); }
