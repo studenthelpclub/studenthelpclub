@@ -27,6 +27,23 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet"/>
 <style>
   body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fdfdfd; scroll-behavior: smooth; overflow-x: hidden; }
+  /* Phone widths only: the hero used to fill a whole phone screen before a single
+     assignment was visible. Nothing here applies above 640px, so desktop is unchanged. */
+  .shc-m-only { display: none; }
+  @media (max-width: 640px) {
+    #main-content { padding-top: 12px !important; padding-bottom: 12px !important; }
+    .offer-banner { padding: 16px 14px !important; border-radius: 22px !important; border-width: 4px !important; margin-bottom: 12px !important; }
+    .offer-banner h1 { font-size: 20px !important; line-height: 1.15 !important; margin-bottom: 6px !important; }
+    .offer-banner > p { margin-bottom: 6px !important; }
+    .offer-banner > p.text-xl { font-size: 17px !important; }
+    .offer-banner .mt-5 { margin-top: 10px !important; gap: 8px !important; }
+    .offer-banner .mt-5 a, .offer-banner .mt-5 button { padding: 8px 12px !important; font-size: 9px !important; }
+    .offer-banner > p:last-child { margin-top: 8px !important; }
+    .shc-m-hide { display: none !important; }
+    .shc-d-only { display: none !important; }
+    .shc-m-only { display: inline !important; }
+    #courseGrid { margin-bottom: 12px !important; }
+  }
   .offer-banner { background: linear-gradient(135deg, #d32f2f 0%, #a81d1d 100%); border-radius: 40px; padding: 50px 30px; color: white; text-align: center; position: relative; overflow: hidden; border: 6px solid white; box-shadow: 0 30px 60px -12px rgba(211, 47, 47, 0.3); }
   .swipe-container { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 12px; scrollbar-width: none; }
   .swipe-container::-webkit-scrollbar { display: none; }
@@ -136,18 +153,18 @@ window.shcItems = function (items) {
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8" id="main-content">
   <div class="offer-banner mb-10">
-    <p class="text-[10px] font-black uppercase tracking-[0.3em] mb-2 opacity-90">100% Automated Instant PDF Download + Video Guide</p>
+    <p class="shc-m-hide text-[10px] font-black uppercase tracking-[0.3em] mb-2 opacity-90">100% Automated Instant PDF Download + Video Guide</p>
     <h1 class="text-3xl md:text-5xl font-black italic uppercase tracking-tighter mb-4">IGNOU <span class="text-yellow-400">Study PDFs</span></h1>
     <p class="text-xl md:text-3xl font-black mb-3">₹25 <span class="text-sm md:text-base font-bold opacity-90">per solved assignment PDF</span></p>
     <p class="text-xs md:text-sm font-bold mb-4"><a class="inline-block border-b-2 border-white/70 pb-0.5 hover:text-yellow-400 hover:border-yellow-400" href="/all-courses">Browse all course codes (Hindi &amp; English)</a></p>
-    <p class="text-xs font-bold opacity-95 max-w-xl mx-auto">Join our Telegram & WhatsApp channel for Daily Promo Codes! Cyber Cafe owners get instant Wallet & Bulk Download access.</p>
+    <p class="shc-m-hide text-xs font-bold opacity-95 max-w-xl mx-auto">Join our Telegram & WhatsApp channel for Daily Promo Codes! Cyber Cafe owners get instant Wallet & Bulk Download access.</p>
     <div class="mt-5 flex flex-wrap justify-center gap-3">
       <a href="/assignment-checklist" class="bg-white/10 border-2 border-white/70 text-white px-5 py-2.5 rounded-full font-black text-[10px] uppercase tracking-wider hover:bg-white hover:text-slate-900 transition"><i class="fas fa-clipboard-check mr-1"></i> Free PDF Checklist</a>
-      <a href="https://t.me/studenthelpclub" target="_blank" class="bg-white text-slate-900 px-5 py-2.5 rounded-full font-black text-[10px] uppercase tracking-wider hover:bg-yellow-400 transition"><i class="fab fa-telegram text-blue-500 mr-1"></i> Get Daily Promo Code</a>
+      <a href="https://t.me/studenthelpclub" target="_blank" class="shc-m-hide bg-white text-slate-900 px-5 py-2.5 rounded-full font-black text-[10px] uppercase tracking-wider hover:bg-yellow-400 transition"><i class="fab fa-telegram text-blue-500 mr-1"></i> Get Daily Promo Code</a>
       <button onclick="toggleLoginModal()" class="bg-yellow-400 text-slate-900 px-5 py-2.5 rounded-full font-black text-[10px] uppercase tracking-wider hover:bg-white transition"><i class="fas fa-gift mr-1"></i> Refer & Earn ₹10</button>
     </div>
-    <p class="text-xs md:text-sm font-bold opacity-95 max-w-2xl mx-auto leading-relaxed px-4 mt-4">Explore study and reference PDFs for IGNOU courses. Check the course code, academic session, medium and format before ordering. Use the material to understand answers and write your own work.</p>
-    <p class="text-xs mt-3 opacity-95 max-w-2xl mx-auto">Student Help Club is independent and is not affiliated with, endorsed by or an official portal of IGNOU. No marks or results are guaranteed.</p>
+    <p class="text-xs md:text-sm font-bold opacity-95 max-w-2xl mx-auto leading-relaxed px-4 mt-4"><span class="shc-d-only">Explore study and reference PDFs for IGNOU courses. Check the course code, academic session, medium and format before ordering. Use the material to understand answers and write your own work.</span><span class="shc-m-only">IGNOU study PDFs, ₹25 each. Check the code, session and medium before you order.</span></p>
+    <p class="text-xs mt-3 opacity-95 max-w-2xl mx-auto"><span class="shc-d-only">Student Help Club is independent and is not affiliated with, endorsed by or an official portal of IGNOU. No marks or results are guaranteed.</span><span class="shc-m-only">Independent service, not affiliated with IGNOU. No marks or results are guaranteed.</span></p>
   </div>
 
   <!-- DYNAMIC COURSE FILTER CHIPS -->
