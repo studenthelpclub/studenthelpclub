@@ -2186,6 +2186,46 @@ function addGuideCourseLinks() {
   console.log('SHC guide links: added to ' + done + ' guide pages');
 }
 try { addGuideCourseLinks(); } catch (e) { console.log('guide links skipped: ' + e.message); }
+// 14) Question-paper hero. On pages that carry the official IGNOU paper links, the H1 and the
+// first screen should answer all three intents (assignment, papers, session), because that is
+// what the query asks and what the pages ranking above us do. The freshness line is printed
+// only for pages whose paper links were downloaded and size-checked when they were added.
+function addPyqHero() {
+  const fs = require('fs'), path = require('path');
+  const RE = /^([a-z]{3,5})-(\d{1,3})-assignment(-english)?\.html$/;
+  const SESS = { qpjune2026: 'June 2026', qpdec2025: 'December 2025', qpjune2025: 'June 2025', qpdec2026: 'December 2026' };
+  let h1s = 0, lines = 0;
+  for (const f of fs.readdirSync(ROOT)) {
+    if (!RE.test(f)) continue;
+    const fp = path.join(ROOT, f);
+    let h = fs.readFileSync(fp, 'utf8');
+    if (h.indexOf('data-shc-pyq') < 0) continue;
+    const before = h;
+    // a) H1 carries the words the query uses
+    const h1m = h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
+    if (h1m && h1m[1].indexOf('Question Paper') < 0) {
+      h = h.replace(/(<h1[^>]*>)([\s\S]*?)(<\/h1>)/, function (m, a, b, c) { return a + b + ' Question Paper' + c; });
+      h1s++;
+    }
+    // b) one honest line under the intro: what the page holds and when the papers were checked
+    if (h.indexOf('data-shc-pyq-line') < 0) {
+      const found = [];
+      const re = /viewFile\/ldd\/(qp[a-z]+\d{4})\//g;
+      let mm;
+      while ((mm = re.exec(h))) { const label = SESS[mm[1]]; if (label && found.indexOf(label) < 0) found.push(label); }
+      if (found.length) {
+        const list = found.join(', ');
+        const line = '<p class="mt-2 text-sm text-white/75" data-shc-pyq-line="1">This page carries the 2026-27 solved assignment (Rs 25 PDF) and IGNOU\'s own term-end question papers for ' + list + '. IGNOU papers checked December 2026.</p>';
+        const anchor = h.match(/<p class="mt-4 text-white\/85[^"]*">[\s\S]*?<\/p>/);
+        if (anchor) { h = h.replace(anchor[0], anchor[0] + line); lines++; }
+      }
+    }
+    if (h !== before) fs.writeFileSync(fp, h);
+  }
+  console.log('SHC pyq hero: H1 updated on ' + h1s + ' pages, first-screen line on ' + lines);
+}
+try { addPyqHero(); } catch (e) { console.log('pyq hero skipped: ' + e.message); }
+
 
 // 10) Course-page tidy, gated to one family per deploy.
 // - the repeated "Answer starts on page N of the PDF." line under every question becomes a
