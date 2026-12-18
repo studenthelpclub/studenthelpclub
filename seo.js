@@ -2203,9 +2203,15 @@ function addPyqHero() {
     const before = h;
     // a) H1 carries the words the query uses
     const h1m = h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
-    if (h1m && h1m[1].indexOf('Question Paper') < 0) {
-      h = h.replace(/(<h1[^>]*>)([\s\S]*?)(<\/h1>)/, function (m, a, b, c) { return a + b + ' Question Paper' + c; });
-      h1s++;
+    if (h1m) {
+      // The page sells a solved assignment, so the H1 must say assignment. Question paper is
+      // the H2 of the papers section and a secondary phrase in the title, never the H1.
+      let h1txt = h1m[1].replace(/\s*Question Paper\s*$/i, '');
+      if (!/assignment|असाइनमेंट/i.test(h1txt)) h1txt = h1txt + ' Solved Assignment';
+      if (h1txt !== h1m[1]) {
+        h = h.replace(/(<h1[^>]*>)([\s\S]*?)(<\/h1>)/, function (m, a, b, c) { return a + h1txt + c; });
+        h1s++;
+      }
     }
     // b) one honest line under the intro: what the page holds and when the papers were checked
     if (h.indexOf('data-shc-pyq-line') < 0) {
@@ -2548,19 +2554,18 @@ function addPyqTitle() {
     const h1m = h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
     if (h1m) {
       cn = h1m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-      cn = cn.replace(new RegExp('^' + code.replace('-', '\\-') + '\\s*', 'i'), '').replace(/\s*Question Paper\s*$/i, '').trim();
+      cn = cn.replace(new RegExp('^' + code.replace('-', '\\-') + '\\s*', 'i'), '').replace(/\s*(Question Paper|Solved Assignment)\s*$/i, '').trim();
     }
     if (/question paper/i.test(cur) && /syllabus/i.test(cur) && cn && cur.indexOf(cn) >= 0) continue;
     const hasSyl = /syllabus/i.test(h);
     const cands = [];
     if (cn) {
-      if (hasSyl) cands.push(code + ' ' + cn + ' Syllabus and Question Paper 2026-27');
-      cands.push(code + ' ' + cn + ' Question Paper 2026-27');
-      cands.push(code + ' ' + cn + ' Question Paper');
+      cands.push(code + ' ' + cn + ' Solved Assignment 2026-27');
+      cands.push(code + ' ' + cn + ' Assignment 2026-27');
     }
-    if (hasSyl) {
-      cands.push(code + ' Syllabus, Question Paper and Assignment 2026-27');
-    }
+    cands.push(code + ' Solved Assignment 2026-27 + Question Paper');
+    if (hasSyl) cands.push(code + ' Syllabus, Question Paper and Assignment 2026-27');
+    cands.push(code + ' Assignment 2026-27: Question Paper and Answers');
     cands.push(code + ' Question Paper 2026 and Solved Assignment 2026-27');
     let nt = null;
     for (const c of cands) { if (c && shcWidth(c) <= 60) { nt = c; break; } }
