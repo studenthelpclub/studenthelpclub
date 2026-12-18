@@ -2517,6 +2517,40 @@ try { shcInjectGtm(); } catch (e) { console.log('gtm second pass skipped: ' + e.
 // Title and description pass, after every page has been written.
 try { applyTitleDescFix(); } catch (e) { console.log('title/description fix skipped: ' + e.message); }
 try { applyOnpageTitlePass(); } catch (e) { console.log('on-page title pass skipped: ' + e.message); }
+// 15) Question-paper title. Runs after the hand-written titles, so a deliberate title is kept
+// when it already says question paper or when " Question Paper" still fits in 60 characters.
+// Pages without the verified paper section are never touched.
+function addPyqTitle() {
+  const fsQ = require('fs'), pathQ = require('path');
+  const REQ = /^([a-z]{3,5})-(\d{1,3})-assignment(-english)?\.html$/;
+  let n = 0;
+  for (const f of fsQ.readdirSync(__dirname)) {
+    if (!REQ.test(f)) continue;
+    const fp = pathQ.join(__dirname, f);
+    let h = fsQ.readFileSync(fp, 'utf8');
+    if (h.indexOf('data-shc-pyq') < 0) continue;
+    const tm = h.match(/<title>([\s\S]*?)<\/title>/);
+    if (!tm) continue;
+    const cur = tm[1];
+    if (/question paper/i.test(cur)) continue;
+    const m = f.match(REQ);
+    const code = (m[1] + '-' + m[2]).toUpperCase();
+    let nt = null;
+    if (shcWidth(cur + ' Question Paper') <= 60) nt = cur + ' Question Paper';
+    else {
+      const alt = code + ' Question Paper 2026 and Solved Assignment 2026-27';
+      if (shcWidth(alt) <= 60) nt = alt;
+    }
+    if (!nt) continue;
+    h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + nt + '</title>');
+    h = h.replace(/<meta property="og:title" content="[\s\S]*?"\s*\/?>/, '<meta property="og:title" content="' + nt + '">');
+    fsQ.writeFileSync(fp, h);
+    n++;
+  }
+  console.log('SHC pyq title: question paper added to ' + n + ' titles');
+}
+try { addPyqTitle(); } catch (e) { console.log('pyq title skipped: ' + e.message); }
+
 try { addOfficialLink(); } catch (e) { console.log('official link skipped: ' + e.message); }
 
 // 14) Placeholder course names in page bodies. Nine MEG pages and mps-101 went out with
