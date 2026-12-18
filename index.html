@@ -1396,8 +1396,23 @@ window.shcItems = function (items) {
             localStorage.removeItem('pending_cart_payment');
             cart = []; appliedPromo = { code: null, discount: 0, promoDoc: null }; localStorage.removeItem('shc_cart_v2'); invalidatePreOrder(); updateCartUI();
             showSuccessPopup("🚀 Payment Verified! Opening Dashboard...");
-          } else { 
-            alert("Payment verification failed. Contact support."); 
+          } else {
+            // The money left the account, so the receipt must not leave the browser with it.
+            // Keep it and retry once; if the retry also fails the buyer is told it is safe.
+            localStorage.setItem('pending_cart_payment', JSON.stringify({ response, items: cart, amount: adjustedAmountPaise }));
+            await new Promise(r => setTimeout(r, 2000));
+            const retry = await fetch('/api/backend?action=verify-cart-payment', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ...response, uid: currentUser.uid, fingerprint: fp, items: cart })
+            }).catch(() => null);
+            if (retry && retry.ok) {
+              localStorage.removeItem('pending_cart_payment');
+              cart = []; appliedPromo = { code: null, discount: 0, promoDoc: null }; localStorage.removeItem('shc_cart_v2'); invalidatePreOrder(); updateCartUI();
+              showSuccessPopup("🚀 Payment Verified! Opening Dashboard...");
+            } else {
+              alert("Your payment is safe. We could not open your PDFs just now: reload this page and sign in again, and message us on WhatsApp if they still do not appear.");
+            }
           }
         },
         theme: { color: "#d32f2f" }
@@ -1560,9 +1575,14 @@ window.shcItems = function (items) {
         if (vRes.ok) {
           const paid = Number(amount) > 0 ? Number(amount) / 100 : (items || []).reduce((s, c) => s + (Number(c.price) || 0), 0);
           window.shcTrack('purchase', { transaction_id: response.razorpay_order_id, currency: 'INR', value: paid, items: window.shcItems(items) });
+          // Only drop the receipt once the server says the order is written. A failed claim
+          // must stay here, or the payment is left with nothing pointing at it.
+          localStorage.removeItem('pending_cart_payment');
+          localStorage.removeItem('shc_cart_v2');
+        } else {
+          console.error('claim of the pending payment failed:', vRes.status);
+          alert('Your payment is safe. We could not open your PDFs just now: please reload this page, and message us on WhatsApp if they still do not appear.');
         }
-        localStorage.removeItem('pending_cart_payment');
-        localStorage.removeItem('shc_cart_v2');
       } catch(e) { console.error(e); }
     }
     window.location.href = "dashboard.html";
