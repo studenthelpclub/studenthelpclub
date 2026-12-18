@@ -2561,21 +2561,17 @@ function addPyqTitle() {
       cn = cn.replace(new RegExp('^' + code.replace('-', '\\-') + '\\s*', 'i'), '')
              .replace(/\s*(Question Paper|Solved Assignment)\s*$/i, '').trim();
     }
+    // One shape for every course page: code, subject name where it fits, then
+    // "Solved Assignment 2026-27" and the medium as a word. No "Question Paper" in any title,
+    // no " - English" suffix, and 60 characters is a hard limit: if the subject name does not
+    // fit, the subject goes, never the year or the medium.
+    const medium = m[3] ? 'English' : 'Hindi';
+    const base = ' Solved Assignment 2026-27 ' + medium;
     const cands = [];
-    if (cn) cands.push(code + ' ' + cn + ' Solved Assignment 2026-27');
-    if (hasPyq) cands.push(code + ' Solved Assignment 2026-27 + Question Paper');
-    if (cn) cands.push(code + ' ' + cn + ' Assignment 2026-27');
-    cands.push(code + ' Solved Assignment 2026-27');
-    // Pages whose own queries ask for syllabus or question paper rather than the assignment
-    // get a title that names that intent first; every other page leads with the assignment.
-    const OVER = {
-      'begc-107-assignment-english.html': 'BEGC-107 Question Paper and Solved Assignment 2026-27',
-      'begc-103-assignment-english.html': 'BEGC-103 Question Paper 2026 and Syllabus with Solved PDF',
-      'bsoc-113-assignment-english.html': 'BSOC-113 Question Paper 2026 and Solved Assignment 2026-27'
-    };
+    if (cn) cands.push(code + ' ' + cn + base);
+    cands.push(code + base);
     let nt = null;
-    if (OVER[f]) nt = OVER[f];
-    if (!nt) for (const c of cands) { if (c && shcWidth(c) <= 60) { nt = c; break; } }
+    for (const c of cands) { if (c && shcWidth(c) <= 60) { nt = c; break; } }
     if (!nt || nt === cur) continue;
     h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + nt + '</title>');
     h = h.replace(/<meta property="og:title" content="[\s\S]*?"\s*\/?>/, '<meta property="og:title" content="' + nt + '">');
