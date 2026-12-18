@@ -1525,7 +1525,7 @@ const TITLE_DESC_FIX = {
     "d": "BRL-010 assignment (English medium) 2026-27 solved, every question answered, Rs 25, instant download after payment. Searched BSRGL010? This is the BRL-010 page."
   },
   "begc-109-assignment-english": {
-    "t": "BEGC-109 British Romantic Lit Solved Assignment 2026-27",
+    "t": "BEGC-109 Assignment 2026-27 Solved: British Romantic Lit",
     "d": "BEGC-109 assignment (English medium) 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
   },
   "bsoc-132-assignment": {
