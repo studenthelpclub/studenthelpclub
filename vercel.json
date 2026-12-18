@@ -1,5 +1,5 @@
 {
-  "buildCommand": "node build.js && node optimize.js && node seo.js",
+  "buildCommand": "node build.js && node optimize.js && node seo.js && node seo-dedupe-titles.js",
   "outputDirectory": ".",
   "cleanUrls": true,
   "trailingSlash": false,
