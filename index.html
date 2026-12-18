@@ -45,7 +45,7 @@ window.addEventListener('load',function(){setTimeout(function(){(window.requestI
   .reviews-section { padding: 32px 0 8px; border-top: 1px solid #f1f5f9; }
   .review-card { background: white; border: 1px solid #f1f5f9; border-radius: 24px; padding: 30px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.04); display: flex; flex-direction: column; justify-content: space-between; min-height: 200px; }
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "EducationalOrganization", "@id": "https://www.studenthelpclub.in/#organization", "name": "Student Help Club", "alternateName": ["StudentHelpClub", "Studenthelpclub", "Students Help Club", "Student Helpclub", "SHC", "SHC IGNOU", "Student Help Club IGNOU"], "url": "https://www.studenthelpclub.in/", "description": "Independent study and reference service for IGNOU learners: study guides and reference study PDFs. Not affiliated with IGNOU.", "contactPoint": [{"@type": "ContactPoint", "contactType": "customer support", "telephone": "+91 9776986830", "availableLanguage": ["English", "Hindi"], "email": "support@studenthelpclub.in"}], "areaServed": "IN", "knowsAbout": ["IGNOU study guides", "IGNOU assignments", "IGNOU term end exam preparation"], "logo": {"@type": "ImageObject", "url": "https://www.studenthelpclub.in/apple-touch-icon.png", "width": 180, "height": 180}, "sameAs": ["https://www.youtube.com/@vishalhelpclub", "https://t.me/studenthelpclub"]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "@id": "https://www.studenthelpclub.in/#website", "name": "Student Help Club", "alternateName": ["StudentHelpClub", "Studenthelpclub", "Students Help Club", "Student Helpclub", "SHC", "SHC IGNOU", "Student Help Club IGNOU"], "url": "https://www.studenthelpclub.in/", "inLanguage": "en-IN", "publisher": {"@id": "https://www.studenthelpclub.in/#organization"}}</script><script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "EducationalOrganization", "@id": "https://www.studenthelpclub.in/#organization", "name": "Student Help Club", "alternateName": ["StudentHelpClub", "Studenthelpclub", "Students Help Club", "Student Helpclub", "SHC", "SHC IGNOU", "Student Help Club IGNOU"], "url": "https://www.studenthelpclub.in/", "description": "Independent study and reference service for IGNOU learners: study guides and reference study PDFs. Not affiliated with IGNOU.", "contactPoint": [{"@type": "ContactPoint", "contactType": "customer support", "telephone": "+91 9776986830", "availableLanguage": ["English", "Hindi"]}], "areaServed": "IN", "knowsAbout": ["IGNOU study guides", "IGNOU assignments", "IGNOU term end exam preparation"]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "@id": "https://www.studenthelpclub.in/#website", "name": "Student Help Club", "alternateName": ["StudentHelpClub", "Studenthelpclub", "Students Help Club", "Student Helpclub", "SHC", "SHC IGNOU", "Student Help Club IGNOU"], "url": "https://www.studenthelpclub.in/", "inLanguage": "en-IN", "publisher": {"@id": "https://www.studenthelpclub.in/#organization"}}</script><script>
 /* SHC conversion tracking: add_to_cart, begin_checkout, purchase.
    Pushes each event to the dataLayer for GTM and also sends it to GA4 directly,
    because the GTM container holds only the Google Tag and no event tags yet.
@@ -115,7 +115,7 @@ window.shcItems = function (items) {
     <nav class="flex items-center gap-2 sm:gap-3">
       <button class="p-2.5 text-gray-500 hover:text-[#d32f2f] transition" title="Search Subject" onclick="toggleSearch()"><i class="fas fa-search text-lg"></i></button>
       
-      <button id="headerAuthBtn" class="bg-slate-900 text-white px-3.5 sm:px-4 py-2.5 rounded-xl font-black uppercase text-[9px] tracking-widest hover:bg-[#d32f2f] transition flex items-center gap-2" onclick="toggleLoginModal()">
+      <button id="headerAuthBtn" class="bg-slate-900 text-white px-3.5 sm:px-4 py-2.5 rounded-xl font-black uppercase text-[9px] tracking-widest hover:bg-[#d32f2f] transition flex items-center gap-2" onclick="startGoogleSignIn()">
         <i class="fas fa-user"></i> <span id="headerAuthText">Cafe / Student Login</span>
       </button>
 
@@ -477,7 +477,7 @@ window.shcItems = function (items) {
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
   import { getFirestore, collection, getDoc, getDocs, doc, setDoc, onSnapshot, increment, query, where, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-  import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+  import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithCredential, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
   const firebaseConfig = { apiKey: "AIzaSyADB27lDGXm0g52dEErHUpPse-omSH1pA8", authDomain: "ignou-web.firebaseapp.com", projectId: "ignou-web", storageBucket: "ignou-web.firebasestorage.app", messagingSenderId: "854950506403", appId: "1:854950506403:web:941a56126a36fd3f9d7416" };
   const app = initializeApp(firebaseConfig);
@@ -1501,34 +1501,99 @@ window.shcItems = function (items) {
   });
 
   // GOOGLE SIGN IN & PROFILE COMPLETION
-  document.getElementById('googleSignInBtn').addEventListener('click', async () => {
-    try {
-      const res = await signInWithPopup(auth, provider);
-      tempGoogleUser = res.user;
-      const fp = await getDeviceFootprint();
-      const refCode = localStorage.getItem('shc_referred_by');
+  // Every entry into the account ends here: the popup, the redirect that takes over when a
+  // popup is blocked, and the One Tap prompt when it is configured. One tap on "Continue with
+  // Google" is the whole sign-in for a returning buyer.
+  async function finishGoogleSignIn(user) {
+    if (!user) return;
+    tempGoogleUser = user;
+    const fp = await getDeviceFootprint();
+    const refCode = localStorage.getItem('shc_referred_by');
 
-      const check = await fetch('/api/backend?action=verify-device', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uid: tempGoogleUser.uid, email: tempGoogleUser.email, name: tempGoogleUser.displayName, fingerprint: fp, refCode })
-      });
-      const d = await check.json();
+    const check = await fetch('/api/backend?action=verify-device', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uid: user.uid, email: user.email, name: user.displayName, fingerprint: fp, refCode })
+    });
+    const d = await check.json();
 
-      if (!check.ok) { await auth.signOut(); alert(d.error); return; }
+    if (!check.ok) { await auth.signOut(); alert(d.error); return; }
 
-      if (d.isNewUser || !d.hasProfile) {
-        document.getElementById('googleLoginSection').classList.add('hidden');
-        document.getElementById('extraDetailsSection').classList.remove('hidden');
-        document.getElementById('signupName').value = tempGoogleUser.displayName || '';
-      } else {
-        checkPendingPaymentAndRedirect(tempGoogleUser.uid, fp);
-      }
-    } catch (err) {
-      console.error(err);
-      alert("Login failed. Please try again.");
+    if (d.isNewUser || !d.hasProfile) {
+      const modal = document.getElementById('loginModal');
+      if (modal.classList.contains('hidden')) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+      document.getElementById('googleLoginSection').classList.add('hidden');
+      document.getElementById('extraDetailsSection').classList.remove('hidden');
+      document.getElementById('signupName').value = user.displayName || '';
+    } else {
+      checkPendingPaymentAndRedirect(user.uid, fp);
     }
-  });
+  }
+
+  // One tap on the header button is the whole sign-in: it opens Google directly instead of a
+  // modal with a second button inside it. The modal is still there for the profile step a new
+  // buyer has to fill in, and it is opened if a popup is blocked in a way we cannot work around.
+  window.startGoogleSignIn = async () => {
+    if (currentUser) { window.location.href = 'dashboard.html'; return; }
+    const btn = document.getElementById('googleSignInBtn');
+    const modal = document.getElementById('loginModal');
+    const modalWasOpen = modal && !modal.classList.contains('hidden');
+    try {
+      if (btn) btn.disabled = true;
+      const res = await signInWithPopup(auth, provider);
+      await finishGoogleSignIn(res.user);
+    } catch (err) {
+      const code = String((err && err.code) || '');
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+      // A popup is blocked outright in some in-app browsers and strict browser settings. The
+      // redirect carries the same sign-in and this page picks it up on the way back.
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/web-storage-unsupported' || code === 'auth/unauthorized-domain' || code === 'auth/argument-error') {
+        try { await signInWithRedirect(auth, provider); return; } catch (e2) { console.error('redirect sign-in failed', e2); }
+      }
+      console.error('popup sign-in failed', err);
+      if (!modalWasOpen && modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  document.getElementById('googleSignInBtn').addEventListener('click', () => window.startGoogleSignIn());
+
+  // A redirect sign-in comes back to this page; finish what the popup would have finished.
+  getRedirectResult(auth).then((res) => {
+    if (res && res.user) finishGoogleSignIn(res.user).catch((e) => console.error('redirect finish failed', e));
+  }).catch((e) => console.error('redirect result failed', e));
+
+  // Google One Tap: the buyer taps Google's own prompt and is signed in, no popup and no
+  // second screen. It needs a Web OAuth client id whose authorised JavaScript origins include
+  // this site; while the constant below is empty this does nothing and the button above is the
+  // only way in.
+  const SHC_ONE_TAP_CLIENT_ID = '';
+  function startOneTap() {
+    if (!SHC_ONE_TAP_CLIENT_ID) return;
+    if (location.protocol !== 'https:' && location.protocol !== 'http:') return;
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = () => {
+      try {
+        window.google.accounts.id.initialize({
+          client_id: SHC_ONE_TAP_CLIENT_ID,
+          cancel_on_tap_outside: true,
+          callback: async (response) => {
+            try {
+              const cred = GoogleAuthProvider.credential(response.credential);
+              const res = await signInWithCredential(auth, cred);
+              await finishGoogleSignIn(res.user);
+            } catch (e) { console.error('one tap sign-in failed', e); }
+          }
+        });
+        window.google.accounts.id.prompt(() => {});
+      } catch (e) { console.warn('one tap unavailable', e); }
+    };
+    document.head.appendChild(s);
+  }
+  startOneTap();
 
   document.getElementById('saveDetailsBtn').addEventListener('click', async () => {
     const name = document.getElementById('signupName').value.trim();
