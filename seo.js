@@ -2532,15 +2532,23 @@ function addPyqTitle() {
     const tm = h.match(/<title>([\s\S]*?)<\/title>/);
     if (!tm) continue;
     const cur = tm[1];
-    if (/question paper/i.test(cur)) continue;
+    if (/question paper/i.test(cur) && /syllabus/i.test(cur)) continue;
     const m = f.match(REQ);
     const code = (m[1] + '-' + m[2]).toUpperCase();
-    let nt = null;
-    if (shcWidth(cur + ' Question Paper') <= 60) nt = cur + ' Question Paper';
-    else {
-      const alt = code + ' Question Paper 2026 and Solved Assignment 2026-27';
-      if (shcWidth(alt) <= 60) nt = alt;
+    const hindiTitle = /[\u0900-\u097F]/.test(cur);
+    const hasSyl = /syllabus/i.test(h);
+    const cands = [];
+    if (hindiTitle) {
+      cands.push(cur + ' Question Paper');
+    } else if (hasSyl) {
+      cands.push(code + ' Syllabus, Question Paper and Solved Assignment 2026-27');
+      cands.push(code + ' Syllabus, Question Paper and Assignment 2026-27');
+    } else {
+      cands.push(code + ' Question Paper 2026 and Solved Assignment 2026-27');
+      cands.push(cur + ' Question Paper');
     }
+    let nt = null;
+    for (const c of cands) { if (shcWidth(c) <= 60) { nt = c; break; } }
     if (!nt) continue;
     h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + nt + '</title>');
     h = h.replace(/<meta property="og:title" content="[\s\S]*?"\s*\/?>/, '<meta property="og:title" content="' + nt + '">');
