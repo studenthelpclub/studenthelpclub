@@ -189,6 +189,72 @@ async function driveFileAlive(fileId) {
   }
 }
 
+// A guest who has paid must be able to take the PDF without an account, and without any
+// public Firestore read. The browser presents Razorpay's own payment id and order id, this
+// server asks Razorpay whether that payment was really captured for that order, and only then
+// mints a short-lived token. The download calls carry that token, so the file never hangs off
+// a URL anyone could guess.
+const GUEST_TOKEN_TTL_MS = 60 * 60 * 1000;
+function guestTokenSecret() {
+  return process.env.GUEST_TOKEN_SECRET || process.env.RAZORPAY_KEY_SECRET || '';
+}
+function signGuestToken(payload) {
+  const secret = guestTokenSecret();
+  if (!secret) return null;
+  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(body).digest('base64url');
+  return body + '.' + sig;
+}
+function readGuestToken(token) {
+  const secret = guestTokenSecret();
+  if (!secret || typeof token !== 'string' || token.indexOf('.') < 0) return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const expected = crypto.createHmac('sha256', secret).update(parts[0]).digest('base64url');
+  const a = Buffer.from(parts[1], 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  let payload = null;
+  try { payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')); } catch (e) { return null; }
+  if (!payload || !payload.exp || !payload.p || !payload.o) return null;
+  if (Date.now() > Number(payload.exp)) return null;
+  return payload;
+}
+async function razorpayPaymentById(paymentId) {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret || !paymentId) return null;
+  try {
+    const auth = Buffer.from(keyId + ':' + keySecret, 'utf8').toString('base64');
+    const r = await fetch('https://api.razorpay.com/v1/payments/' + encodeURIComponent(paymentId), {
+      headers: { Authorization: 'Basic ' + auth }
+    });
+    if (!r.ok) {
+      console.warn('razorpay payment lookup failed for ' + paymentId + ': ' + r.status);
+      return null;
+    }
+    return await r.json();
+  } catch (e) {
+    console.warn('razorpay payment lookup threw for ' + paymentId + ': ' + String((e && e.message) || e));
+    return null;
+  }
+}
+// Which file a code and medium resolve to, from the Sheet first and the store record second.
+async function resolvePdfFileId(code, wantedMedium) {
+  const sheetMap = await loadSheetFileMap();
+  if (sheetMap) {
+    const fileId = sheetMap.files.get(String(code).toUpperCase() + '|' + wantedMedium) || '';
+    return { fileId, source: 'sheet' };
+  }
+  const storeDoc = await db.collection('pdf_store').doc(code).get();
+  if (!storeDoc.exists) return { fileId: '', source: 'none' };
+  const d = storeDoc.data();
+  const fileId = wantedMedium === 'English Medium'
+    ? (d.englishFileId || d.fileId || d.driveId)
+    : (d.hindiFileId || d.fileId || d.driveId);
+  return { fileId: fileId || '', source: 'pdf_store_fallback' };
+}
+
 // A code the Sheet does not list is not for sale, and that has to be true at the till as well
 // as in the catalogue. A stale bag, an old link or a page left over from before the switch
 // must not be able to take money for a subject we cannot deliver.
@@ -927,6 +993,31 @@ module.exports = async (req, res) => {
         }
       }
 
+      // A guest's rows were written by the webhook with uid null. Signing in attaches those
+      // same documents to the account: the ids are the payment and the code, so nothing is
+      // added and nothing is written twice.
+      if (priorStatus === 'paid_guest') {
+        try {
+          const guestRows = await db.collection('orders')
+            .where('razorpayPaymentId', '==', razorpay_payment_id)
+            .get();
+          const batch = db.batch();
+          let attached = 0;
+          guestRows.docs.forEach((docSnap) => {
+            if (docSnap.data().uid) return;
+            batch.set(docSnap.ref, {
+              uid,
+              status: 'paid',
+              attachedAt: admin.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+            attached++;
+          });
+          if (attached) await batch.commit();
+        } catch (e) {
+          console.warn('verify-cart-payment: could not attach the guest rows: ' + (e && e.message));
+        }
+      }
+
       // Mark the pending record paid so the webhook cannot record this payment twice.
       try {
         await db.collection('pending_orders').doc(razorpay_order_id).set({
@@ -1036,7 +1127,7 @@ module.exports = async (req, res) => {
         return res.status(200).json({ ok: true, unmatched: true });
       }
 
-      if (pending.status === 'paid' || pending.status === 'paid_unclaimed') {
+      if (pending.status === 'paid' || pending.status === 'paid_guest') {
         if (eventId) await db.collection('webhook_events').doc(eventId).set({
           type: eventType, orderId, handled: 'already recorded',
           receivedAt: admin.firestore.FieldValue.serverTimestamp()
@@ -1074,26 +1165,13 @@ module.exports = async (req, res) => {
         return res.status(200).json({ ok: true, noItems: true });
       }
 
-      if (!uid) {
-        // A guest paid before signing in. The payment is safe here and the page claims it on
-        // sign-in; the order itself still waits for an account.
-        await pendingRef.set({
-          status: 'paid_unclaimed',
-          razorpayPaymentId: payment.id || null,
-          email: payment.email || null,
-          contact: payment.contact || null,
-          paidAt: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-        if (eventId) await db.collection('webhook_events').doc(eventId).set({
-          type: eventType, orderId, handled: 'paid, no uid yet',
-          receivedAt: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-        return res.status(200).json({ ok: true, unclaimed: true });
-      }
-
-      const userRef = db.collection('users').doc(uid);
-      const userDoc = await userRef.get();
-      const user = userDoc.exists ? userDoc.data() : null;
+      // A guest paid before signing in. The order is written anyway, with uid null and status
+      // 'guest': the money is real, so the record must exist whether or not there is an account
+      // yet. The page hands the PDF over straight away from the payment, and signing in later
+      // attaches these same rows to the account instead of writing new ones.
+      const userRef = uid ? db.collection('users').doc(uid) : null;
+      const userDoc = userRef ? await userRef.get() : null;
+      const user = userDoc && userDoc.exists ? userDoc.data() : null;
 
       const expiresAt = new Date();
       expiresAt.setMonth(expiresAt.getMonth() + 6);
@@ -1103,7 +1181,8 @@ module.exports = async (req, res) => {
         if (!pdfDoc.exists) continue;
         const d = pdfDoc.data();
         await db.collection('orders').doc(String(payment.id || orderId) + '_' + String(cItem.id)).set({
-          uid,
+          uid: uid || null,
+          status: uid ? 'paid' : 'guest',
           docId: String(cItem.id),
           subjectCode: d.subjectCode,
           subjectName: d.subjectName || 'Assignment PDF',
@@ -1124,18 +1203,203 @@ module.exports = async (req, res) => {
       }
 
       await pendingRef.set({
-        status: 'paid',
+        status: uid ? 'paid' : 'paid_guest',
         paidBy: 'webhook',
         razorpayPaymentId: payment.id || null,
+        email: payment.email || null,
+        contact: payment.contact || null,
         paidAt: admin.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
 
       if (eventId) await db.collection('webhook_events').doc(eventId).set({
-        type: eventType, orderId, handled: 'order recorded', items: intentItems.length,
+        type: eventType, orderId, handled: uid ? 'order recorded' : 'order recorded, guest',
+        items: intentItems.length,
         receivedAt: admin.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
 
-      return res.status(200).json({ ok: true, recorded: intentItems.length });
+      return res.status(200).json({ ok: true, recorded: intentItems.length, guest: !uid });
+    }
+
+    // 7c. GUEST DOWNLOAD TOKEN
+    // A captured payment, no account needed. Razorpay is asked directly whether this payment
+    // was captured for this order; only then is a one-hour token minted. Nothing is written.
+    if (action === 'guest-download-token' && req.method === 'POST') {
+      const paymentId = String(req.body.razorpay_payment_id || req.body.razorpayPaymentId || '').trim();
+      const orderId = String(req.body.razorpay_order_id || req.body.razorpayOrderId || '').trim();
+      if (!paymentId || !orderId) return res.status(400).json({ error: 'Payment id and order id are required.' });
+
+      const payment = await razorpayPaymentById(paymentId);
+      if (!payment) return res.status(400).json({ error: 'We could not confirm this payment with Razorpay.' });
+      if (String(payment.order_id || '') !== orderId) {
+        return res.status(400).json({ error: 'That payment does not belong to that order.' });
+      }
+      if (String(payment.status || '') !== 'captured') {
+        return res.status(409).json({ error: 'This payment is not captured yet.', status: String(payment.status || '') || null });
+      }
+
+      const pendingSnap = await db.collection('pending_orders').doc(orderId).get();
+      const pending = pendingSnap.exists ? pendingSnap.data() : null;
+      if (!pending) return res.status(404).json({ error: 'We have no record of this order.' });
+      if (Number(pending.amount) && Number(payment.amount) !== Number(pending.amount)) {
+        return res.status(409).json({ error: 'The amount paid does not match the order.' });
+      }
+
+      const items = (Array.isArray(pending.items) ? pending.items : []).filter((i) => i && i.id);
+      if (!items.length) return res.status(404).json({ error: 'This order has no items recorded.' });
+
+      const expiresAt = Date.now() + GUEST_TOKEN_TTL_MS;
+      const token = signGuestToken({ p: paymentId, o: orderId, exp: expiresAt });
+      if (!token) return res.status(503).json({ error: 'Guest downloads are not configured.' });
+
+      return res.status(200).json({
+        token,
+        expiresAt: new Date(expiresAt).toISOString(),
+        items: items.map((i) => ({ code: String(i.id), medium: i.medium || '', session: i.session || '' }))
+      });
+    }
+
+    // 7d. GUEST DOWNLOAD
+    // The token says which payment this is. The code must be one of the items recorded for
+    // that payment, and the file still comes from the Sheet, so a guest gets exactly what the
+    // catalogue sells for the code and medium they paid for.
+    if (action === 'guest-download' && req.method === 'POST') {
+      const payload = readGuestToken(String(req.body.token || ''));
+      if (!payload) return res.status(403).json({ error: 'This download link has expired. Reload the page and try again.' });
+
+      const code = String(req.body.code || '').trim().toUpperCase();
+      if (!code) return res.status(400).json({ error: 'Code missing' });
+
+      const pendingSnap = await db.collection('pending_orders').doc(String(payload.o)).get();
+      const pending = pendingSnap.exists ? pendingSnap.data() : null;
+      if (!pending) return res.status(404).json({ error: 'We have no record of this order.' });
+
+      const items = Array.isArray(pending.items) ? pending.items : [];
+      const item = items.find((i) => String(i.id || '').trim().toUpperCase() === code);
+      if (!item) return res.status(403).json({ error: 'That code is not part of this payment.' });
+
+      const wantedMedium = /eng/i.test(String(item.medium || '')) ? 'English Medium' : 'Hindi Medium';
+      const resolved = await resolvePdfFileId(code, wantedMedium);
+      if (!resolved.fileId) {
+        console.warn('guest-download: no file for ' + code + ' / ' + wantedMedium);
+        return res.status(404).json({
+          code: 'NOT_IN_SHEET',
+          error: 'Is subject ki ' + wantedMedium + ' PDF abhi catalogue me nahi hai. Aapka payment safe hai: WhatsApp par message karein, hum file turant bhej denge.'
+        });
+      }
+      const alive = await driveFileAlive(resolved.fileId);
+      if (alive === false) {
+        return res.status(404).json({
+          code: 'FILE_MISSING',
+          error: 'Is PDF ki file abhi upload ho rahi hai. Aapka payment safe hai: WhatsApp par message karein, hum file turant bhej denge.'
+        });
+      }
+      return res.status(200).json({
+        downloadUrl: 'https://drive.google.com/uc?export=download&id=' + resolved.fileId,
+        code,
+        medium: wantedMedium,
+        source: resolved.source
+      });
+    }
+
+    // 7e. ADMIN REPAIR
+    // A captured payment whose rows were never written (a guest before this change, or a lost
+    // claim) can be repaired from what create-cart-order recorded. It never calls Razorpay and
+    // never touches money. Guarded by ADMIN_KEY, and closed when that key is not set.
+    if (action === 'admin-repair-order' && req.method === 'POST') {
+      const adminKey = process.env.ADMIN_KEY;
+      if (!adminKey) return res.status(503).json({ error: 'ADMIN_KEY is not set, refusing every repair' });
+      const given = Buffer.from(String(req.headers['x-admin-key'] || ''), 'utf8');
+      const wanted = Buffer.from(String(adminKey), 'utf8');
+      if (given.length !== wanted.length || !crypto.timingSafeEqual(given, wanted)) {
+        return res.status(403).json({ error: 'Not allowed' });
+      }
+
+      const paymentId = String(req.body.razorpayPaymentId || req.body.razorpay_payment_id || '').trim();
+      const orderIdIn = String(req.body.razorpayOrderId || req.body.razorpay_order_id || '').trim();
+      const uid = String(req.body.uid || '').trim();
+      const apply = req.body.apply === true;
+      if (!paymentId && !orderIdIn) return res.status(400).json({ error: 'Send razorpayPaymentId or razorpayOrderId' });
+
+      let pendingRef = null;
+      let pending = null;
+      if (orderIdIn) {
+        const snap = await db.collection('pending_orders').doc(orderIdIn).get();
+        if (snap.exists) { pendingRef = snap.ref; pending = snap.data(); }
+      }
+      if (!pending && paymentId) {
+        const q = await db.collection('pending_orders').where('razorpayPaymentId', '==', paymentId).limit(5).get();
+        if (!q.empty) { pendingRef = q.docs[0].ref; pending = q.docs[0].data(); }
+      }
+      if (!pending) {
+        return res.status(404).json({
+          error: 'No pending record for that payment. The order id from Razorpay is needed when the webhook never stamped the record.',
+          paymentId: paymentId || null,
+          razorpayOrderId: orderIdIn || null
+        });
+      }
+
+      const items = (Array.isArray(pending.items) ? pending.items : []).filter((i) => i && i.id);
+      const summary = {
+        paymentId: paymentId || pending.razorpayPaymentId || null,
+        orderId: pendingRef.id,
+        status: pending.status || null,
+        amount: pending.amount || null,
+        uidOnRecord: pending.uid || null,
+        contact: pending.contact || null,
+        email: pending.email || null,
+        items: items.map((i) => ({ code: String(i.id), medium: i.medium || '', session: i.session || '', price: i.price || 0 }))
+      };
+
+      if (!items.length) return res.status(409).json({ ...summary, error: 'The intent has no items, so there is nothing to write.' });
+      if (!uid) return res.status(400).json({ ...summary, error: 'Send the uid that should own these rows.' });
+      const userDoc = await db.collection('users').doc(uid).get();
+      if (!userDoc.exists) return res.status(400).json({ ...summary, error: 'No such user.' });
+      if (!apply) return res.status(200).json({ ...summary, dryRun: true });
+
+      const expiresAt = new Date();
+      expiresAt.setMonth(expiresAt.getMonth() + 6);
+      const written = [];
+      for (const cItem of items) {
+        const code = String(cItem.id || '').trim().toUpperCase();
+        if (!code) continue;
+        const pdfDoc = await db.collection('pdf_store').doc(String(cItem.id)).get();
+        const d = pdfDoc.exists ? pdfDoc.data() : {};
+        const orderDocId = String(summary.paymentId || pendingRef.id) + '_' + String(cItem.id);
+        const medium = cItem.medium || d.medium || 'Hindi Medium';
+        await db.collection('orders').doc(orderDocId).set({
+          uid,
+          status: 'paid',
+          docId: String(cItem.id),
+          subjectCode: d.subjectCode || code,
+          subjectName: d.subjectName || 'Assignment PDF',
+          medium,
+          session: cItem.session || 'June',
+          expiresAt: expiresAt.toISOString(),
+          timestamp: admin.firestore.FieldValue.serverTimestamp(),
+          razorpayOrderId: pendingRef.id,
+          razorpayPaymentId: summary.paymentId || null,
+          recordedBy: 'repair'
+        });
+        written.push({ orderId: orderDocId, code, medium });
+      }
+
+      await db.collection('admin_repairs').add({
+        action: 'admin-repair-order',
+        paymentId: summary.paymentId,
+        orderId: pendingRef.id,
+        uid,
+        written,
+        at: admin.firestore.FieldValue.serverTimestamp()
+      });
+      await pendingRef.set({
+        status: 'paid',
+        paidBy: 'repair',
+        uid,
+        razorpayPaymentId: summary.paymentId || null,
+        repairedAt: admin.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+
+      return res.status(200).json({ ...summary, applied: true, written });
     }
 
     // 8. CREATE WALLET RECHARGE ORDER
