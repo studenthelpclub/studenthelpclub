@@ -1242,13 +1242,21 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
+  "bsoc-108-assignment-english": {
+    "t": "BSOC-108 Assignment 2026-27 Solved: Economic Sociology",
+    "d": "BSOC-108 Economic Sociology solved assignment 2026-27, English medium: typed PDF, Rs 25, syllabus topics listed, 3 pages free to preview."
+  },
+  "mso-109-assignment-english": {
+    "t": "MSO-109 Assignment 2026-27 Solved: Analysis of Data",
+    "d": "MSO-109 Analysis and Presentation of Data solved assignment 2026-27, English medium: typed PDF, Rs 25, syllabus topics listed, 3 pages free to preview."
+  },
   "begae-182-assignment-english": {
     "t": "BEGAE-182 Solved Assignment 2026-27 English PDF Rs 25",
     "d": "BEGAE-182 English Communication Skills: IGNOU's 2026-27 questions answered in a typed PDF, Rs 25, English medium, 3 pages free to preview."
   },
   "ignou-assignment-last-date-2027": {
-    "t": "IGNOU Assignment Last Date 2027: June and December TEE",
-    "d": "How IGNOU assignment last dates work for the June and December 2027 exams, how to confirm your exact date officially, and what happens if you miss it."
+    "t": "IGNOU Assignment Submission Last Date 2027: June and Dec",
+    "d": "IGNOU assignment submission last date for the June and December 2027 TEE, how to confirm your exact date officially, and what happens if you miss it."
   },
   "bskg-176-assignment": {
     "t": "BSKG-176 भारतीय सामाजिक विचारधारा सॉल्व्ड असाइनमेंट 2026-27 PDF ₹25",
@@ -1433,7 +1441,7 @@ const TITLE_DESC_FIX = {
     "d": "BPCE-143 IGNOU solved assignment 2026-27, English medium: solutions listed with PDF page numbers, typed PDF Rs 25, first 3 pages free to preview."
   },
   "brl-114-assignment-english": {
-    "t": "BRL-114 Visual Merchandising Solved Assignment 2026-27",
+    "t": "BRL-114 Assignment 2026-27 Solved: Visual Merchandising",
     "d": "BRL-114 assignment (English medium) 2026-27 solved: every question answered in a typed PDF, Rs 25, instant download after payment, 3-page preview."
   },
   "bsoe-144-assignment-english": {
@@ -1449,7 +1457,7 @@ const TITLE_DESC_FIX = {
     "d": "BSOC-106 assignment (English medium) 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
   },
   "begc-107-assignment-english": {
-    "t": "BEGC-107 Solved Assignment 2026-27: Syllabus and Answers",
+    "t": "BEGC-107 Assignment 2026-27: Syllabus and Solved Answers",
     "d": "BEGC-107 assignment 2026-27, English medium: syllabus topics listed, every question of IGNOU's paper answered in a typed PDF, Rs 25, 3 pages to preview."
   },
   "bhds-184-assignment": {
@@ -1457,7 +1465,7 @@ const TITLE_DESC_FIX = {
     "d": "BHDS-184 रेडियो लेखन assignment 2026-27: सिलेबस टॉपिक और सभी प्रश्नों के हल पेज संदर्भ के साथ, टाइप्ड PDF ₹25, पहले 3 पेज का preview."
   },
   "bege-141-assignment-english": {
-    "t": "BEGE-141 Understanding Prose Solved Assignment 2026-27",
+    "t": "BEGE-141 Assignment 2026-27 Solved: Understanding Prose",
     "d": "BEGE-141 assignment (English medium) 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, first 3 pages to preview."
   },
   "begc-106-assignment-english": {
@@ -1533,7 +1541,7 @@ const TITLE_DESC_FIX = {
     "d": "BSOE-142 assignment (English medium) 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
   },
   "bsoc-113-assignment-english": {
-    "t": "BSOC-113 Solved Assignment 2026-27: Question Paper PDF",
+    "t": "BSOC-113 Question Paper 2026 and Solved Assignment 2026-27",
     "d": "BSOC-113 Sociological Thinkers-II: IGNOU's 2026-27 questions answered in a typed PDF, Rs 25, English medium, solutions listed with page numbers."
   },
   "bpac-103-assignment": {
@@ -1587,7 +1595,7 @@ const TITLE_DESC_FIX = {
   // drop the unverifiable "solutions listed with PDF page numbers" wording and state only what the page
   // and PDF show: page count, price, page-referenced solutions, preview.
   "bhic-102-assignment-english": {
-    "t": "BHIC-102 Social Formations Solved Assignment 2026-27",
+    "t": "BHIC-102 Assignment 2026-27 Solved: Social Formations",
     "d": "BHIC-102 solved assignment 2026-27, English medium: typed PDF, 8 pages, Rs 25. Questions solved are listed with page numbers; first 3 pages free to preview."
   },
   "bhic-102-assignment": {
@@ -1643,8 +1651,8 @@ const TITLE_DESC_FIX = {
     "d": "MEG-09 Australian Literature solved assignment 2026-27, English medium: typed PDF, 8 pages, Rs 25. Questions solved listed with page numbers."
   },
   "begc-103-assignment-english": {
-    "t": "BEGC-103 Solved Assignment 2026-27 + Question Paper",
-    "d": "BEGC-103 Indian Writing in English: IGNOU's 2026-27 questions answered in a typed 10-page PDF, syllabus topics listed, Rs 25, preview 3 pages first."
+    "t": "BEGC-103 Question Paper 2026 and Solved Assignment 2026-27",
+    "d": "BEGC-103 Indian Writing in English: IGNOU's 2026-27 question paper and answers in a typed 10-page PDF, syllabus topics listed, Rs 25, preview 3 pages."
   },
   // 15 Dec 2026: BEGC-101 was showing for a "download begc-101 assignment july 2026" query at
   // position 6.4 with no click. The title now carries the words that query uses.
@@ -1742,7 +1750,7 @@ const TITLE_DESC_FIX = {
     "t": "BHIC-112 भारत का इतिहास - VII असाइनमेंट 2026-27"
   },
   "bhic-112-assignment-english": {
-    "t": "BHIC-112 Solved Assignment 2026-27: Question Paper PDF",
+    "t": "BHIC-112 Assignment 2026-27 Solved: Question Paper PDF",
     "d": "BHIC-112 History of India-VII (c. 1605-1750): IGNOU's 2026-27 questions answered in a typed PDF, Rs 25, English medium, first 3 pages to preview."
   },
   "bhic-113-assignment": {
