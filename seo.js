@@ -2199,8 +2199,8 @@ function addPyqHero() {
     if (!RE.test(f)) continue;
     const fp = path.join(ROOT, f);
     let h = fs.readFileSync(fp, 'utf8');
-    if (h.indexOf('data-shc-pyq') < 0) continue;
     const before = h;
+    const hasPyq = h.indexOf('data-shc-pyq') >= 0;
     // a) H1 carries the words the query uses
     const h1m = h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
     if (h1m) {
@@ -2214,7 +2214,7 @@ function addPyqHero() {
       }
     }
     // b) one honest line under the intro: what the page holds and when the papers were checked
-    if (h.indexOf('data-shc-pyq-line') < 0) {
+    if (hasPyq && h.indexOf('data-shc-pyq-line') < 0) {
       const found = [];
       const re = /viewFile\/ldd\/(qp[a-z]+\d{4})\//g;
       let mm;
