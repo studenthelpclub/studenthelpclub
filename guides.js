@@ -287,18 +287,64 @@ let written = 0;
 written += writeFile(path.join(ROOT, 'guides.html'), listingPage());
 LIST.forEach((g) => { written += writeFile(path.join(GUIDES_DIR, g.slug + '.html'), detailPage(g)); });
 
+// 1b. A guides link in the page's own header navigation, not only in the footer.
+// The site has three header shapes: the store pages carry a dark "Store" pill, the article pages
+// carry a .navlinks row, and the homepage carries its own nav with the login button. Each gets a
+// link built from that header's own classes, so it sits in the row instead of on top of it.
+const STORE_PILL = /<a\s+href="[^"]*"\s+class="bg-slate-900[^"]*"[^>]*>[\s\S]*?<\/a>/i;
+function headerLink(html) {
+  // Store pages use <header>; the article pages use <nav class="top"> with a .navlinks row. A
+  // page can have both, so each shape is tried in turn and the first one that fits is used.
+  const blocks = [];
+  const hm = html.match(/<header[\s\S]*?<\/header>/i);
+  if (hm) blocks.push(hm[0]);
+  const nm = html.match(/<nav class="top"[\s\S]*?<\/nav>/i);
+  if (nm) blocks.push(nm[0]);
+  if (!blocks.length) return { html, how: 'none' };
+  for (const block of blocks) {
+  if (/href="\/guides"/.test(block)) return { html, how: 'already' };
+  // Store pages: a red pill next to the dark Store pill.
+  const pill = block.match(STORE_PILL);
+  if (pill) {
+    const link = '<a href="/guides" class="bg-[#d32f2f] text-white px-4 py-2.5 rounded-xl font-black uppercase text-[9px] tracking-widest hover:bg-slate-900 transition flex items-center gap-2"><i class="fas fa-book-open"></i> Guides</a>';
+    return { html: html.replace(block, block.replace(pill[0], link + pill[0])), how: 'pill' };
+  }
+  // The homepage: a red pill before the login button.
+  const login = block.match(/<button[^>]*id="headerAuthBtn"[^>]*>/i);
+  if (login) {
+    const link = '<a href="/guides" class="bg-[#d32f2f] text-white px-3.5 sm:px-4 py-2.5 rounded-xl font-black uppercase text-[9px] tracking-widest hover:bg-slate-900 transition flex items-center gap-2"><i class="fas fa-book-open"></i> Guides</a>\n      ';
+    return { html: html.replace(block, block.replace(login[0], link + login[0])), how: 'home' };
+  }
+  // Article pages: the plain text row of nav links.
+  const navlinks = block.match(/<div class="navlinks">/i);
+  if (navlinks) {
+    return { html: html.replace(block, block.replace(navlinks[0], navlinks[0] + '<a href="/guides">Question Bank Guides</a>')), how: 'navlinks' };
+  }
+  }
+  return { html, how: 'none' };
+}
+
 // 2. A guides link in the footer of every root page that has one.
 // The link copies the classes of the page's own footer link, so it inherits that page's styling
 // instead of inventing a new one. Pages with no footer are left alone.
 const SKIP = new Set(['guides.html', 'blog-template.html', '404.html']);
 let linked = 0;
 let noFooter = 0;
+let headerLinked = 0;
+let noHeader = 0;
 for (const f of fs.readdirSync(ROOT)) {
   if (!f.endsWith('.html') || SKIP.has(f)) continue;
   const p = path.join(ROOT, f);
   let html;
   try { html = fs.readFileSync(p, 'utf8'); } catch (e) { continue; }
   if (/href="\/?guides"/.test(html)) { linked++; continue; }
+  const headRes = headerLink(html);
+  if (headRes.how === 'pill' || headRes.how === 'home' || headRes.how === 'navlinks') {
+    html = headRes.html;
+    headerLinked++;
+  } else if (headRes.how === 'none') {
+    noHeader++;
+  }
   const footerMatch = html.match(/<footer[\s\S]*?<\/footer>/i);
   if (!footerMatch) { noFooter++; continue; }
   const footer = footerMatch[0];
@@ -358,4 +404,4 @@ try {
   console.warn('guides: homepage strip not filled: ' + (e && e.message));
 }
 
-console.log('guides: ' + LIST.length + ' guide page(s), ' + linked + ' page(s) linked, ' + noFooter + ' page(s) without a footer link, ' + written + ' bytes written');
+console.log('guides: ' + LIST.length + ' guide page(s), header link on ' + headerLinked + ' page(s) (' + noHeader + ' without a header), footer link on ' + linked + ' page(s) (' + noFooter + ' without a footer), ' + written + ' bytes written');
