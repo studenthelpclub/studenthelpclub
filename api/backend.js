@@ -239,9 +239,17 @@ async function razorpayPaymentById(paymentId) {
     return null;
   }
 }
+// A question bank guide is sold under its own code: the subject code plus -QB, so it can never
+// collide with the assignment code in pdf_store or in the Sheet. Guides are not in the Sheet at
+// all. Their own record in pdf_store is what says a guide exists and which file it is, so a guide
+// code skips the Sheet and reads that record instead.
+function isGuideCode(code) {
+  return /-QB$/i.test(String(code || '').trim());
+}
+
 // Which file a code and medium resolve to, from the Sheet first and the store record second.
 async function resolvePdfFileId(code, wantedMedium) {
-  const sheetMap = await loadSheetFileMap();
+  const sheetMap = isGuideCode(code) ? null : await loadSheetFileMap();
   if (sheetMap) {
     const fileId = sheetMap.files.get(String(code).toUpperCase() + '|' + wantedMedium) || '';
     return { fileId, source: 'sheet' };
@@ -267,12 +275,32 @@ async function sheetRefusal(itemIds, items) {
     : (Array.isArray(itemIds) ? itemIds.map((id) => ({ code: String(id || '').trim().toUpperCase(), medium: '' })) : []);
   const wanted = list.filter((x) => x.code);
   if (!wanted.length) return null;
-  const sheetMap = await loadSheetFileMap();
-  if (!sheetMap) return null; // sheet unreachable: do not block a sale on our own outage
 
+  // A guide is not in the assignment Sheet, so the Sheet can neither vouch for it nor refuse it.
+  // Its own record in pdf_store does that job instead: a guide with no record, or with a record
+  // that carries no file, is refused here, before any money moves. That is the same rule the
+  // Sheet enforces for an assignment, applied to the place a guide is actually stored.
+  const guideWanted = wanted.filter((w) => isGuideCode(w.code));
+  const sheetWanted = wanted.filter((w) => !isGuideCode(w.code));
   const missingCodes = [];
   const missingMediums = [];
-  for (const w of wanted) {
+  for (const w of guideWanted) {
+    let d = null;
+    try {
+      const guideDoc = await db.collection('pdf_store').doc(w.code).get();
+      d = guideDoc.exists ? guideDoc.data() : null;
+    } catch (e) { d = null; }
+    const label = /eng/i.test(String(w.medium || '')) ? 'English Medium' : 'Hindi Medium';
+    const fileId = d ? (label === 'English Medium'
+      ? (d.englishFileId || d.fileId || d.driveId || '')
+      : (d.hindiFileId || d.fileId || d.driveId || '')) : '';
+    if (!fileId && !missingCodes.includes(w.code)) missingCodes.push(w.code);
+  }
+
+  const sheetMap = sheetWanted.length ? await loadSheetFileMap() : null;
+  if (sheetWanted.length && !sheetMap) return null; // sheet unreachable: do not block a sale on our own outage
+
+  for (const w of sheetWanted) {
     if (!sheetMap.codes.has(w.code)) { if (!missingCodes.includes(w.code)) missingCodes.push(w.code); continue; }
     if (!w.medium) continue;
     const label = /eng/i.test(w.medium) ? 'English Medium' : 'Hindi Medium';
@@ -692,7 +720,7 @@ module.exports = async (req, res) => {
       // catalogue sells. The stored id is only used when the Sheet cannot be read at all.
       const code = String(docId).trim().toUpperCase();
       const wantedMedium = /eng/i.test(String(medium || order.medium || 'Hindi')) ? 'English Medium' : 'Hindi Medium';
-      const sheetMap = await loadSheetFileMap();
+      const sheetMap = isGuideCode(code) ? null : await loadSheetFileMap();
       let fileId = '';
       let resolvedFrom = 'sheet';
 
