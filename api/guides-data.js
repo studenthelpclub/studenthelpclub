@@ -13,7 +13,9 @@ module.exports = [
     session: '2026-27',
     price: 50,
     slug: 'bevae-181-hindi',
-    assignmentHref: '/bevae-181-assignment-english',
+    // Nothing can be bought until the guide has its own record in pdf_store and a live file.
+    // Flipped to true only after the four activation checks have been run against the live till.
+    onSale: false,
     inside: [
       'Every chapter of the BEVAE-181 syllabus, in order',
       'eGyanKosh questions gathered per chapter',
