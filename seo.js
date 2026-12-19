@@ -578,36 +578,20 @@ function addRelatedLinks() {
   }
   const byPrefix = {};
   for (const p of pages) (byPrefix[p.prefix] = byPrefix[p.prefix] || []).push(p);
-  // Sibling of the other medium for the same code, plus a map of which pages carry the
-  // official question-paper section, so the anchor can say so.
-  const byCode = {};
-  for (const p of pages) { byCode[p.code] = byCode[p.code] || {}; byCode[p.code][p.eng ? 'eng' : 'hi'] = p; }
-  const hasPyq = {};
-  for (const p of pages) {
-    try { hasPyq[p.file] = fs2.readFileSync(path2.join(ROOT, p.file), 'utf8').indexOf('data-shc-pyq') >= 0; } catch (e) { hasPyq[p.file] = false; }
-  }
-  // Every programme hub that really exists in the repo, not just the six hard-coded ones.
-  const hubByPrefix = {};
-  for (const f of fs2.readdirSync(ROOT)) {
-    const hm = f.match(/^([a-z]{3,5})-solved-assignments\.html$/);
-    if (hm) hubByPrefix[hm[1]] = f;
-  }
   let done = 0;
   for (const p of pages) {
     const fp = path2.join(ROOT, p.file);
     let h = fs2.readFileSync(fp, 'utf8');
     if (h.indexOf('data-shc-related') >= 0) continue;
     if (h.indexOf('</main>') < 0) continue;
-    const pair = byCode[p.code] || {};
-    const other = p.eng ? pair.hi : pair.eng;
-    const sibsAll = (byPrefix[p.prefix] || [])
+    const sibs = (byPrefix[p.prefix] || [])
       .filter(x => x.file !== p.file)
-      .sort((a, b) => (a.eng === p.eng ? 0 : 1) - (b.eng === p.eng ? 0 : 1) || a.code.localeCompare(b.code));
-    const sibs = (other ? [other].concat(sibsAll.filter(x => x.file !== other.file)) : sibsAll).slice(0, 10);
+      .sort((a, b) => (a.eng === p.eng ? 0 : 1) - (b.eng === p.eng ? 0 : 1) || a.code.localeCompare(b.code))
+      .slice(0, 10);
     if (!sibs.length) continue;
     const items = sibs.map(s => '<li><a class="text-indigo-600 hover:underline" href="/' + s.file.replace(/\.html$/, '') + '">' +
-      s.code + (hasPyq[s.file] ? ' question paper and solved assignment ' : ' Solved Assignment ') + (s.eng ? 'English' : 'Hindi') + ' 2026-27</a></li>').join('');
-    const hub = hubByPrefix[p.prefix] || HUBS[p.prefix];
+      s.code + ' Solved Assignment ' + (s.eng ? 'English' : 'Hindi') + ' 2026-27</a></li>').join('');
+    const hub = HUBS[p.prefix];
     const hubLink = hub ? '<a class="text-indigo-600 hover:underline" href="/' + hub.replace(/\.html$/, '') + '">All ' +
       p.prefix.toUpperCase() + ' solved assignments</a> &middot; ' : '';
     const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-related="1" aria-labelledby="shc-related-h">'
@@ -1258,22 +1242,6 @@ addVideoBlock();
 // Pages are chosen from Search Console: these are the ones already sitting at position 4 to 20.
 // Two or three keywords per title at most; stuffing is what gets a title rewritten by Google.
 const TITLE_DESC_FIX = {
-  "bsoc-108-assignment-english": {
-    "t": "BSOC-108 Assignment 2026-27 Solved: Economic Sociology",
-    "d": "BSOC-108 Economic Sociology solved assignment 2026-27, English medium: typed PDF, Rs 25, syllabus topics listed, 3 pages free to preview."
-  },
-  "mso-109-assignment-english": {
-    "t": "MSO-109 Assignment 2026-27 Solved: Analysis of Data",
-    "d": "MSO-109 Analysis and Presentation of Data solved assignment 2026-27, English medium: typed PDF, Rs 25, syllabus topics listed, 3 pages free to preview."
-  },
-  "begae-182-assignment-english": {
-    "t": "BEGAE-182 Solved Assignment 2026-27 English PDF Rs 25",
-    "d": "BEGAE-182 English Communication Skills: IGNOU's 2026-27 questions answered in a typed PDF, Rs 25, English medium, 3 pages free to preview."
-  },
-  "ignou-assignment-last-date-2027": {
-    "t": "IGNOU Assignment Submission Last Date 2027: June and Dec",
-    "d": "IGNOU assignment submission last date for the June and December 2027 TEE, how to confirm your exact date officially, and what happens if you miss it."
-  },
   "bskg-176-assignment": {
     "t": "BSKG-176 भारतीय सामाजिक विचारधारा सॉल्व्ड असाइनमेंट 2026-27 PDF ₹25",
     "d": "BSKG-176 (भारतीय सामाजिक विचारधारा में व्यक्ति, परिवार और समाज) सॉल्व्ड असाइनमेंट 2026-27, हिंदी माध्यम: सभी 10 प्रश्नों के हल, टाइप की हुई 15 पेज की PDF, ₹25."
@@ -1332,11 +1300,11 @@ const TITLE_DESC_FIX = {
   },
   "ignou-previous-year-question-paper-practice": {
     "t": "IGNOU PYQ: How to Use Previous Year Question Papers",
-    "d": "How to use IGNOU previous year papers: spotting repeat patterns, timed practice, checking your own answers and building a revision plan."
+    "d": "How to use IGNOU PYQ papers properly: spotting repeat patterns, timed practice, checking your own answers and building a revision plan from previous year question papers."
   },
   "ignou-typed-vs-handwritten-assignment": {
     "t": "IGNOU Handwritten Assignment: Rules and Format",
-    "d": "IGNOU handwritten assignment rules: handwritten only, A4 white paper, black or blue ink, never red, plus what a typed solved PDF does and does not give you."
+    "d": "IGNOU handwritten assignment rules in one place: handwritten only, A4 white paper, black or blue ink and never red, plus what a typed solved PDF does and does not give you."
   },
   "bpcc-108-assignment-english": {
     "t": "BPCC-108 Solved Assignment English Medium 2026-27 PDF ₹25",
@@ -1383,7 +1351,7 @@ const TITLE_DESC_FIX = {
     "d": "BANS-183 Tourism Anthropology solved assignment 2026-27, English medium: all 10 questions of IGNOU's paper answered in a typed 8-page PDF, Rs 25."
   },
   "bege-102-assignment-english": {
-    "t": "BEGE-102 Structure of Modern English Assignment 2026-27"
+    "t": "BEGE-102 The Structure of Modern Solved Assignment 2026-27"
   },
   "bege-144-assignment-english": {
     "t": "BEGE-144 Understanding the Novel Solved Assignment 2026-27"
@@ -1457,7 +1425,7 @@ const TITLE_DESC_FIX = {
     "d": "BPCE-143 IGNOU solved assignment 2026-27, English medium: solutions listed with PDF page numbers, typed PDF Rs 25, first 3 pages free to preview."
   },
   "brl-114-assignment-english": {
-    "t": "BRL-114 Assignment 2026-27 Solved: Visual Merchandising",
+    "t": "BRL-114 Visual Merchandising Solved Assignment 2026-27",
     "d": "BRL-114 assignment (English medium) 2026-27 solved: every question answered in a typed PDF, Rs 25, instant download after payment, 3-page preview."
   },
   "bsoe-144-assignment-english": {
@@ -1473,15 +1441,15 @@ const TITLE_DESC_FIX = {
     "d": "BSOC-106 assignment (English medium) 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
   },
   "begc-107-assignment-english": {
-    "t": "BEGC-107 Assignment 2026-27: Syllabus and Solved Answers",
-    "d": "BEGC-107 assignment 2026-27, English medium: syllabus topics listed, every question of IGNOU's paper answered in a typed PDF, Rs 25, 3 pages to preview."
+    "t": "BEGC-107 Solved Assignment 2026-27",
+    "d": "BEGC-107 assignment (English medium) 2026-27 solved: solutions listed with PDF page numbers, syllabus topics listed, Rs 25, instant download after payment."
   },
   "bhds-184-assignment": {
-    "t": "BHDS-184 Assignment 2026-27 हल + सिलेबस",
-    "d": "BHDS-184 रेडियो लेखन assignment 2026-27: सिलेबस टॉपिक और सभी प्रश्नों के हल पेज संदर्भ के साथ, टाइप्ड PDF ₹25, पहले 3 पेज का preview."
+    "t": "BHDS-184 Solved Assignment 2026-27 Hindi Medium PDF",
+    "d": "BHDS-184 रेडियो लेखन solved assignment: जुलाई 2026 और जनवरी 2027 दोनों सत्रों के लिए मान्य, हिंदी टाइप्ड PDF ₹25, पेमेंट के बाद तुरंत डाउनलोड."
   },
   "bege-141-assignment-english": {
-    "t": "BEGE-141 Assignment 2026-27 Solved: Understanding Prose",
+    "t": "BEGE-141 Understanding Prose Solved Assignment 2026-27",
     "d": "BEGE-141 assignment (English medium) 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, first 3 pages to preview."
   },
   "begc-106-assignment-english": {
@@ -1497,11 +1465,11 @@ const TITLE_DESC_FIX = {
     "d": "BHIC-106 आधुनिक पश्चिम का उदय - I solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, खरीदने से पहले पहले 3 पेज देखें।"
   },
   "ignou-assignment-writing-in-your-own-words": {
-    "t": "How to Write an IGNOU Assignment in Your Own Words",
-    "d": "How to write an IGNOU assignment in your own words for 2026-27: reading the question, planning points, using sources, and avoiding copy-paste flags."
+    "t": "IGNOU Assignment Writing Rules 2026-27: In Your Own Words",
+    "d": "IGNOU assignment writing rules for 2026-27: how to read the question, plan points, use sources and avoid copy-paste flags, in your own words."
   },
   "ignou-assignment-handwriting-and-presentation": {
-    "t": "IGNOU Assignment Format: Handwriting and Page Order",
+    "t": "IGNOU Assignment Handwriting & Presentation Guide 2026-27",
     "d": "How to present a handwritten IGNOU assignment in 2026-27: paper, margins, headings, diagrams, page order and the presentation mistakes that cost marks."
   },
   "mso-107-assignment-english": {
@@ -1513,16 +1481,16 @@ const TITLE_DESC_FIX = {
     "d": "BPSC-103 Political Theory: Concepts and Debates solved assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल, टाइप्ड PDF ₹25, पहले 3 पेज देखें।"
   },
   "msoe-105-assignment-english": {
-    "t": "MSOE-105 Solved Assignment 2026-27 English PDF Rs 25",
-    "d": "MSOE-105 Urban Sociology: IGNOU's 2026-27 questions answered in a typed PDF, Rs 25, English medium, first 3 pages free to preview."
+    "t": "MSOE-105 Urban Sociology Solved Assignment 2026-27",
+    "d": "MSOE-105 assignment (English medium) 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
   },
   "begc-105-assignment-english": {
-    "t": "BEGC-105 Solved Assignment 2026-27 English PDF Rs 25",
-    "d": "BEGC-105 American Literature: IGNOU's 2026-27 questions answered in a typed PDF, Rs 25, English medium, solutions listed with PDF page numbers."
+    "t": "BEGC-105 American Literature Solved Assignment 2026-27",
+    "d": "BEGC-105 assignment (English medium) 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, first 3 pages to preview."
   },
   "bsss-183-assignment-english": {
-    "t": "BSSS-183 Solved Assignment 2026-27 English PDF Rs 25",
-    "d": "BSSS-183 Life Skills solved assignment 2026-27, English medium: every question of IGNOU's paper answered, typed PDF Rs 25, first 3 pages to preview."
+    "t": "BSSS-183 IGNOU Assignment 2026-27 English Solved PDF",
+    "d": "BSSS-183 Life Skills solved assignment 2026-27, English medium: solutions listed with PDF page numbers, typed PDF Rs 25, first 3 pages to preview before buying."
   },
   "mpse-003-assignment": {
     "t": "MPSE-003 IGNOU Assignment 2026-27 Hindi Solved PDF",
@@ -1541,7 +1509,7 @@ const TITLE_DESC_FIX = {
     "d": "BRL-010 assignment (English medium) 2026-27 solved, every question answered, Rs 25, instant download after payment. Searched BSRGL010? This is the BRL-010 page."
   },
   "begc-109-assignment-english": {
-    "t": "BEGC-109 Assignment 2026-27 Solved: British Romantic Lit",
+    "t": "BEGC-109 British Romantic Lit Solved Assignment 2026-27",
     "d": "BEGC-109 assignment (English medium) 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
   },
   "bsoc-132-assignment": {
@@ -1557,52 +1525,92 @@ const TITLE_DESC_FIX = {
     "d": "BSOE-142 assignment (English medium) 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
   },
   "bsoc-113-assignment-english": {
-    "t": "BSOC-113 Question Paper 2026 and Solved Assignment 2026-27",
-    "d": "BSOC-113 Sociological Thinkers-II: IGNOU's 2026-27 questions answered in a typed PDF, Rs 25, English medium, solutions listed with page numbers."
+    "t": "BSOC-113 Sociological Thinkers-II Solved Assignment 2026-27",
+    "d": "BSOC-113 assignment (English medium) 2026-27 solved: solutions listed with PDF page numbers, Rs 25, instant download after payment, 3-page preview."
+  },
+  "bapc-105-assignment-english": {
+    "t": "BAPC-105 (BPAC-105) Solved Assignment 2026-27 (English Medium)",
+    "d": "BAPC-105 Personnel Administration solved assignment in English medium for 2026-27: the official IGNOU paper with its marks split, 10 answers in a typed PDF, Rs 25. IGNOU prints the paper as BPAC-105."
+  },
+  "bapc-109-assignment-english": {
+    "t": "BAPC-109 (BPAC-109) Solved Assignment 2026-27 (English Medium)",
+    "d": "BAPC-109 Public Systems Management solved assignment in English medium for 2026-27: the official IGNOU paper, marks split, 10 answers in a typed PDF, Rs 25. IGNOU prints the paper as BPAC-109."
   },
   "bpac-103-assignment": {
-    "t": "BPAC-103 (BAPC-103) केन्द्रीय स्तर पर प्रशासनिक प्रणाली",
+    "t": "BPAC-103 (BAPC-103) केन्द्रीय स्तर सॉल्व्ड असाइनमेंट 2026-27",
     "d": "BPAC-103 solved assignment in Hindi: केन्द्रीय स्तर पर प्रशासनिक प्रणाली 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन."
   },
   "bpac-103-assignment-english": {
-    "t": "BPAC-103 (BAPC-103) Administrative System at Union Level",
+    "t": "BPAC-103 (BAPC-103) Administrative System Assignment 2026-27",
     "d": "BPAC-103 Administrative System at Union Level solved assignment 2026-27, English medium - typed PDF, ₹25. Answers to 10 questions with a preview of the first 3."
   },
   "bpac-105-assignment": {
-    "t": "BPAC-105 (BAPC-105) कार्मिक प्रशासन सॉल्व्ड असाइनमेंट",
+    "t": "BPAC-105 (BAPC-105) कार्मिक सॉल्व्ड असाइनमेंट 2026-27",
     "d": "BPAC-105 solved assignment in Hindi: कार्मिक प्रशासन 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन."
   },
   "bpac-105-assignment-english": {
-    "t": "BPAC-105 (BAPC-105) Personnel Administration 2026-27",
+    "t": "BPAC-105 (BAPC-105) Personnel Solved Assignment 2026-27",
     "d": "BPAC-105 Personnel Administration solved assignment in English medium for 2026-27: the official IGNOU paper with its marks split, 10 answers in a typed PDF."
   },
   "bpac-106-assignment": {
-    "t": "BPAC-106 (BAPC-106) लोक नीति का ज्ञान सॉल्व्ड असाइनमेंट",
+    "t": "BPAC-106 (BAPC-106) लोक नीति का सॉल्व्ड असाइनमेंट 2026-27",
     "d": "BPAC-106 solved assignment in Hindi: लोक नीति का ज्ञान 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन."
   },
   "bpac-106-assignment-english": {
-    "t": "BPAC-106 (BAPC-106) Understanding Public Policy 2026-27",
+    "t": "BPAC-106 (BAPC-106) Understanding Solved Assignment 2026-27",
     "d": "BPAC-106 Understanding Public Policy solved assignment 2026-27, English medium - typed PDF, ₹25. Answers to 10 questions with a preview of the first 3 pages."
   },
   "bpac-108-assignment": {
-    "t": "BPAC-108 (BAPC-108) भारत में लोक नीति और प्रशासन 2026-27",
+    "t": "BPAC-108 (BAPC-108) भारत में लोक सॉल्व्ड असाइनमेंट 2026-27",
     "d": "BPAC-108 solved assignment in Hindi: भारत में लोक नीति और प्रशासन 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन."
   },
   "bpac-108-assignment-english": {
-    "t": "BPAC-108 Public Policy and Administration in India 2026-27",
+    "t": "BPAC-108 (BAPC-108) Public Policy Assignment 2026-27",
     "d": "BPAC-108 Public Policy and Administration in India solved assignment in English medium for 2026-27: the official paper, marks split, typed PDF, Rs 25."
   },
   "bpac-109-assignment": {
-    "t": "BPAC-109 (BAPC-109) लोक प्रणाली प्रबंधन सॉल्व्ड असाइनमेंट",
+    "t": "BPAC-109 (BAPC-109) लोक प्रणाली सॉल्व्ड असाइनमेंट 2026-27",
     "d": "BPAC-109 solved assignment in Hindi: लोक प्रणाली प्रबंधन 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन."
   },
   "bpac-109-assignment-english": {
-    "t": "BPAC-109 (BAPC-109) Public Systems Management 2026-27",
+    "t": "BPAC-109 (BAPC-109) Public Systems Solved Assignment 2026-27",
     "d": "BPAC-109 Public Systems Management solved assignment in English medium for 2026-27: the official IGNOU paper, marks split, 10 answers in a typed PDF, Rs 25."
   },
   "bpac-111-assignment": {
-    "t": "BPAC-111 (BAPC-111) लोक वित्त और प्रशासन सॉल्व्ड असाइनमेंट",
+    "t": "BPAC-111 (BAPC-111) लोक वित्त और सॉल्व्ड असाइनमेंट 2026-27",
     "d": "BPAC-111 solved assignment in Hindi: लोक वित्त और प्रशासन 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, दसों प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन."
+  },
+  "bapc-108-assignment-english": {
+    "t": "BAPC-108 (BPAC-108) Solved Assignment 2026-27 (English Medium)",
+    "d": "BAPC-108 Public Policy and Administration in India solved assignment in English medium for 2026-27: the official paper, marks split, typed PDF, Rs 25. IGNOU prints the paper as BPAC-108."
+  },
+  "bapc-103-assignment": {
+    "t": "BAPC-103 (BPAC-103) Solved Assignment Hindi Medium 2026-27 PDF ₹25 | केन्द्रीय स्तर पर प्रशासनिक प्रणाली | Student Help Club",
+    "d": "BAPC-103 solved assignment in Hindi: केन्द्रीय स्तर पर प्रशासनिक प्रणाली 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन. IGNOU इस पेपर पर BPAC-103 छापता है।"
+  },
+  "bapc-103-assignment-english": {
+    "t": "BAPC-103 (BPAC-103) Solved Assignment English Medium 2026-27 | Administrative System at Union Level | Student Help Club",
+    "d": "BAPC-103 Administrative System at Union Level solved assignment 2026-27, English medium - typed PDF, ₹25. Answers to 10 questions with a preview of the first 3 pages. Study and reference material. IGNOU prints the paper as BPAC-103."
+  },
+  "bapc-105-assignment": {
+    "t": "BAPC-105 (BPAC-105) Solved Assignment Hindi Medium 2026-27 PDF ₹25 | कार्मिक प्रशासन | Student Help Club",
+    "d": "BAPC-105 solved assignment in Hindi: कार्मिक प्रशासन 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन. IGNOU इस पेपर पर BPAC-105 छापता है।"
+  },
+  "bapc-106-assignment": {
+    "t": "BAPC-106 (BPAC-106) Solved Assignment Hindi Medium 2026-27 PDF ₹25 | लोक नीति का ज्ञान | Student Help Club",
+    "d": "BAPC-106 solved assignment in Hindi: लोक नीति का ज्ञान 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन. IGNOU इस पेपर पर BPAC-106 छापता है।"
+  },
+  "bapc-106-assignment-english": {
+    "t": "BAPC-106 (BPAC-106) Solved Assignment English Medium 2026-27 | Understanding Public Policy | Student Help Club",
+    "d": "BAPC-106 Understanding Public Policy solved assignment 2026-27, English medium - typed PDF, ₹25. Answers to 10 questions with a preview of the first 3 pages. Study and reference material. IGNOU prints the paper as BPAC-106."
+  },
+  "bapc-108-assignment": {
+    "t": "BAPC-108 (BPAC-108) Solved Assignment Hindi Medium 2026-27 PDF ₹25 | भारत में लोक नीति और प्रशासन | Student Help Club",
+    "d": "BAPC-108 solved assignment in Hindi: भारत में लोक नीति और प्रशासन 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन. IGNOU इस पेपर पर BPAC-108 छापता है।"
+  },
+  "bapc-109-assignment": {
+    "t": "BAPC-109 (BPAC-109) Solved Assignment Hindi Medium 2026-27 PDF ₹25 | लोक प्रणाली प्रबंधन | Student Help Club",
+    "d": "BAPC-109 solved assignment in Hindi: लोक प्रणाली प्रबंधन 2026-27. हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन. IGNOU इस पेपर पर BPAC-109 छापता है।"
   },
 
   // SHC batch 1 (15 Dec 2026). These keys also exist earlier in this object; a JS object
@@ -1611,7 +1619,7 @@ const TITLE_DESC_FIX = {
   // drop the unverifiable "solutions listed with PDF page numbers" wording and state only what the page
   // and PDF show: page count, price, page-referenced solutions, preview.
   "bhic-102-assignment-english": {
-    "t": "BHIC-102 Assignment 2026-27 Solved: Social Formations",
+    "t": "BHIC-102 Social Formations Solved Assignment 2026-27",
     "d": "BHIC-102 solved assignment 2026-27, English medium: typed PDF, 8 pages, Rs 25. Questions solved are listed with page numbers; first 3 pages free to preview."
   },
   "bhic-102-assignment": {
@@ -1619,12 +1627,12 @@ const TITLE_DESC_FIX = {
     "d": "BHIC-102 प्राचीन विश्व की सामाजिक संरचना 2026-27, हिंदी माध्यम: टाइप्ड PDF, ₹25. हल किए गए प्रश्न पेज संदर्भ के साथ, पहले 3 पेज का पूर्वावलोकन।"
   },
   "bhdc-104-assignment": {
-    "t": "BHDC-104 Assignment 2026-27: आधुनिक हिंदी कविता",
-    "d": "BHDC-104 assignment 2026-27, हिंदी माध्यम: आधुनिक हिंदी कविता (छायावाद तक), टाइप्ड PDF ₹25, हल प्रश्न पेज संदर्भ के साथ, पहले 3 पेज का preview."
+    "t": "BHDC-104 आधुनिक हिंदी कविता सॉल्व्ड असाइनमेंट 2026-27",
+    "d": "BHDC-104 आधुनिक हिंदी कविता (छायावाद तक) 2026-27, हिंदी माध्यम: टाइप्ड PDF, ₹25. हल प्रश्न पेज संदर्भ के साथ, पहले 3 पेज का पूर्वावलोकन।"
   },
   "bhdc-105-assignment": {
-    "t": "BHDC-105 Assignment 2026-27: छायावादोत्तर हिंदी कविता",
-    "d": "BHDC-105 assignment 2026-27, हिंदी माध्यम: छायावादोत्तर हिंदी कविता, टाइप्ड PDF ₹25, हल प्रश्न पेज संदर्भ के साथ, पहले 3 पेज का preview."
+    "t": "BHDC-105 छायावादोत्तर हिंदी कविता असाइनमेंट 2026-27",
+    "d": "BHDC-105 छायावादोत्तर हिंदी कविता 2026-27, हिंदी माध्यम: टाइप्ड PDF, ₹25. हल प्रश्न पेज संदर्भ के साथ, पहले 3 पेज का पूर्वावलोकन।"
   },
   "begc-108-assignment-english": {
     "t": "BEGC-108 British Literature: 18th Century Assignment 2026-27",
@@ -1643,8 +1651,8 @@ const TITLE_DESC_FIX = {
     "d": "BHIE-143 History of Environment solved assignment 2026-27, English medium: typed PDF, 7 pages, Rs 25. Questions solved listed with page numbers."
   },
   "bhie-143-assignment": {
-    "t": "BHIE-143 पर्यावरण का इतिहास Assignment 2026-27 हल",
-    "d": "BHIE-143 पर्यावरण का इतिहास assignment 2026-27, हिंदी माध्यम: सभी प्रश्नों के हल पेज संदर्भ के साथ, टाइप्ड PDF ₹25, पहले 3 पेज का preview."
+    "t": "BHIE-143 पर्यावरण का इतिहास असाइनमेंट 2026-27",
+    "d": "BHIE-143 पर्यावरण का इतिहास 2026-27, हिंदी माध्यम: टाइप्ड PDF, ₹25. हल प्रश्न पेज संदर्भ के साथ, पहले 3 पेज का पूर्वावलोकन।"
   },
   "bpag-171-assignment-english": {
     "t": "BPAG-171 Disaster Management Solved Assignment 2026-27",
@@ -1667,8 +1675,8 @@ const TITLE_DESC_FIX = {
     "d": "MEG-09 Australian Literature solved assignment 2026-27, English medium: typed PDF, 8 pages, Rs 25. Questions solved listed with page numbers."
   },
   "begc-103-assignment-english": {
-    "t": "BEGC-103 Question Paper 2026 and Solved Assignment 2026-27",
-    "d": "BEGC-103 Indian Writing in English: IGNOU's 2026-27 question paper and answers in a typed 10-page PDF, syllabus topics listed, Rs 25, preview 3 pages."
+    "t": "BEGC-103 Indian Writing in English Solved Assignment 2026-27",
+    "d": "BEGC-103 Indian Writing in English solved assignment 2026-27, English medium: typed PDF, 10 pages, Rs 25. Questions solved listed with page numbers."
   },
   // 15 Dec 2026: BEGC-101 was showing for a "download begc-101 assignment july 2026" query at
   // position 6.4 with no click. The title now carries the words that query uses.
@@ -1751,11 +1759,11 @@ const TITLE_DESC_FIX = {
     "t": "BHIC-107 भारत का इतिहास - IV असाइनमेंट 2026-27"
   },
   "bhic-107-assignment-english": {
-    "t": "BHIC-107 History of India IV (c. 1206-1550) Rs 25",
+    "t": "BHIC-107 History of India IV (c. Solved Assignment 2026-27",
     "d": "BHIC-107 History of India IV (c. 1206-1550) solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bhic-109-assignment-english": {
-    "t": "BHIC-109 History of India-V (c. 1550-1605) Rs 25",
+    "t": "BHIC-109 History of India-V (c. Solved Assignment 2026-27",
     "d": "BHIC-109 History of India-V (c. 1550-1605) solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bhic-111-assignment-english": {
@@ -1766,8 +1774,8 @@ const TITLE_DESC_FIX = {
     "t": "BHIC-112 भारत का इतिहास - VII असाइनमेंट 2026-27"
   },
   "bhic-112-assignment-english": {
-    "t": "BHIC-112 Assignment 2026-27 Solved: Question Paper PDF",
-    "d": "BHIC-112 History of India-VII (c. 1605-1750): IGNOU's 2026-27 questions answered in a typed PDF, Rs 25, English medium, first 3 pages to preview."
+    "t": "BHIC-112 History of India-VII (c. Solved Assignment 2026-27",
+    "d": "BHIC-112 History of India-VII (c. 1605-1750) solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bhic-113-assignment": {
     "t": "BHIC-113 भारत का इतिहास - VIII असाइनमेंट 2026-27"
@@ -1813,23 +1821,23 @@ const TITLE_DESC_FIX = {
     "d": "BHIS-183 Traditions and Perceptions of Crafts in Bharat solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bpac-101-assignment-english": {
-    "t": "BPAC-101 (BAPC-101) Perspectives on Public Administration",
+    "t": "BPAC-101 Perspectives on Public Solved Assignment 2026-27",
     "d": "BPAC-101 Perspectives on Public Administration solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bpac-107-assignment-english": {
-    "t": "BPAC-107 (BAPC-107) Comparative Public Administration",
+    "t": "BPAC-107 Comparative Public Solved Assignment 2026-27",
     "d": "BPAC-107 Comparative Public Administration solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bpac-114-assignment-english": {
     "t": "BPAC-114 Contemporary Issues and Concerns Assignment 2026-27",
-    "d": "BPAC-114 Contemporary Issues and Concerns Assignment 2026-27 solved assignment 2026-27, English medium: typed PDF, Rs 25."
+    "d": "BPAC-114 Contemporary Issues and Concerns in Indian Administration solved assignment 2026-27, English medium: typed PDF, Rs 25."
   },
   "bpac-131-assignment-english": {
-    "t": "BPAC-131 (BAPC-131) Perspectives on Public Administration",
+    "t": "BPAC-131 Perspectives on Public Solved Assignment 2026-27",
     "d": "BPAC-131 Perspectives on Public Administration solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bpac-133-assignment-english": {
-    "t": "BPAC-133 (BAPC-133) Administrative System at Union Level",
+    "t": "BPAC-133 Administrative System Solved Assignment 2026-27",
     "d": "BPAC-133 Administrative System at Union Level solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page."
   },
   "bpag-172-assignment-english": {
@@ -2186,61 +2194,6 @@ function addGuideCourseLinks() {
   console.log('SHC guide links: added to ' + done + ' guide pages');
 }
 try { addGuideCourseLinks(); } catch (e) { console.log('guide links skipped: ' + e.message); }
-// 14) Question-paper hero. On pages that carry the official IGNOU paper links, the H1 and the
-// first screen should answer all three intents (assignment, papers, session), because that is
-// what the query asks and what the pages ranking above us do. The freshness line is printed
-// only for pages whose paper links were downloaded and size-checked when they were added.
-function addPyqHero() {
-  const fs = require('fs'), path = require('path');
-  const RE = /^([a-z]{3,5})-(\d{1,3})-assignment(-english)?\.html$/;
-  const SESS = { qpjune2026: 'June 2026', qpdec2025: 'December 2025', qpjune2025: 'June 2025', qpdec2026: 'December 2026' };
-  let h1s = 0, lines = 0;
-  for (const f of fs.readdirSync(ROOT)) {
-    if (!RE.test(f)) continue;
-    const fp = path.join(ROOT, f);
-    let h = fs.readFileSync(fp, 'utf8');
-    const before = h;
-    const hasPyq = h.indexOf('data-shc-pyq') >= 0;
-    // a) H1 carries the words the query uses
-    const h1m = h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
-    if (h1m) {
-      // The page sells a solved assignment, so the H1 must say assignment. Question paper is
-      // the H2 of the papers section and a secondary phrase in the title, never the H1.
-      let h1txt = h1m[1].replace(/\s*Question Paper\s*$/i, '');
-      if (!/assignment|असाइनमेंट/i.test(h1txt)) h1txt = h1txt + ' Solved Assignment';
-      if (h1txt !== h1m[1]) {
-        h = h.replace(/(<h1[^>]*>)([\s\S]*?)(<\/h1>)/, function (m, a, b, c) { return a + h1txt + c; });
-        h1s++;
-      }
-    }
-    // b) one honest line under the intro: what the page holds and when the papers were checked
-    if (hasPyq && h.indexOf('data-shc-pyq-line') < 0) {
-      const found = [];
-      const re = /viewFile\/ldd\/(qp[a-z]+\d{4})\//g;
-      let mm;
-      while ((mm = re.exec(h))) { const label = SESS[mm[1]]; if (label && found.indexOf(label) < 0) found.push(label); }
-      if (found.length) {
-        const list = found.join(', ');
-        const line = '<p class="mt-2 text-sm text-white/75" data-shc-pyq-line="1">This page carries the 2026-27 solved assignment (Rs 25 PDF) and IGNOU\'s own term-end question papers for ' + list + '. IGNOU papers checked December 2026.</p>';
-        const mf = f.match(RE);
-        const codeTxt = mf ? (mf[1] + '-' + mf[2]).toUpperCase() : '';
-        const mediumTxt = mf && mf[3] ? 'English' : 'Hindi';
-        const glance = '<div data-shc-glance="1" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-white/85 max-w-2xl">'
-          + '<div><span class="block text-white/50 uppercase text-[10px] tracking-widest">Code</span>' + codeTxt + '</div>'
-          + '<div><span class="block text-white/50 uppercase text-[10px] tracking-widest">Medium</span>' + mediumTxt + '</div>'
-          + '<div><span class="block text-white/50 uppercase text-[10px] tracking-widest">Session</span>2026-27</div>'
-          + '<div><span class="block text-white/50 uppercase text-[10px] tracking-widest">IGNOU papers</span>' + found.length + ' session' + (found.length > 1 ? 's' : '') + '</div>'
-          + '</div>';
-        const anchor = h.match(/<p class="mt-4 text-white\/85[^"]*">[\s\S]*?<\/p>/);
-        if (anchor) { h = h.replace(anchor[0], anchor[0] + line + glance); lines++; }
-      }
-    }
-    if (h !== before) fs.writeFileSync(fp, h);
-  }
-  console.log('SHC pyq hero: H1 updated on ' + h1s + ' pages, first-screen line on ' + lines);
-}
-try { addPyqHero(); } catch (e) { console.log('pyq hero skipped: ' + e.message); }
-
 
 // 10) Course-page tidy, gated to one family per deploy.
 // - the repeated "Answer starts on page N of the PDF." line under every question becomes a
@@ -2254,21 +2207,14 @@ function courseTidy() {
   const RE = /^([a-z]{3,5})-(\d{1,3})-assignment(-english)?\.html$/;
   const files = fs.readdirSync(ROOT).filter(function (f) { return RE.test(f); });
   const titles = {};
-  const pyq = {};
   for (const f of files) {
     try {
       const h = fs.readFileSync(path.join(ROOT, f), 'utf8');
-      pyq[f] = h.indexOf('data-shc-pyq') >= 0;
       const m = h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
       if (!m) continue;
       const t = m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
       if (t) titles[f] = t;
     } catch (e) {}
-  }
-  const hubByPrefix = {};
-  for (const f of fs.readdirSync(ROOT)) {
-    const hm = f.match(/^([a-z]{3,5})-solved-assignments\.html$/);
-    if (hm) hubByPrefix[hm[1]] = f;
   }
   const HUBS = { bag: 'bag-solved-assignments.html', bam: 'bam-solved-assignments.html', bcomg: 'bcomg-solved-assignments.html', mhd: 'mhd-solved-assignments.html', mps: 'mps-solved-assignments.html', mso: 'mso-solved-assignments.html' };
   let pages = 0, siblings = 0;
@@ -2290,29 +2236,23 @@ function courseTidy() {
     const m = f.match(RE);
     if (m) {
       const prefix = m[1], code = (m[1] + '-' + m[2]).toUpperCase(), eng = !!m[3];
-      const otherFile = files.filter(function (x) {
-        const mm = x.match(RE);
-        return mm && (mm[1] + '-' + mm[2]).toUpperCase() === code && x !== f;
-      })[0];
       const sibs = files.filter(function (x) {
         const mm = x.match(RE);
-        return mm && mm[1] === prefix && x !== f && x !== otherFile;
+        return mm && mm[1] === prefix && x !== f;
       }).sort(function (a, b) {
         const ae = /-english\.html$/.test(a), be = /-english\.html$/.test(b);
         return (ae === eng ? 0 : 1) - (be === eng ? 0 : 1) || a.localeCompare(b);
-      }).slice(0, otherFile ? 9 : 10);
-      if (otherFile) sibs.unshift(otherFile);
+      }).slice(0, 10);
       if (sibs.length) {
         const items = sibs.map(function (s) {
           const mm = s.match(RE);
           const sc = (mm[1] + '-' + mm[2]).toUpperCase();
-          let label = titles[s] || (sc + ' solved assignment');
-          if (pyq[s]) label += ' question paper';
+          const label = titles[s] || (sc + ' solved assignment');
           const medium = mm[3] ? 'English' : 'Hindi';
           return '<li><a class="text-indigo-600 hover:underline" href="/' + s.replace(/\.html$/, '') + '">' +
             label + '</a> <span class="text-xs text-gray-500">(' + medium + ')</span></li>';
         }).join('');
-        const hub = hubByPrefix[prefix] || HUBS[prefix];
+        const hub = HUBS[prefix];
         const hubLink = hub ? '<a class="text-indigo-600 hover:underline" href="/' + hub.replace(/\.html$/, '') + '">All ' +
           prefix.toUpperCase() + ' solved assignments</a> &middot; ' : '';
         const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-related="1" aria-labelledby="shc-related-h">' +
@@ -2532,135 +2472,6 @@ try { shcInjectGtm(); } catch (e) { console.log('gtm second pass skipped: ' + e.
 // Title and description pass, after every page has been written.
 try { applyTitleDescFix(); } catch (e) { console.log('title/description fix skipped: ' + e.message); }
 try { applyOnpageTitlePass(); } catch (e) { console.log('on-page title pass skipped: ' + e.message); }
-// 15) Question-paper title. Runs after the hand-written titles, so a deliberate title is kept
-// when it already says question paper or when " Question Paper" still fits in 60 characters.
-// Pages without the verified paper section are never touched.
-function addPyqTitle() {
-  const fsQ = require('fs'), pathQ = require('path');
-  const REQ = /^([a-z]{3,5})-(\d{1,3})-assignment(-english)?\.html$/;
-  // Codes whose sold PDF is wrong or under review: their pages are left exactly as they are.
-  const SKIP = { 'bpsc-111': 1, 'bpsc-112': 1, 'bpsc-113': 1, 'bpsc-131': 1, 'bhdla-137': 1, 'bpac-131': 1, 'brl-004': 1, 'brl-105': 1, 'begae-182': 1, 'mpse-011': 1, 'bhic-132': 1 };
-  let n = 0;
-  for (const f of fsQ.readdirSync(__dirname)) {
-    const m = f.match(REQ);
-    if (!m) continue;
-    const code = (m[1] + '-' + m[2]).toUpperCase();
-    if (SKIP[code.toLowerCase()]) continue;
-    if (f === 'bpcs-186-assignment.html') continue;
-    const fp = pathQ.join(__dirname, f);
-    let h = fsQ.readFileSync(fp, 'utf8');
-    const tm = h.match(/<title>([\s\S]*?)<\/title>/);
-    if (!tm) continue;
-    const cur = tm[1];
-    const hasPyq = h.indexOf('data-shc-pyq') >= 0;
-    // Subject name from the page's own H1.
-    let cn = '';
-    const h1m = h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
-    if (h1m) {
-      cn = h1m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-      cn = cn.replace(new RegExp('^' + code.replace('-', '\\-') + '\\s*', 'i'), '')
-             .replace(/\s*(Question Paper|Solved Assignment)\s*$/i, '').trim();
-    }
-    const cands = [];
-    if (cn) cands.push(code + ' ' + cn + ' Solved Assignment 2026-27');
-    if (hasPyq) cands.push(code + ' Solved Assignment 2026-27 + Question Paper');
-    if (cn) cands.push(code + ' ' + cn + ' Assignment 2026-27');
-    cands.push(code + ' Solved Assignment 2026-27');
-    // Pages whose own queries ask for syllabus or question paper rather than the assignment
-    // get a title that names that intent first; every other page leads with the assignment.
-    const OVER = {
-      'begc-107-assignment-english.html': 'BEGC-107 Question Paper and Solved Assignment 2026-27',
-      'begc-103-assignment-english.html': 'BEGC-103 Question Paper 2026 and Syllabus with Solved PDF',
-      'bsoc-113-assignment-english.html': 'BSOC-113 Question Paper 2026 and Solved Assignment 2026-27'
-    };
-    let nt = null;
-    if (OVER[f]) nt = OVER[f];
-    if (!nt) for (const c of cands) { if (c && shcWidth(c) <= 60) { nt = c; break; } }
-    if (!nt || nt === cur) continue;
-    h = h.replace(/<title>[\s\S]*?<\/title>/, '<title>' + nt + '</title>');
-    h = h.replace(/<meta property="og:title" content="[\s\S]*?"\s*\/?>/, '<meta property="og:title" content="' + nt + '">');
-    fsQ.writeFileSync(fp, h);
-    n++;
-  }
-  console.log('SHC course titles: shaped ' + n + ' titles');
-}
-try { addPyqTitle(); } catch (e) { console.log('pyq title skipped: ' + e.message); }
-// 16) Course FAQ. Only questions the page can prove from its own inventory: which sessions it
-// carries, what the solved PDF is, and whether the other medium exists for the code. Pages that
-// already have an FAQ are left alone.
-function addPyqFaq() {
-  const fsF = require('fs'), pathF = require('path');
-  const REF = /^([a-z]{3,5})-(\d{1,3})-assignment(-english)?\.html$/;
-  const SESS = { qpjune2026: 'June 2026', qpdec2025: 'December 2025', qpjune2025: 'June 2025', qpdec2026: 'December 2026' };
-  let n = 0;
-  for (const f of fsF.readdirSync(__dirname)) {
-    const m = f.match(REF);
-    if (!m) continue;
-    const fp = pathF.join(__dirname, f);
-    let h = fsF.readFileSync(fp, 'utf8');
-    if (h.indexOf('data-shc-pyq') < 0) continue;
-    if (h.indexOf('data-shc-faq') >= 0) continue;
-    if (/Frequently asked|अक्सर पूछे/i.test(h)) continue;
-    if (h.indexOf('</main>') < 0) continue;
-    const code = (m[1] + '-' + m[2]).toUpperCase();
-    const eng = !!m[3];
-    const medium = eng ? 'English' : 'Hindi';
-    const otherFile = (eng ? (m[1] + '-' + m[2] + '-assignment.html') : (m[1] + '-' + m[2] + '-assignment-english.html'));
-    const otherExists = fsF.existsSync(pathF.join(__dirname, otherFile));
-    const found = [];
-    const re = /viewFile\/ldd\/(qp[a-z]+\d{4})\//g;
-    let mm;
-    while ((mm = re.exec(h))) { const l = SESS[mm[1]]; if (l && found.indexOf(l) < 0) found.push(l); }
-    if (!found.length) continue;
-    const list = found.join(', ');
-    const qa = [
-      ['Which IGNOU question papers does this page carry?', 'The ' + code + ' term-end papers for ' + list + ', each linked above straight from ignou.ac.in.'],
-      ['What is the solved PDF on this page?', 'A typed PDF answering the 2026-27 assignment questions for ' + code + ', Rs 25, with the first 3 pages free to preview.'],
-      ['Is there a ' + (eng ? 'Hindi' : 'English') + ' medium page for ' + code + '?', otherExists
-        ? 'Yes, ' + code + ' has a ' + (eng ? 'Hindi' : 'English') + ' page as well: <a class="text-indigo-600 underline" href="/' + otherFile.replace(/\.html$/, '') + '">' + code + ' ' + (eng ? 'Hindi' : 'English') + ' medium</a>.'
-        : 'No. Only the ' + medium + ' medium page exists for ' + code + ' on this site.']
-    ];
-    const items = qa.map(function (p) {
-      return '<div class="mb-3"><h3 class="font-bold text-slate-900">' + p[0] + '</h3><p class="text-slate-700">' + p[1] + '</p></div>';
-    }).join('');
-    const block = '<section data-shc-faq="1"><h2 class="text-2xl font-black uppercase italic">Frequently asked questions</h2>' + items + '</section>\n';
-    h = h.replace('</main>', block + '</main>');
-    fsF.writeFileSync(fp, h);
-    n++;
-  }
-  console.log('SHC course FAQ: added to ' + n + ' pages');
-}
-try { addPyqFaq(); } catch (e) { console.log('course FAQ skipped: ' + e.message); }
-// 17) Sitemap freshness for course pages. Their titles, H1s, paper sections and FAQs all
-// changed on 18 Dec 2026, so that is their real lastmod. build.js never stamps the deploy
-// date, and this only moves a date forward to a day the page actually changed, so it is
-// idempotent and does not claim freshness the page does not have.
-function stampCourseLastmod() {
-  const fsS = require('fs'), pathS = require('path');
-  const smP = pathS.join(__dirname, 'sitemap.xml');
-  if (!fsS.existsSync(smP)) return;
-  const DAY = '2026-12-18';
-  let sm = fsS.readFileSync(smP, 'utf8');
-  let n = 0;
-  sm = sm.replace(/<url>\s*<loc>https:\/\/www\.studenthelpclub\.in\/([a-z]{3,5}-\d{1,3}-assignment(?:-english)?)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g,
-    function (m, slug, d) {
-      if (d >= DAY) return m;
-      n++;
-      return m.replace('<lastmod>' + d + '</lastmod>', '<lastmod>' + DAY + '</lastmod>');
-    });
-  // Course pages build.js had no date for carry no lastmod at all; give them the same day.
-  sm = sm.replace(/<url>(\s*)<loc>(https:\/\/www\.studenthelpclub\.in\/[a-z]{3,5}-\d{1,3}-assignment(?:-english)?)<\/loc>(\s*)<\/url>/g,
-    function (m, a, u, b) {
-      n++;
-      return '<url>' + a + '<loc>' + u + '</loc>' + a + '<lastmod>' + DAY + '</lastmod>' + b + '</url>';
-    });
-  if (n) fsS.writeFileSync(smP, sm);
-  console.log('SHC sitemap: ' + n + ' course pages stamped ' + DAY);
-}
-try { stampCourseLastmod(); } catch (e) { console.log('sitemap stamp skipped: ' + e.message); }
-
-
-
 try { addOfficialLink(); } catch (e) { console.log('official link skipped: ' + e.message); }
 
 // 14) Placeholder course names in page bodies. Nine MEG pages and mps-101 went out with
