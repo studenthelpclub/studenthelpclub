@@ -345,8 +345,59 @@ module.exports = async (req, res) => {
         return res.status(400).json({ error: 'No items received from Google Sheet' });
       }
 
+      // A guide row and an assignment row are not the same thing and must not share a writer.
+      // A -QB code is a guide: it is written from its own payload, with its own price and its own
+      // file, and it never enters the assignment grouping below. Every other code is an
+      // assignment and keeps exactly the behaviour it has today.
+      const wantsGuide = (i) => isGuideCode(i && i.subjectCode) || (i && i.guide === true);
+      const guideItems = items.filter(wantsGuide);
+      const assignmentItems = items.filter((i) => !wantsGuide(i));
+      const guidesWritten = [];
+      const guidesRefused = [];
+      if (guideItems.length) {
+        const guideBatch = db.batch();
+        for (const item of guideItems) {
+          const code = String((item && item.subjectCode) || '').trim().toUpperCase();
+          const fileId = String((item && item.fileId) || '').trim();
+          const price = Number(item && item.price);
+          const title = String((item && (item.subjectName || item.title)) || '').trim();
+          const subject = code.replace(/-QB$/i, '');
+          const medium = /eng/i.test(String((item && item.medium) || 'Hindi')) ? 'English Medium' : 'Hindi Medium';
+          const session = String((item && item.session) || '').trim() || '2026-27';
+          // Fail closed. A guide with no file, or with no real price, is not written at all. It
+          // must never fall back to a default 25: a guide that sells at the assignment price is a
+          // wrong charge on a real card, and a guide with no file is a charge with nothing behind
+          // it. Refusing the row keeps both out of the store instead of discovering them at the
+          // till.
+          // The flag alone is not enough: a guide is only a guide under its own -QB code. Writing
+          // one under an assignment code would overwrite an assignment card with a guide.
+          if (!isGuideCode(code)) { guidesRefused.push({ code, why: 'a guide needs a -QB code' }); continue; }
+          if (!fileId) { guidesRefused.push({ code, why: 'fileId missing' }); continue; }
+          if (!Number.isFinite(price) || price <= 0) { guidesRefused.push({ code, why: 'price missing or not a number' }); continue; }
+          const guideDocId = code.replace(/[^A-Za-z0-9_-]/g, '');
+          guideBatch.set(db.collection('pdf_store').doc(guideDocId), {
+            subjectCode: code,
+            subjectName: title || (subject + ' Question Bank Guide (' + medium + ')'),
+            guide: true,
+            isGuide: true,
+            price: price,
+            fileId: fileId,
+            driveId: fileId,
+            medium: medium,
+            mediums: [medium],
+            session: session,
+            sessions: [session],
+            typedPDF: (item && item.typedPDF !== undefined) ? Boolean(item.typedPDF) : true,
+            ytLink: String((item && item.ytLink) || '').trim(),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+          guidesWritten.push({ code: guideDocId, price: price, medium: medium, session: session });
+        }
+        if (guidesWritten.length) await guideBatch.commit();
+      }
+
       const grouped = {};
-      for (const item of items) {
+      for (const item of assignmentItems) {
         const cleanCode = String(item.subjectCode || '').trim().toUpperCase();
         const mediumShort = String(item.medium || 'Hindi').trim().toLowerCase();
         const fileId = String(item.fileId || '').trim();
@@ -453,11 +504,16 @@ module.exports = async (req, res) => {
 
       if (opCount > 0) await batch.commit();
 
+      const guideNote = (guidesWritten.length || guidesRefused.length)
+        ? ` Guides: ${guidesWritten.length} written, ${guidesRefused.length} refused.`
+        : '';
       return res.status(200).json({
         success: true,
         mergedSubjects,
         deletedDuplicates,
-        message: `Synced ${mergedSubjects} unique subjects & removed ${deletedDuplicates} duplicate cards!`
+        guidesWritten,
+        guidesRefused,
+        message: `Synced ${mergedSubjects} unique subjects & removed ${deletedDuplicates} duplicate cards!` + guideNote
       });
     }
 
