@@ -80,6 +80,7 @@ function head(opts) {
 <title>${esc(opts.title)}</title>
 <meta name="description" content="${esc(opts.description)}">
 <meta name="robots" content="index, follow">
+${opts.keywords ? '<meta name="keywords" content="' + esc(opts.keywords.join(', ')) + '">' : ''}
 <link rel="canonical" href="${esc(opts.canonical)}">
 <meta property="og:title" content="${esc(opts.title)}">
 <meta property="og:description" content="${esc(opts.description)}">
@@ -141,8 +142,11 @@ function buyBlock(g) {
 
 function detailPage(g) {
   const canonical = SITE + '/guides/' + g.slug;
-  const title = g.subject + ' Question Bank ' + g.medium + ' Medium: ' + g.questionCount + ' IGNOU questions, ' + g.chapters.length + ' units | Student Help Club';
-  const description = g.subject + ' ' + g.subjectName + ' question bank in ' + g.medium + ' medium. ' + g.pageCount + ' pages, one chapter per IGNOU unit (' + g.chapters.length + ' units), ' + g.questionCount + ' questions taken from 10 IGNOU question papers, each with an answer and the unit paragraph it comes from. PDF ' + rupees(g.price) + ', instant download after payment.';
+  // Search results cut the title at about 60 characters, so the code leads and nothing that
+  // matters falls off the end. The description runs 150 to 160 and carries the facts a student
+  // is looking for: medium, units, how many past questions, and the price.
+  const title = g.subject + ' Question Bank ' + g.medium + ' Medium: ' + g.questionCount + ' IGNOU Questions';
+  const description = g.subject + ' question bank in ' + g.medium + ' Medium: ' + g.chapters.length + ' units, ' + g.questionCount + ' questions from 10 IGNOU question papers, each with an answer and the unit paragraph behind it. ' + rupees(g.price) + ' PDF.';
   const product = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -180,7 +184,7 @@ function detailPage(g) {
         <h3 class="text-[12px] font-black text-slate-900 mb-1.5">${esc(f[0])}</h3>
         <p class="text-[12px] font-semibold text-gray-600 leading-relaxed">${esc(f[1])}</p>
       </div>`).join('');
-  return head({ title, description, canonical, jsonld: [product, course, faq] }) + `
+  return head({ title, description, canonical, keywords: g.keywords, jsonld: [product, course, faq] }) + `
 ${NAV}
 <main class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
   <p class="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mb-5">
@@ -215,7 +219,7 @@ ${NAV}
   <section class="mt-8 max-w-3xl">
     <h2 class="text-[13px] font-black uppercase tracking-[0.18em] text-slate-900 mb-2">How this differs from the Rs 25 solved assignment</h2>
     <p class="text-[13px] font-semibold text-gray-600 leading-relaxed mb-2">The Rs 25 PDF on this site is the TMA answer set for the current session: the assignment you write and submit, which changes every session. This book is for the objective exam. It contains no TMA answers and it is not tied to a session.</p>
-    <p class="text-[13px] font-semibold text-gray-600 leading-relaxed">If you are looking for the assignment answers, <a class="text-[#b71c1c] underline" href="/">search your subject code on the store</a>. If you are preparing for the 50-mark objective paper, this is the book.</p>
+    <p class="text-[13px] font-semibold text-gray-600 leading-relaxed">If you are looking for the assignment answers, <a class="text-[#b71c1c] underline" href="/?search=${encodeURIComponent(g.subject)}">search ${esc(g.subject)} on the store</a>. If you are preparing for the 50-mark objective paper, this is the book.</p>
   </section>
 
   <section class="mt-8 max-w-3xl">
@@ -314,8 +318,9 @@ ${FOOTER}
 
 function listingPage() {
   const canonical = SITE + '/guides';
-  const title = 'Question Bank Guides: Chapter-wise IGNOU Question Banks | Student Help Club';
-  const description = 'IGNOU question bank guides: one chapter per unit, unit summaries, key points and MCQs from past question papers, each with an answer and the unit paragraph it comes from. ' + rupees(60) + ', instant download after payment.';
+  const title = 'IGNOU Question Bank Guides: Unit-wise MCQ and Past Papers';
+  const description = 'IGNOU question bank guides: one chapter per unit, 485 past questions for ' + (LIST[0] ? LIST[0].subject : 'BEVAE-181') + ', each with an answer and the unit paragraph behind it. ' + rupees(LIST[0] ? LIST[0].price : 60) + ' download.';
+  const keywords = ['IGNOU question bank', 'IGNOU previous year question paper', 'IGNOU objective questions MCQ', 'IGNOU question bank guide', 'पर्यावरण अध्ययन question bank', 'BEVAE-181 question bank'];
   const jsonld = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
@@ -329,8 +334,8 @@ function listingPage() {
           <span class="text-[8px] font-black uppercase tracking-[0.12em] bg-slate-900 text-white px-2 py-1 rounded-md">Guide</span>
           <span class="text-base font-black text-[#b71c1c]">${rupees(g.price)}</span>
         </div>
-        <h2 class="text-sm font-black uppercase text-slate-800 leading-tight">${esc(g.subject)}</h2>
-        <p class="text-[10px] font-bold text-gray-500 mt-1 mb-2">${esc(g.subjectName)}</p>
+        <h2 class="text-sm font-black uppercase text-slate-800 leading-tight">${esc(g.subject)} Question Bank</h2>
+        <p class="text-[10px] font-bold text-gray-500 mt-1 mb-2">${esc(g.subjectName)} &middot; ${esc(g.medium)} Medium &middot; ${g.chapters.length} units &middot; ${g.questionCount} past questions</p>
         <div class="flex flex-wrap gap-1.5 mb-2">
           <span class="text-[8px] font-black uppercase tracking-[0.1em] bg-gray-100 text-gray-600 px-2 py-1 rounded-md">${esc(g.medium)} Medium</span>
           <span class="text-[8px] font-black uppercase tracking-[0.1em] bg-gray-100 text-gray-600 px-2 py-1 rounded-md">Question Bank</span>
@@ -341,7 +346,7 @@ function listingPage() {
           <a href="/guides/${esc(g.slug)}" class="flex-1 text-center px-3 py-2 rounded-lg bg-slate-900 text-white text-[10px] font-black uppercase tracking-wider">View Guide</a>
         </div>
       </article>`).join('');
-  return head({ title, description, canonical, jsonld }) + `
+  return head({ title, description, canonical, keywords, jsonld }) + `
 ${NAV}
 <main class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
   <p class="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mb-5"><a href="/" class="hover:text-[#d32f2f]">Home</a> / Guides</p>
@@ -514,7 +519,7 @@ try {
   const data = LIST.map((g) => ({
     code: g.subject,
     title: g.title,
-    meta: g.subjectName + ' \u00b7 ' + g.medium + ' Medium',
+    meta: g.subjectName + ' \u00b7 ' + g.medium + ' Medium \u00b7 ' + g.questionCount + ' questions',
     price: Number(g.price) || 0,
     href: '/guides/' + g.slug
   }));
