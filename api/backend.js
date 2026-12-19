@@ -363,7 +363,6 @@ module.exports = async (req, res) => {
           const title = String((item && (item.subjectName || item.title)) || '').trim();
           const subject = code.replace(/-QB$/i, '');
           const medium = /eng/i.test(String((item && item.medium) || 'Hindi')) ? 'English Medium' : 'Hindi Medium';
-          const session = String((item && item.session) || '').trim() || '2026-27';
           // Fail closed. A guide with no file, or with no real price, is not written at all. It
           // must never fall back to a default 25: a guide that sells at the assignment price is a
           // wrong charge on a real card, and a guide with no file is a charge with nothing behind
@@ -385,13 +384,13 @@ module.exports = async (req, res) => {
             driveId: fileId,
             medium: medium,
             mediums: [medium],
-            session: session,
-            sessions: [session],
+            // A guide carries no session. It is not sold against an exam session and it does not
+            // change year to year, so nothing is invented here.
             typedPDF: (item && item.typedPDF !== undefined) ? Boolean(item.typedPDF) : true,
             ytLink: String((item && item.ytLink) || '').trim(),
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
           }, { merge: true });
-          guidesWritten.push({ code: guideDocId, price: price, medium: medium, session: session });
+          guidesWritten.push({ code: guideDocId, price: price, medium: medium });
         }
         if (guidesWritten.length) await guideBatch.commit();
       }
@@ -1067,7 +1066,8 @@ module.exports = async (req, res) => {
             subjectCode: d.subjectCode,
             subjectName: d.subjectName || 'Assignment PDF',
             medium: cItem.medium || d.medium || 'Hindi Medium',
-            session: cItem.session || 'June',
+            // A guide order carries no session; an assignment keeps the one it was bought for.
+            session: isGuideCode(cItem.id) ? '' : (cItem.session || 'June'),
             expiresAt: expiresAt.toISOString(),
             timestamp: admin.firestore.FieldValue.serverTimestamp(),
             razorpayOrderId: razorpay_order_id,
