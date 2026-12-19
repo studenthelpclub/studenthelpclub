@@ -248,7 +248,9 @@ function isGuideCode(code) {
 }
 
 // Which file a code and medium resolve to, from the Sheet first and the store record second.
-async function resolvePdfFileId(code, wantedMedium) {
+// Both of these helpers are module level, so the Firestore handle is passed in: it only exists
+// inside the request handler.
+async function resolvePdfFileId(code, wantedMedium, db) {
   const sheetMap = isGuideCode(code) ? null : await loadSheetFileMap();
   if (sheetMap) {
     const fileId = sheetMap.files.get(String(code).toUpperCase() + '|' + wantedMedium) || '';
@@ -269,7 +271,7 @@ async function resolvePdfFileId(code, wantedMedium) {
 // Checks the exact thing being sold, not just the code. A subject can be in the Sheet for one
 // medium and not the other: BEDSV-101 has an English row and no Hindi one, so a Hindi bag has
 // nothing behind it and must be refused before any money moves, not discovered at download.
-async function sheetRefusal(itemIds, items) {
+async function sheetRefusal(itemIds, items, db) {
   const list = Array.isArray(items) && items.length
     ? items.map((c) => ({ code: String((c && c.id) || '').trim().toUpperCase(), medium: String((c && c.medium) || '') }))
     : (Array.isArray(itemIds) ? itemIds.map((id) => ({ code: String(id || '').trim().toUpperCase(), medium: '' })) : []);
@@ -289,7 +291,12 @@ async function sheetRefusal(itemIds, items) {
     try {
       const guideDoc = await db.collection('pdf_store').doc(w.code).get();
       d = guideDoc.exists ? guideDoc.data() : null;
-    } catch (e) { d = null; }
+    } catch (e) {
+      // A read that fails here must refuse the guide, never pass it, but it must also be visible
+      // in the logs: a silent catch once hid a scoping bug that refused every guide.
+      console.warn('guide store read failed for ' + w.code + ': ' + String((e && e.message) || e));
+      d = null;
+    }
     const label = /eng/i.test(String(w.medium || '')) ? 'English Medium' : 'Hindi Medium';
     const fileId = d ? (label === 'English Medium'
       ? (d.englishFileId || d.fileId || d.driveId || '')
@@ -878,7 +885,7 @@ module.exports = async (req, res) => {
     // 6. CREATE RAZORPAY CART ORDER
     if (action === 'create-cart-order' && req.method === 'POST') {
       const { itemIds, promoCode, items, uid } = req.body;
-      const refused = await sheetRefusal(itemIds, items);
+      const refused = await sheetRefusal(itemIds, items, db);
       if (refused) return res.status(400).json(refused);
       // The Firestore SDK retries RESOURCE_EXHAUSTED with backoff, so a quota blip used to hold
       // the buyer for 9 to 13 seconds before the page gave up. The reads now run against a hard
@@ -980,7 +987,7 @@ module.exports = async (req, res) => {
     if (action === 'verify-cart-amount' && req.method === 'POST') {
       const { itemIds, promoCode } = req.body;
       if (!Array.isArray(itemIds) || !itemIds.length) return res.status(400).json({ error: 'Cart is empty' });
-      const refusedAmount = await sheetRefusal(itemIds);
+      const refusedAmount = await sheetRefusal(itemIds, db);
       if (refusedAmount) return res.status(400).json(refusedAmount);
       let total;
       try {
@@ -1362,7 +1369,7 @@ module.exports = async (req, res) => {
       if (!item) return res.status(403).json({ error: 'That code is not part of this payment.' });
 
       const wantedMedium = /eng/i.test(String(item.medium || '')) ? 'English Medium' : 'Hindi Medium';
-      const resolved = await resolvePdfFileId(code, wantedMedium);
+      const resolved = await resolvePdfFileId(code, wantedMedium, db);
       if (!resolved.fileId) {
         console.warn('guest-download: no file for ' + code + ' / ' + wantedMedium);
         return res.status(404).json({
