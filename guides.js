@@ -318,7 +318,11 @@ function headerLink(html) {
   // Article pages: the plain text row of nav links.
   const navlinks = block.match(/<div class="navlinks">/i);
   if (navlinks) {
-    return { html: html.replace(block, block.replace(navlinks[0], navlinks[0] + '<a href="/guides">Question Bank Guides</a>')), how: 'navlinks' };
+    // These rows already carried a link called "Guides" that points at the blog. Next to
+    // "Question Bank Guides" that reads as two guide links, so the old one is renamed to what it
+    // actually is.
+    const renamed = block.replace(/(<a\b[^>]*href="\/?blog(?:\.html)?"[^>]*>)Guides(<\/a>)/i, '$1Blog$2');
+    return { html: html.replace(block, renamed.replace(navlinks[0], navlinks[0] + '<a href="/guides">Question Bank Guides</a>')), how: 'navlinks' };
   }
   }
   return { html, how: 'none' };
@@ -339,14 +343,32 @@ for (const f of fs.readdirSync(ROOT)) {
   try { html = fs.readFileSync(p, 'utf8'); } catch (e) { continue; }
   if (/href="\/?guides"/.test(html)) { linked++; continue; }
   const headRes = headerLink(html);
+  let htmlLinkedThisPage = false;
   if (headRes.how === 'pill' || headRes.how === 'home' || headRes.how === 'navlinks') {
     html = headRes.html;
     headerLinked++;
+    htmlLinkedThisPage = true;
   } else if (headRes.how === 'none') {
     noHeader++;
   }
   const footerMatch = html.match(/<footer[\s\S]*?<\/footer>/i);
-  if (!footerMatch) { noFooter++; continue; }
+  if (!footerMatch) {
+    noFooter++;
+    // A page with neither a header nav nor a footer (all-courses is the only one) still gets a
+    // link, as a plain bar above the content and a line at the end. Nothing else on the page is
+    // touched.
+    if (!htmlLinkedThisPage) {
+      const bar = '<div style="background:#fff;border-bottom:1px solid #e5e7eb;padding:10px 16px;font:800 11px/1.4 system-ui;letter-spacing:.08em;text-transform:uppercase"><a href="/guides" style="color:#b71c1c;text-decoration:none">Question Bank Guides</a><span style="color:#cbd5e1;padding:0 8px">/</span><a href="/" style="color:#0f172a;text-decoration:none">Store</a></div>';
+      const line = '<p style="text-align:center;padding:26px 16px;font:800 11px/1.4 system-ui;letter-spacing:.08em;text-transform:uppercase"><a href="/guides" style="color:#b71c1c;text-decoration:none">Question Bank Guides</a></p>';
+      let out = html.replace(/<body([^>]*)>/i, '<body$1>' + bar);
+      out = out.replace(/<\/body>/i, line + '</body>');
+      fs.writeFileSync(p, out);
+      headerLinked++;
+      linked++;
+      continue;
+    }
+    continue;
+  }
   const footer = footerMatch[0];
   // Prefer the page's own link to the blog, so the guides link sits next to it. Pages written
   // before the clean URLs point at /blog instead of /blog.html, and a few footers carry no blog
