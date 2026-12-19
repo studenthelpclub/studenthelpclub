@@ -987,7 +987,7 @@ module.exports = async (req, res) => {
     if (action === 'verify-cart-amount' && req.method === 'POST') {
       const { itemIds, promoCode } = req.body;
       if (!Array.isArray(itemIds) || !itemIds.length) return res.status(400).json({ error: 'Cart is empty' });
-      const refusedAmount = await sheetRefusal(itemIds, db);
+      const refusedAmount = await sheetRefusal(itemIds, null, db);
       if (refusedAmount) return res.status(400).json(refusedAmount);
       let total;
       try {
