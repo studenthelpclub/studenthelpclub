@@ -11,7 +11,7 @@ module.exports = [
     title: 'BEVAE-181 Question Bank Guide',
     subjectName: 'Environmental Studies',
     medium: 'Hindi',
-    price: 50,
+    price: 60,
     slug: 'bevae-181-hindi',
     // On sale because the guide has its own record in pdf_store with its own file, and the
     // activation checks were run against the live till before this was flipped.
