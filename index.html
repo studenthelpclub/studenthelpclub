@@ -807,9 +807,8 @@ window.shcItems = function (items) {
         </div>
         <div class="flex gap-3 overflow-x-auto pb-1" id="guidesStripCards"></div>
       </div>
-      <a class="shc-guides-line items-center justify-between gap-2 border border-gray-200 rounded-xl px-3 py-2.5 bg-white" href="${SHC_GUIDES_ALL}">
-        <span class="text-[11px] font-black uppercase text-slate-900">Question Bank Guides<span class="block text-[9px] font-bold text-gray-500 normal-case tracking-normal">Chapter-wise question banks, not the Rs 25 assignments</span></span>
-        <span class="text-[11px] font-black text-[#d32f2f] whitespace-nowrap" id="guidesStripCount">View &rarr;</span>
+      <a class="shc-guides-line items-center justify-between gap-2 border border-gray-200 rounded-xl px-3 py-2 bg-white" href="${SHC_GUIDES_ALL}">
+        <span class="text-[11px] font-extrabold text-slate-900 whitespace-nowrap">Question Bank Guides <span class="text-[#b71c1c]">&middot;</span> <span class="text-[#b71c1c]" id="guidesStripCount">1 guide &rarr;</span></span>
       </a>`;
     const cards = document.getElementById('guidesStripCards');
     const count = document.getElementById('guidesStripCount');
@@ -834,7 +833,7 @@ window.shcItems = function (items) {
         const b = document.createElement('a');
         b.href = g.href || SHC_GUIDES_ALL;
         b.className = 'block text-center bg-[#d32f2f] text-white rounded-lg py-2 text-[10px] font-black uppercase tracking-wider';
-        b.textContent = '\u0917\u093e\u0907\u0921 \u0926\u0947\u0916\u0947\u0902';
+        b.textContent = 'View Guide';
         card.appendChild(chip); card.appendChild(t); card.appendChild(m); card.appendChild(pr); card.appendChild(b);
         cards.appendChild(card);
       });
@@ -1559,6 +1558,11 @@ window.shcItems = function (items) {
 
   window.toggleSearch = () => document.getElementById('searchBar').classList.toggle('active');
   window.toggleCart = () => document.getElementById('cartSheet').classList.toggle('active');
+
+  // A guide page puts the guide into this same bag and lands here with ?bag=1, so the buyer sees
+  // the bag open on what they just chose instead of a closed bag icon. Nothing is added or priced
+  // here: the guide page already wrote the bag, and the till decides the amount.
+  if (urlParams.get('bag') === '1' && cart.length) { try { window.updateCartUI(); window.toggleCart(); } catch (e) {} }
   window.toggleLoginModal = () => {
     if (currentUser) { window.location.href = "dashboard.html"; return; }
     const m = document.getElementById('loginModal');

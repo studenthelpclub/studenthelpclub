@@ -1,0 +1,351 @@
+// Builds the guides surface and links it from every page.
+// Runs last in the Vercel build, after build.js/seo.js, so it sees the final index.html and can
+// add its own sitemap rows after build.js has written sitemap.xml.
+//
+// What it does, in order:
+//   1. writes guides.html (the listing) and guides/<slug>.html (one page per guide)
+//   2. puts the guides link into the footer of every root page that has a footer
+//   3. adds the guides pages to sitemap.xml
+//   4. fills the homepage strip from the same guide list, so the strip and the pages cannot drift
+//
+// A guide is display data only. What a buyer is charged, and which file they get, comes from the
+// guide's own record in pdf_store, read by api/backend.js.
+const fs = require('fs');
+const path = require('path');
+
+const GUIDES = require('./api/guides-data.js');
+const SITE = 'https://www.studenthelpclub.in';
+const ROOT = __dirname;
+const GUIDES_DIR = path.join(ROOT, 'guides');
+const LIST = (Array.isArray(GUIDES) ? GUIDES : []).filter((g) => g && g.code && g.slug);
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+const rupees = (n) => '\u20b9' + Number(n || 0);
+
+const NAV = `  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur border-b border-gray-100">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <a href="/" class="flex items-center gap-2 min-w-0">
+        <img src="/shc-logo.jpg" alt="Student Help Club" class="w-9 h-9 rounded-full object-contain" onerror="this.style.display='none'">
+        <span class="min-w-0">
+          <span class="block text-[13px] sm:text-[15px] font-black italic uppercase tracking-tight text-[#d32f2f] leading-none">Student Help Club</span>
+          <span class="block text-[8px] font-bold uppercase tracking-[0.18em] text-gray-400 mt-1">Instant Automated Portal (SHC)</span>
+        </span>
+      </a>
+      <nav class="flex items-center gap-2 text-[11px] font-black uppercase tracking-wide">
+        <a href="/" class="px-3 py-2 rounded-lg text-slate-600 hover:text-[#d32f2f]">Study PDFs</a>
+        <a href="/guides" class="px-3 py-2 rounded-lg bg-[#d32f2f] text-white">Guides</a>
+      </nav>
+    </div>
+  </header>`;
+
+const FOOTER = `  <footer class="bg-slate-900 text-white/70 text-sm mt-16">
+    <div class="max-w-6xl mx-auto px-4 py-10 grid grid-cols-2 md:grid-cols-4 gap-6 font-medium">
+      <div>
+        <p class="text-white font-black mb-3">Student Help Club</p>
+        <p class="text-xs leading-relaxed">IGNOU विद्यार्थियों के लिए अध्ययन PDFs और गाइड.</p>
+      </div>
+      <div class="space-y-2">
+        <p class="text-white font-black mb-3">पृष्ठ</p>
+        <p><a href="/" class="hover:text-white">होम</a></p>
+        <p><a href="/course.html" class="hover:text-white">कोर्सेज़</a></p>
+        <p><a href="/guides" class="hover:text-white">Question Bank Guides</a></p>
+        <p><a href="/blog.html" class="hover:text-white">ब्लॉग</a></p>
+        <p><a href="/about.html" class="hover:text-white">हमारे बारे में</a></p>
+      </div>
+      <div class="space-y-2">
+        <p class="text-white font-black mb-3">सहायता</p>
+        <p><a href="/contact.html" class="hover:text-white">संपर्क करें</a></p>
+        <p><a href="/refund-policy.html" class="hover:text-white">रिफंड नीति</a></p>
+        <p><a href="/privacy-policy.html" class="hover:text-white">गोपनीयता नीति</a></p>
+        <p><a href="/terms.html" class="hover:text-white">नियम व शर्तें</a></p>
+      </div>
+      <div class="space-y-2">
+        <p class="text-white font-black mb-3">जुड़ें</p>
+        <p><a href="https://t.me/studenthelpclub" target="_blank" rel="noopener noreferrer" class="hover:text-white"><i class="fab fa-telegram mr-1"></i> Telegram</a></p>
+        <p><a href="https://www.youtube.com/@vishalhelpclub" target="_blank" rel="noopener noreferrer" class="hover:text-white"><i class="fab fa-youtube mr-1"></i> YouTube</a></p>
+      </div>
+    </div>
+    <p class="text-center text-[10px] text-white/40 pb-6 font-bold">&copy; 2026 Student Help Club</p>
+  </footer>`;
+
+function head(opts) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(opts.title)}</title>
+<meta name="description" content="${esc(opts.description)}">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="${esc(opts.canonical)}">
+<meta property="og:title" content="${esc(opts.title)}">
+<meta property="og:description" content="${esc(opts.description)}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${esc(opts.canonical)}">
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; }
+</style>
+${opts.jsonld ? '<script type="application/ld+json">\n' + JSON.stringify(opts.jsonld) + '\n</script>' : ''}
+</head>
+<body>`;
+}
+
+// The cover on a guide's page, in the same dark card the store uses for a subject.
+function cover(g) {
+  return `<div class="rounded-3xl bg-slate-900 text-white p-6 sm:p-7 shadow-xl">
+      <div class="flex items-start justify-between mb-6">
+        <span class="text-[9px] font-black uppercase tracking-[0.22em] text-amber-300">Question Bank</span>
+        <span class="text-[9px] font-black uppercase tracking-[0.22em] text-white/40">PDF</span>
+      </div>
+      <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-white/40 mb-3">IGNOU</p>
+      <p class="text-2xl font-black italic uppercase tracking-tight leading-none">${esc(g.subject)}</p>
+      <p class="text-[12px] font-bold text-white/70 mt-2">${esc(g.subjectName)}</p>
+      <div class="mt-8 pt-4 border-t border-white/10 text-[10px] font-bold text-white/50 space-y-1">
+        <p>${esc(g.medium)} Medium</p>
+        <p>${esc(g.session)}</p>
+      </div>
+      <div class="mt-4 flex items-center justify-between text-[8px] font-black uppercase tracking-[0.18em] text-white/30">
+        <span>eGyanKosh Sourced</span><span>PDF</span>
+      </div>
+    </div>`;
+}
+
+function buyBlock(g) {
+  return `<div class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p class="text-3xl font-black text-[#b71c1c] leading-none">${rupees(g.price)}</p>
+          <p class="text-[11px] font-bold text-gray-500 mt-2">Instant PDF download after payment</p>
+        </div>
+        <button type="button" id="guideBuyBtn" onclick="addGuideToBag()" class="px-6 py-3 rounded-xl bg-[#d32f2f] text-white text-[12px] font-black uppercase tracking-wider shadow-[0_4px_0_#8e1b1b] active:translate-y-[2px] active:shadow-[0_2px_0_#8e1b1b]">Buy Guide ${rupees(g.price)}</button>
+      </div>
+      <p id="guideBuyNote" class="hidden text-[11px] font-bold text-[#b71c1c] mt-3"></p>
+      <p class="text-[11px] font-bold text-gray-500 mt-4">This is the guide, not the Rs 25 solved assignment. <a href="${esc(g.assignmentHref || '/')}" class="text-[#b71c1c] underline">Open the assignment instead</a></p>
+    </div>`;
+}
+
+function detailPage(g) {
+  const canonical = SITE + '/guides/' + g.slug;
+  const title = g.subject + ' Question Bank Guide ' + g.medium + ' Medium ' + g.session + ' PDF ' + rupees(g.price) + ' | Student Help Club';
+  const description = g.subject + ' ' + g.subjectName + ' question bank in ' + g.medium + ' medium: chapter-wise eGyanKosh questions and previous-year papers. PDF ' + rupees(g.price) + ', instant download after payment.';
+  const jsonld = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: g.title + ' (' + g.medium + ' Medium)',
+    description: description,
+    brand: { '@type': 'Brand', name: 'Student Help Club' },
+    offers: { '@type': 'Offer', price: String(g.price), priceCurrency: 'INR', availability: 'https://schema.org/InStock', url: canonical },
+    url: canonical
+  };
+  return head({ title, description, canonical, jsonld }) + `
+${NAV}
+<main class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
+  <p class="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mb-5">
+    <a href="/" class="hover:text-[#d32f2f]">Home</a> / <a href="/guides" class="hover:text-[#d32f2f]">Guides</a> / ${esc(g.subject)}
+  </p>
+  <div class="grid md:grid-cols-[300px_1fr] gap-6 sm:gap-8 items-start">
+    <div class="max-w-[300px] w-full">${cover(g)}</div>
+    <div>
+      <div class="flex flex-wrap gap-2 mb-4">
+        <span class="text-[9px] font-black uppercase tracking-[0.12em] bg-slate-900 text-white px-3 py-1.5 rounded-lg">Guide</span>
+        <span class="text-[9px] font-black uppercase tracking-[0.12em] bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg">${esc(g.medium)} Medium</span>
+        <span class="text-[9px] font-black uppercase tracking-[0.12em] bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg">${esc(g.session)}</span>
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-black italic uppercase tracking-tight text-slate-900 leading-none mb-3">${esc(g.title)}</h1>
+      <p class="text-[13px] font-bold text-gray-500 mb-6">${esc(g.subjectName)} &middot; chapter-wise questions with previous-year papers mapped to each chapter. Questions only, not solved answers.</p>
+      ${buyBlock(g)}
+      <h2 class="text-[11px] font-black uppercase tracking-[0.18em] text-slate-900 mt-8 mb-3">What is inside</h2>
+      <ul class="space-y-2 text-[12px] font-bold text-gray-600">
+        ${(g.inside || []).map((i) => '<li>&middot; ' + esc(i) + '</li>').join('\n        ')}
+      </ul>
+      <p class="text-[10px] font-bold text-gray-400 mt-8">Independent study material. Not affiliated with IGNOU.</p>
+    </div>
+  </div>
+</main>
+${FOOTER}
+<script>
+  // The guide goes into the same bag the store already uses, then the buyer lands on the store
+  // with that bag open. Nothing here decides a price or a file: the till does.
+  var GUIDE_CODE = ${JSON.stringify(g.code)};
+  var BUY_LABEL = ${JSON.stringify('Buy Guide ' + rupees(g.price))};
+  async function addGuideToBag() {
+    var btn = document.getElementById('guideBuyBtn');
+    var note = document.getElementById('guideBuyNote');
+    function say(msg) { if (note) { note.textContent = msg; note.classList.remove('hidden'); } }
+    if (btn) { btn.disabled = true; btn.textContent = 'Checking...'; }
+    // Ask the till the same question the checkout will ask, before the buyer is sent anywhere.
+    // A guide whose file is not in the store yet is refused here, so nobody pays for a file we
+    // cannot deliver and no order is created.
+    try {
+      var res = await fetch('/api/backend?action=verify-cart-amount', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ itemIds: [GUIDE_CODE] })
+      });
+      if (!res.ok) {
+        var why = {};
+        try { why = await res.json(); } catch (e) {}
+        say((why && why.error) || 'Yeh guide abhi order nahi ho sakti. WhatsApp par message karein.');
+        if (btn) { btn.disabled = false; btn.textContent = BUY_LABEL; }
+        return;
+      }
+    } catch (e) {
+      say('Network issue. Dobara try karein.');
+      if (btn) { btn.disabled = false; btn.textContent = BUY_LABEL; }
+      return;
+    }
+    var item = { id: GUIDE_CODE, subjectCode: ${JSON.stringify(g.title)}, medium: ${JSON.stringify(g.medium + ' Medium')}, session: ${JSON.stringify(g.session)}, mode: 'Guide', price: ${Number(g.price) || 0} };
+    var bag = [];
+    try { bag = JSON.parse(localStorage.getItem('shc_cart_v2') || '[]'); } catch (e) { bag = []; }
+    if (!Array.isArray(bag)) bag = [];
+    bag = bag.filter(function (c) { return c && String(c.id || '').toUpperCase() !== String(item.id).toUpperCase(); });
+    bag.push(item);
+    try { localStorage.setItem('shc_cart_v2', JSON.stringify(bag)); } catch (e) {}
+    window.location.href = '/?bag=1';
+  }
+</script>
+</body>
+</html>
+`;
+}
+
+function listingPage() {
+  const canonical = SITE + '/guides';
+  const title = 'Question Bank Guides: Chapter-wise IGNOU Question Banks | Student Help Club';
+  const description = 'Chapter-wise IGNOU question banks built from eGyanKosh and previous-year papers. Hindi and English medium PDFs at ' + rupees(50) + ' each, instant download after payment.';
+  const jsonld = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Question Bank Guides',
+    url: canonical,
+    description: description
+  };
+  const cards = LIST.map((g) => `
+      <article class="subject-card rounded-2xl border border-gray-200 bg-white p-4 shadow-sm flex flex-col">
+        <div class="flex items-start justify-between mb-2">
+          <span class="text-[8px] font-black uppercase tracking-[0.12em] bg-slate-900 text-white px-2 py-1 rounded-md">Guide</span>
+          <span class="text-base font-black text-[#b71c1c]">${rupees(g.price)}</span>
+        </div>
+        <h2 class="text-sm font-black uppercase text-slate-800 leading-tight">${esc(g.subject)}</h2>
+        <p class="text-[10px] font-bold text-gray-500 mt-1 mb-2">${esc(g.subjectName)}</p>
+        <div class="flex flex-wrap gap-1.5 mb-2">
+          <span class="text-[8px] font-black uppercase tracking-[0.1em] bg-gray-100 text-gray-600 px-2 py-1 rounded-md">${esc(g.medium)} Medium</span>
+          <span class="text-[8px] font-black uppercase tracking-[0.1em] bg-gray-100 text-gray-600 px-2 py-1 rounded-md">Question Bank</span>
+        </div>
+        <p class="text-[11px] font-bold text-gray-500 leading-snug mb-3">Chapter-wise questions from eGyanKosh, with previous-year papers mapped to each chapter. Not the Rs 25 solved assignment.</p>
+        <div class="mt-auto flex items-center gap-2">
+          <a href="/guides/${esc(g.slug)}" class="px-3 py-2 rounded-lg border border-gray-200 text-[10px] font-black uppercase tracking-wider text-slate-600">Details</a>
+          <a href="/guides/${esc(g.slug)}" class="flex-1 text-center px-3 py-2 rounded-lg bg-slate-900 text-white text-[10px] font-black uppercase tracking-wider">View Guide</a>
+        </div>
+      </article>`).join('');
+  return head({ title, description, canonical, jsonld }) + `
+${NAV}
+<main class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
+  <p class="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mb-5"><a href="/" class="hover:text-[#d32f2f]">Home</a> / Guides</p>
+  <section class="rounded-3xl bg-slate-900 text-white p-7 sm:p-10 mb-8">
+    <p class="text-[9px] font-black uppercase tracking-[0.3em] text-amber-300 mb-3">Question Bank Guides</p>
+    <h1 class="text-3xl sm:text-5xl font-black italic uppercase tracking-tight leading-none mb-3">Chapter-wise question banks</h1>
+    <p class="text-[12px] sm:text-[13px] font-bold text-white/70 max-w-xl leading-relaxed">Built from eGyanKosh and previous-year papers. Questions only, not solved answers. ${rupees(50)} each, Hindi or English.</p>
+  </section>
+  <div class="flex items-center justify-between mb-4">
+    <p class="text-[11px] font-bold text-gray-500">${LIST.length} guide${LIST.length === 1 ? '' : 's'}</p>
+    <span class="text-[9px] font-black uppercase tracking-[0.12em] bg-red-50 text-[#b71c1c] px-3 py-2 rounded-full">Instant download</span>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${cards}
+  </div>
+  <p class="text-[10px] font-bold text-gray-400 mt-8">Guides live on their own pages and never inside the assignment grid.</p>
+</main>
+${FOOTER}
+</body>
+</html>
+`;
+}
+
+function writeFile(p, content) {
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, content);
+  return content.length;
+}
+
+// 1. The guides pages themselves.
+let written = 0;
+written += writeFile(path.join(ROOT, 'guides.html'), listingPage());
+LIST.forEach((g) => { written += writeFile(path.join(GUIDES_DIR, g.slug + '.html'), detailPage(g)); });
+
+// 2. A guides link in the footer of every root page that has one.
+// The link copies the classes of the page's own footer link, so it inherits that page's styling
+// instead of inventing a new one. Pages with no footer are left alone.
+const SKIP = new Set(['guides.html', 'blog-template.html', '404.html']);
+let linked = 0;
+let noFooter = 0;
+for (const f of fs.readdirSync(ROOT)) {
+  if (!f.endsWith('.html') || SKIP.has(f)) continue;
+  const p = path.join(ROOT, f);
+  let html;
+  try { html = fs.readFileSync(p, 'utf8'); } catch (e) { continue; }
+  if (/href="\/?guides"/.test(html)) { linked++; continue; }
+  const footerMatch = html.match(/<footer[\s\S]*?<\/footer>/i);
+  if (!footerMatch) { noFooter++; continue; }
+  const footer = footerMatch[0];
+  // Prefer the page's own link to the blog, so the guides link sits next to it. Pages written
+  // before the clean URLs point at /blog instead of /blog.html, and a few footers carry no blog
+  // link at all; for those the link follows the footer's first link, with that link's classes.
+  const blogMatch = footer.match(/<a\b[^>]*href="\/?blog(?:\.html)?"[^>]*>[\s\S]*?<\/a>/i)
+    || footer.match(/<a\b[^>]*href="[^"]*"[^>]*>[\s\S]*?<\/a>/i);
+  if (!blogMatch) { noFooter++; continue; }
+  const anchor = blogMatch[0];
+  const cls = (anchor.match(/class="([^"]*)"/i) || [null, ''])[1];
+  const link = '<a href="/guides"' + (cls ? ' class="' + cls + '"' : '') + '>Question Bank Guides</a>';
+  const start = footer.indexOf(anchor);
+  const end = start + anchor.length;
+  const before = footer.slice(0, start);
+  const after = footer.slice(end);
+  const wrappedInP = /<p>\s*$/.test(before) && /^\s*<\/p>/.test(after);
+  const insert = wrappedInP ? '<p>' + link + '</p>' : link;
+  const newFooter = wrappedInP
+    ? before + anchor + '</p>' + insert + after.replace(/^\s*<\/p>/, '')
+    : before + anchor + insert + after;
+  fs.writeFileSync(p, html.replace(footer, newFooter));
+  linked++;
+}
+
+// 3. The guides pages in the sitemap. build.js writes sitemap.xml from the root pages, and it
+// does not look inside subfolders, so the guide pages are added here.
+try {
+  const smPath = path.join(ROOT, 'sitemap.xml');
+  let sm = fs.readFileSync(smPath, 'utf8');
+  const urls = [SITE + '/guides'].concat(LIST.map((g) => SITE + '/guides/' + g.slug));
+  const add = urls.filter((u) => sm.indexOf('<loc>' + u + '</loc>') === -1)
+    .map((u) => '  <url>\n    <loc>' + u + '</loc>\n  </url>\n').join('');
+  if (add) {
+    sm = sm.replace('</urlset>', add + '</urlset>');
+    fs.writeFileSync(smPath, sm);
+  }
+} catch (e) {
+  console.warn('guides: sitemap not updated: ' + (e && e.message));
+}
+
+// 4. The homepage strip, from the same list the pages are built from.
+try {
+  const indexPath = path.join(ROOT, 'index.html');
+  let html = fs.readFileSync(indexPath, 'utf8');
+  const data = LIST.map((g) => ({
+    code: g.subject,
+    title: g.title,
+    meta: g.subjectName + ' \u00b7 ' + g.medium + ' Medium',
+    price: Number(g.price) || 0,
+    href: '/guides/' + g.slug
+  }));
+  const replacement = 'const SHC_GUIDES = ' + JSON.stringify(data) + ';';
+  const next = html.replace(/const SHC_GUIDES = \[[\s\S]*?\];/, replacement);
+  if (next !== html) fs.writeFileSync(indexPath, next);
+} catch (e) {
+  console.warn('guides: homepage strip not filled: ' + (e && e.message));
+}
+
+console.log('guides: ' + LIST.length + ' guide page(s), ' + linked + ' page(s) linked, ' + noFooter + ' page(s) without a footer link, ' + written + ' bytes written');
