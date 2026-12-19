@@ -46,6 +46,17 @@ module.exports = [
       ['मानव समुदाय और पर्यावरण', 'Human Communities and Environment', 32],
       ['पर्यावरण नीतिशास्त्र', 'Environmental Ethics', 27]
     ],
+    keywords: [
+      'BEVAE-181 question bank',
+      'BEVAE-181 previous year question paper',
+      'BEVAE-181 objective questions',
+      'BEVAE-181 MCQ',
+      'BEVAE-181 hindi medium',
+      'BEVAE-181 Environmental Studies',
+      'BEVAE-181 Paryavaran Adhyayan',
+      'पर्यावरण अध्ययन question bank',
+      'IGNOU BEVAE-181 question paper'
+    ],
     faqs: [
       ['Is this the same as the Rs 25 solved assignment?', 'No. The Rs 25 PDF is the TMA answer set for the current session, and it changes every session. This is a question bank for the objective exam: unit summaries, key points and MCQs taken from past question papers. It contains no TMA answers.'],
       ['Are the answers official IGNOU answers?', 'No. IGNOU does not publish official answers to these questions. The answers here are Student Help Club model answers written from the unit text, and each one points to the paragraph of the unit it comes from. Questions whose answer could not be pinned to the unit text were removed rather than guessed.'],
