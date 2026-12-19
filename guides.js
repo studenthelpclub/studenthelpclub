@@ -300,7 +300,12 @@ function headerLink(html) {
   if (hm) blocks.push(hm[0]);
   const nm = html.match(/<nav class="top"[\s\S]*?<\/nav>/i);
   if (nm) blocks.push(nm[0]);
-  if (!blocks.length) return { html, how: 'none' };
+  if (!blocks.length) {
+    // No header and no nav row at all (the legal pages and all-courses). A slim bar above the
+    // content carries the link inside the page rather than only in the footer.
+    const bar = '<div style="background:#fff;border-bottom:1px solid #e5e7eb;padding:10px 16px;font:800 11px/1.4 system-ui;letter-spacing:.08em;text-transform:uppercase"><a href="/guides" style="color:#b71c1c;text-decoration:none">Question Bank Guides</a><span style="color:#cbd5e1;padding:0 8px">/</span><a href="/" style="color:#0f172a;text-decoration:none">Store</a></div>';
+    return { html: html.replace(/<body([^>]*)>/i, '<body$1>' + bar), how: 'bar' };
+  }
   for (const block of blocks) {
   if (/href="\/guides"/.test(block)) return { html, how: 'already' };
   // Store pages: a red pill next to the dark Store pill.
@@ -328,6 +333,9 @@ function headerLink(html) {
   return { html, how: 'none' };
 }
 
+// Pages where a guides link does not belong: the app pages and the error pages.
+const NO_BAR = /^(dashboard|login|vishal|404|maintenance|blog-template|google[0-9a-z]+)\.html$/i;
+
 // 2. A guides link in the footer of every root page that has one.
 // The link copies the classes of the page's own footer link, so it inherits that page's styling
 // instead of inventing a new one. Pages with no footer are left alone.
@@ -344,12 +352,20 @@ for (const f of fs.readdirSync(ROOT)) {
   if (/href="\/?guides"/.test(html)) { linked++; continue; }
   const headRes = headerLink(html);
   let htmlLinkedThisPage = false;
-  if (headRes.how === 'pill' || headRes.how === 'home' || headRes.how === 'navlinks') {
+  if (headRes.how === 'pill' || headRes.how === 'home' || headRes.how === 'navlinks' || headRes.how === 'bar') {
     html = headRes.html;
     headerLinked++;
     htmlLinkedThisPage = true;
   } else if (headRes.how === 'none') {
     noHeader++;
+  }
+  // A page whose header carried none of the known nav shapes still gets the bar, unless it is an
+  // app or error page where a shop link does not belong.
+  if (!htmlLinkedThisPage && !NO_BAR.test(f)) {
+    const bar = '<div style="background:#fff;border-bottom:1px solid #e5e7eb;padding:10px 16px;font:800 11px/1.4 system-ui;letter-spacing:.08em;text-transform:uppercase"><a href="/guides" style="color:#b71c1c;text-decoration:none">Question Bank Guides</a><span style="color:#cbd5e1;padding:0 8px">/</span><a href="/" style="color:#0f172a;text-decoration:none">Store</a></div>';
+    html = html.replace(/<body([^>]*)>/i, '<body$1>' + bar);
+    headerLinked++;
+    htmlLinkedThisPage = true;
   }
   const footerMatch = html.match(/<footer[\s\S]*?<\/footer>/i);
   if (!footerMatch) {
@@ -357,17 +373,12 @@ for (const f of fs.readdirSync(ROOT)) {
     // A page with neither a header nav nor a footer (all-courses is the only one) still gets a
     // link, as a plain bar above the content and a line at the end. Nothing else on the page is
     // touched.
-    if (!htmlLinkedThisPage) {
-      const bar = '<div style="background:#fff;border-bottom:1px solid #e5e7eb;padding:10px 16px;font:800 11px/1.4 system-ui;letter-spacing:.08em;text-transform:uppercase"><a href="/guides" style="color:#b71c1c;text-decoration:none">Question Bank Guides</a><span style="color:#cbd5e1;padding:0 8px">/</span><a href="/" style="color:#0f172a;text-decoration:none">Store</a></div>';
+    {
       const line = '<p style="text-align:center;padding:26px 16px;font:800 11px/1.4 system-ui;letter-spacing:.08em;text-transform:uppercase"><a href="/guides" style="color:#b71c1c;text-decoration:none">Question Bank Guides</a></p>';
-      let out = html.replace(/<body([^>]*)>/i, '<body$1>' + bar);
-      out = out.replace(/<\/body>/i, line + '</body>');
-      fs.writeFileSync(p, out);
-      headerLinked++;
+      fs.writeFileSync(p, html.replace(/<\/body>/i, line + '</body>'));
       linked++;
       continue;
     }
-    continue;
   }
   const footer = footerMatch[0];
   // Prefer the page's own link to the blog, so the guides link sits next to it. Pages written
