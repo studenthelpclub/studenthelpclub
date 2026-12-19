@@ -90,7 +90,8 @@ function head(opts) {
 <style>
   body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; }
 </style>
-${opts.jsonld ? '<script type="application/ld+json">\n' + JSON.stringify(opts.jsonld) + '\n</script>' : ''}
+${(Array.isArray(opts.jsonld) ? opts.jsonld : (opts.jsonld ? [opts.jsonld] : []))
+  .map((j) => '<script type="application/ld+json">\n' + JSON.stringify(j) + '\n</script>').join('\n')}
 </head>
 <body>`;
 }
@@ -140,18 +141,46 @@ function buyBlock(g) {
 
 function detailPage(g) {
   const canonical = SITE + '/guides/' + g.slug;
-  const title = g.subject + ' Question Bank Guide ' + g.medium + ' Medium PDF ' + rupees(g.price) + ' | Student Help Club';
-  const description = g.subject + ' ' + g.subjectName + ' question bank in ' + g.medium + ' medium: chapter-wise eGyanKosh questions and previous-year papers. PDF ' + rupees(g.price) + ', instant download after payment.';
-  const jsonld = {
+  const title = g.subject + ' Question Bank ' + g.medium + ' Medium: ' + g.questionCount + ' IGNOU questions, ' + g.chapters.length + ' units | Student Help Club';
+  const description = g.subject + ' ' + g.subjectName + ' question bank in ' + g.medium + ' medium. ' + g.pageCount + ' pages, one chapter per IGNOU unit (' + g.chapters.length + ' units), ' + g.questionCount + ' questions taken from 10 IGNOU question papers, each with an answer and the unit paragraph it comes from. PDF ' + rupees(g.price) + ', instant download after payment.';
+  const product = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: g.title + ' (' + g.medium + ' Medium)',
+    name: g.bookTitle + ' question bank (' + g.medium + ' medium)',
     description: description,
     brand: { '@type': 'Brand', name: 'Student Help Club' },
     offers: { '@type': 'Offer', price: String(g.price), priceCurrency: 'INR', availability: 'https://schema.org/InStock', url: canonical },
     url: canonical
   };
-  return head({ title, description, canonical, jsonld }) + `
+  const course = {
+    '@context': 'https://schema.org',
+    '@type': 'Course',
+    name: g.subject + ' ' + g.subjectName + ' question bank (' + g.medium + ' medium)',
+    description: description,
+    inLanguage: 'hi',
+    courseCode: g.subject,
+    provider: { '@type': 'Organization', name: 'Student Help Club', url: SITE },
+    offers: { '@type': 'Offer', price: String(g.price), priceCurrency: 'INR', availability: 'https://schema.org/InStock', url: canonical },
+    hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online', courseWorkload: 'PT2H' }
+  };
+  const faq = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: g.faqs.map((f) => ({ '@type': 'Question', name: f[0], acceptedAnswer: { '@type': 'Answer', text: f[1] } }))
+  };
+  const chapterRows = g.chapters.map((c, i) =>
+    `<tr class="border-t border-gray-100">
+          <td class="py-2.5 pr-3 text-[11px] font-black text-gray-400 align-top">${i + 1}</td>
+          <td class="py-2.5 pr-3 text-[12px] font-bold text-slate-800 align-top">${esc(c[0])}<span class="block text-[11px] font-semibold text-gray-500">${esc(c[1])}</span></td>
+          <td class="py-2.5 text-right text-[12px] font-black text-slate-900 whitespace-nowrap align-top">${c[2]}</td>
+        </tr>`).join('');
+  const examRows = g.exam.map((r) => `<tr class="border-t border-gray-100"><td class="py-2.5 pr-4 text-[11px] font-black uppercase tracking-wide text-gray-500 align-top">${esc(r[0])}</td><td class="py-2.5 text-[12px] font-bold text-slate-800">${esc(r[1])}</td></tr>`).join('');
+  const faqBlocks = g.faqs.map((f) => `
+      <div class="border-t border-gray-100 pt-4">
+        <h3 class="text-[12px] font-black text-slate-900 mb-1.5">${esc(f[0])}</h3>
+        <p class="text-[12px] font-semibold text-gray-600 leading-relaxed">${esc(f[1])}</p>
+      </div>`).join('');
+  return head({ title, description, canonical, jsonld: [product, course, faq] }) + `
 ${NAV}
 <main class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
   <p class="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mb-5">
@@ -161,20 +190,79 @@ ${NAV}
     <div class="max-w-[300px] w-full">${cover(g)}</div>
     <div>
       <div class="flex flex-wrap gap-2 mb-4">
-        <span class="text-[9px] font-black uppercase tracking-[0.12em] bg-slate-900 text-white px-3 py-1.5 rounded-lg">Guide</span>
+        <span class="text-[9px] font-black uppercase tracking-[0.12em] bg-slate-900 text-white px-3 py-1.5 rounded-lg">Question bank</span>
         <span class="text-[9px] font-black uppercase tracking-[0.12em] bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg">${esc(g.medium)} Medium</span>
-        <span class="text-[9px] font-black uppercase tracking-[0.12em] bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg">Question Bank</span>
+        <span class="text-[9px] font-black uppercase tracking-[0.12em] bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg">${g.pageCount} pages</span>
       </div>
-      <h1 class="text-2xl sm:text-4xl font-black italic uppercase tracking-tight text-slate-900 leading-none mb-3">${esc(g.title)}</h1>
-      <p class="text-[13px] font-bold text-gray-500 mb-6">${esc(g.subjectName)} &middot; chapter-wise questions with previous-year papers mapped to each chapter. Questions only, not solved answers.</p>
+      <h1 class="text-2xl sm:text-4xl font-black italic uppercase tracking-tight text-slate-900 leading-none mb-3">${esc(g.title)} (${esc(g.medium)} Medium)</h1>
+      <p class="text-[13px] font-bold text-gray-500 mb-6">${g.chapters.length} chapters, one per IGNOU unit &middot; ${g.questionCount} questions from 10 IGNOU question papers &middot; an answer and the unit paragraph behind it for each question.</p>
       ${buyBlock(g)}
-      <h2 class="text-[11px] font-black uppercase tracking-[0.18em] text-slate-900 mt-8 mb-3">What is inside</h2>
-      <ul class="space-y-2 text-[12px] font-bold text-gray-600">
-        ${(g.inside || []).map((i) => '<li>&middot; ' + esc(i) + '</li>').join('\n        ')}
-      </ul>
-      <p class="text-[10px] font-bold text-gray-400 mt-8">Independent study material. Not affiliated with IGNOU.</p>
     </div>
   </div>
+
+  <section class="mt-10 max-w-3xl">
+    <h2 class="text-[13px] font-black uppercase tracking-[0.18em] text-slate-900 mb-3">What this book is</h2>
+    <p class="text-[13px] font-semibold text-gray-600 leading-relaxed mb-3">A ${g.pageCount}-page Hindi question bank for ${esc(g.bookTitle)}, the ${esc(g.programme)}. It has ${g.chapters.length} chapters, one for each IGNOU unit from 1 to ${g.chapters.length}. Every chapter carries a summary of that unit in plain Hindi, the key points to revise, and MCQs for the unit.</p>
+    <p class="text-[13px] font-semibold text-gray-600 leading-relaxed mb-3">Every question comes with its answer, and the answer points to the paragraph of the unit it was taken from, so you can check it against the unit text instead of taking it on trust. ${g.questionCount} questions were counted across the ten sessions below; a question that repeats appears once with all its sessions listed, so the book holds fewer questions than that count.</p>
+    <p class="text-[13px] font-semibold text-gray-600 leading-relaxed">Sessions covered: ${g.sessions.join(', ')}.</p>
+  </section>
+
+  <section class="mt-8 max-w-3xl rounded-2xl border border-amber-200 bg-amber-50 p-5">
+    <h2 class="text-[13px] font-black uppercase tracking-[0.18em] text-slate-900 mb-2">The answers are model answers, not official ones</h2>
+    <p class="text-[12px] font-semibold text-gray-700 leading-relaxed">IGNOU does not publish official answers to these questions. The answers in this book are Student Help Club model answers written from the unit text. Questions whose answer could not be pinned to the unit text were removed rather than guessed, which is why the book does not claim to hold every question ever asked.</p>
+  </section>
+
+  <section class="mt-8 max-w-3xl">
+    <h2 class="text-[13px] font-black uppercase tracking-[0.18em] text-slate-900 mb-2">How this differs from the Rs 25 solved assignment</h2>
+    <p class="text-[13px] font-semibold text-gray-600 leading-relaxed mb-2">The Rs 25 PDF on this site is the TMA answer set for the current session: the assignment you write and submit, which changes every session. This book is for the objective exam. It contains no TMA answers and it is not tied to a session.</p>
+    <p class="text-[13px] font-semibold text-gray-600 leading-relaxed">If you are looking for the assignment answers, <a class="text-[#b71c1c] underline" href="/">search your subject code on the store</a>. If you are preparing for the 50-mark objective paper, this is the book.</p>
+  </section>
+
+  <section class="mt-8 max-w-3xl">
+    <h2 class="text-[13px] font-black uppercase tracking-[0.18em] text-slate-900 mb-3">The exam it is built for</h2>
+    <table class="w-full text-left">
+      <tbody>${examRows}</tbody>
+    </table>
+  </section>
+
+  <section class="mt-8 max-w-3xl">
+    <h2 class="text-[13px] font-black uppercase tracking-[0.18em] text-slate-900 mb-1">The ${g.chapters.length} chapters</h2>
+    <p class="text-[11px] font-bold text-gray-500 mb-3">In book order, with the number of questions each unit carries across the ten sessions.</p>
+    <table class="w-full text-left">
+      <thead><tr><th class="text-[9px] font-black uppercase tracking-wider text-gray-400 pb-2">#</th><th class="text-[9px] font-black uppercase tracking-wider text-gray-400 pb-2">Unit</th><th class="text-[9px] font-black uppercase tracking-wider text-gray-400 pb-2 text-right">Questions</th></tr></thead>
+      <tbody>${chapterRows}</tbody>
+    </table>
+    <p class="text-[11px] font-bold text-gray-500 mt-3">Where the paper concentrates: unit 9 carries the most questions at 45, then unit 6 at 42, then units 2 and 3 at 41 each. Unit 12 carries the fewest at 25. If you have one evening, spend it on units 9, 6, 2 and 3.</p>
+  </section>
+
+  <section class="mt-8 max-w-3xl">
+    <h2 class="text-[13px] font-black uppercase tracking-[0.18em] text-slate-900 mb-3">How to use it for an objective paper</h2>
+    <ol class="list-decimal pl-5 space-y-2 text-[12px] font-semibold text-gray-600 leading-relaxed">
+      <li>Read the unit summary and the key points first, so the vocabulary of the unit is familiar before you meet a question.</li>
+      <li>Attempt the MCQs for that unit closed-book, one unit at a time. Fifty questions in two hours is a fast paper; practice at that speed.</li>
+      <li>Mark against the given answer, then read the unit paragraph it points to. The paragraph is the point of the book: it tells you why the answer is right, in the course's own words.</li>
+      <li>Keep a list of the paragraphs you had to re-read. Those are your weak units, not the ones you scored badly on by accident.</li>
+      <li>Work the heavier units first - 9, 6, 2 and 3 carry the most questions in the papers this book covers.</li>
+      <li>In the last week, re-attempt only the questions you got wrong, then read the exam format above once more so nothing about the OMR sheet surprises you on the day.</li>
+    </ol>
+  </section>
+
+  <section class="mt-8 max-w-3xl">
+    <h2 class="text-[13px] font-black uppercase tracking-[0.18em] text-slate-900 mb-2">What is not in it</h2>
+    <ul class="list-disc pl-5 space-y-1.5 text-[12px] font-semibold text-gray-600">
+      <li>No TMA assignment answers. Those change every session, and the Rs 25 assignment PDF is where they live.</li>
+      <li>No full old question papers. It contains questions taken from them, not the papers themselves.</li>
+      <li>Not a replacement for the self-study material. It is a revision and practice book for the objective paper.</li>
+    </ul>
+  </section>
+
+  <section class="mt-8 max-w-3xl">
+    <h2 class="text-[13px] font-black uppercase tracking-[0.18em] text-slate-900 mb-4">Questions people ask before buying</h2>
+    <div class="space-y-4">${faqBlocks}
+    </div>
+  </section>
+
+  <p class="text-[10px] font-bold text-gray-400 mt-8">Independent study material. Not affiliated with IGNOU. The answers are Student Help Club model answers, not official IGNOU answers, and no marks or result is guaranteed.</p>
 </main>
 ${FOOTER}
 <script>
@@ -247,7 +335,7 @@ function listingPage() {
           <span class="text-[8px] font-black uppercase tracking-[0.1em] bg-gray-100 text-gray-600 px-2 py-1 rounded-md">${esc(g.medium)} Medium</span>
           <span class="text-[8px] font-black uppercase tracking-[0.1em] bg-gray-100 text-gray-600 px-2 py-1 rounded-md">Question Bank</span>
         </div>
-        <p class="text-[11px] font-bold text-gray-500 leading-snug mb-3">Chapter-wise questions from eGyanKosh, with previous-year papers mapped to each chapter. Not the Rs 25 solved assignment.</p>
+        <p class="text-[11px] font-bold text-gray-500 leading-snug mb-3">${g.pageCount} pages, one chapter per unit, ${g.questionCount} questions from 10 IGNOU papers, each with an answer and the unit paragraph it comes from. Not the Rs 25 solved assignment.</p>
         <div class="mt-auto flex items-center gap-2">
           <a href="/guides/${esc(g.slug)}" class="px-3 py-2 rounded-lg border border-gray-200 text-[10px] font-black uppercase tracking-wider text-slate-600">Details</a>
           <a href="/guides/${esc(g.slug)}" class="flex-1 text-center px-3 py-2 rounded-lg bg-slate-900 text-white text-[10px] font-black uppercase tracking-wider">View Guide</a>
