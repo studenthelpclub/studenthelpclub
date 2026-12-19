@@ -315,7 +315,7 @@ ${FOOTER}
 function listingPage() {
   const canonical = SITE + '/guides';
   const title = 'Question Bank Guides: Chapter-wise IGNOU Question Banks | Student Help Club';
-  const description = 'Chapter-wise IGNOU question banks built from eGyanKosh and previous-year papers. Hindi and English medium PDFs at ' + rupees(50) + ' each, instant download after payment.';
+  const description = 'IGNOU question bank guides: one chapter per unit, unit summaries, key points and MCQs from past question papers, each with an answer and the unit paragraph it comes from. ' + rupees(60) + ', instant download after payment.';
   const jsonld = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
@@ -348,7 +348,7 @@ ${NAV}
   <section class="rounded-3xl bg-slate-900 text-white p-7 sm:p-10 mb-8">
     <p class="text-[9px] font-black uppercase tracking-[0.3em] text-amber-300 mb-3">Question Bank Guides</p>
     <h1 class="text-3xl sm:text-5xl font-black italic uppercase tracking-tight leading-none mb-3">Chapter-wise question banks</h1>
-    <p class="text-[12px] sm:text-[13px] font-bold text-white/70 max-w-xl leading-relaxed">Built from eGyanKosh and previous-year papers. Questions only, not solved answers. ${rupees(50)} each, Hindi or English.</p>
+    <p class="text-[12px] sm:text-[13px] font-bold text-white/70 max-w-xl leading-relaxed">One chapter per unit: a summary of the unit, the key points to revise, and MCQs from past question papers with an answer and the unit paragraph behind it. ${rupees(60)}, instant download.</p>
   </section>
   <div class="flex items-center justify-between mb-4">
     <p class="text-[11px] font-bold text-gray-500">${LIST.length} guide${LIST.length === 1 ? '' : 's'}</p>
