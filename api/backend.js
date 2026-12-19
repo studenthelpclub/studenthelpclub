@@ -239,6 +239,43 @@ async function razorpayPaymentById(paymentId) {
     return null;
   }
 }
+// What a bag costs, in one place, so the two checkout calls cannot drift.
+// A guide carries a flat Rs 10 off each when a promo code is applied, and assignments keep
+// exactly the flat discount the code has always applied, charged against the assignment part of
+// the bag only. A bag with no guides therefore prices exactly as it did before guides existed.
+const GUIDE_PROMO_OFF = 10;
+async function priceBag(itemIds, promoCode, db) {
+  let assignmentSum = 0;
+  let guideSum = 0;
+  let guideCount = 0;
+  for (const id of itemIds) {
+    const pdfDoc = await db.collection('pdf_store').doc(id).get();
+    if (!pdfDoc.exists) continue;
+    const price = Number(pdfDoc.data().price || 25);
+    if (isGuideCode(id)) { guideCount++; guideSum += price; }
+    else assignmentSum += price;
+  }
+  const gross = assignmentSum + guideSum;
+  let assignmentOff = 0;
+  let guideOff = 0;
+  if (promoCode) {
+    const pDoc = await db.collection('promo_codes').doc(String(promoCode).toUpperCase()).get();
+    if (pDoc.exists && pDoc.data().active && gross >= (pDoc.data().minAmount || 0)) {
+      assignmentOff = Math.min(assignmentSum, Number(pDoc.data().discount) || 0);
+      guideOff = Math.min(guideSum, guideCount * GUIDE_PROMO_OFF);
+    }
+  }
+  return {
+    gross,
+    total: Math.max(0, gross - assignmentOff - guideOff),
+    assignmentSum,
+    assignmentOff,
+    guideSum,
+    guideOff,
+    guideCount
+  };
+}
+
 // A question bank guide is sold under its own code: the subject code plus -QB, so it can never
 // collide with the assignment code in pdf_store or in the Sheet. Guides are not in the Sheet at
 // all. Their own record in pdf_store is what says a guide exists and which file it is, so a guide
@@ -894,19 +931,9 @@ module.exports = async (req, res) => {
       let total;
       try {
         total = await Promise.race([(async () => {
-          let sum = 0;
-          for (const id of itemIds) {
-            const pdfDoc = await db.collection('pdf_store').doc(id).get();
-            if (pdfDoc.exists) sum += Number(pdfDoc.data().price || 25);
-          }
-          if (promoCode) {
-            const pDoc = await db.collection('promo_codes').doc(promoCode.toUpperCase()).get();
-            if (pDoc.exists && pDoc.data().active && sum >= (pDoc.data().minAmount || 0)) {
-              sum = Math.max(0, sum - Number(pDoc.data().discount));
-            }
-          }
+          const priced = await priceBag(itemIds, promoCode, db);
           READS_WARM = true;
-          return sum;
+          return priced.total;
         })(), deadlineAfter(readDeadlineMs())]);
       } catch (e) {
         if (e && e.deadline) {
@@ -924,10 +951,7 @@ module.exports = async (req, res) => {
       if (!(Number(total) * 100 >= 100)) {
         let withoutPromo = 0;
         try {
-          for (const id of itemIds) {
-            const pdfDoc = await db.collection('pdf_store').doc(id).get();
-            if (pdfDoc.exists) withoutPromo += Number(pdfDoc.data().price || 25);
-          }
+          withoutPromo = (await priceBag(itemIds, null, db)).total;
         } catch (e) {}
         return res.status(400).json({
           code: 'PROMO_ZERO_TOTAL',
@@ -992,19 +1016,9 @@ module.exports = async (req, res) => {
       let total;
       try {
         total = await Promise.race([(async () => {
-          let sum = 0;
-          for (const id of itemIds) {
-            const pdfDoc = await db.collection('pdf_store').doc(id).get();
-            if (pdfDoc.exists) sum += Number(pdfDoc.data().price || 25);
-          }
-          if (promoCode) {
-            const pDoc = await db.collection('promo_codes').doc(promoCode.toUpperCase()).get();
-            if (pDoc.exists && pDoc.data().active && sum >= (pDoc.data().minAmount || 0)) {
-              sum = Math.max(0, sum - Number(pDoc.data().discount));
-            }
-          }
+          const priced = await priceBag(itemIds, promoCode, db);
           READS_WARM = true;
-          return sum;
+          return priced.total;
         })(), deadlineAfter(readDeadlineMs())]);
       } catch (e) {
         if (e && e.deadline) {
