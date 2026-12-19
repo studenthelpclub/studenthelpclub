@@ -838,6 +838,9 @@ window.shcItems = function (items) {
         cards.appendChild(card);
       });
     }
+    // The block sits tight against the grid on a phone: the one-line form is 35px tall, and
+    // the 12px gap under it keeps the first assignment card where it was, within about 50px.
+    wrap.style.marginBottom = '12px';
     wrap.classList.add('on');
   }
 

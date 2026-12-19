@@ -107,7 +107,6 @@ function cover(g) {
       <p class="text-[12px] font-bold text-white/70 mt-2">${esc(g.subjectName)}</p>
       <div class="mt-8 pt-4 border-t border-white/10 text-[10px] font-bold text-white/50 space-y-1">
         <p>${esc(g.medium)} Medium</p>
-        <p>${esc(g.session)}</p>
       </div>
       <div class="mt-4 flex items-center justify-between text-[8px] font-black uppercase tracking-[0.18em] text-white/30">
         <span>eGyanKosh Sourced</span><span>PDF</span>
@@ -115,23 +114,33 @@ function cover(g) {
     </div>`;
 }
 
+// A guide is on sale only when its own record in pdf_store carries a live file. Until the four
+// activation checks have been run against the live till, the page shows the guide and its price
+// but the button cannot be pressed at all: no bag, no order, no payment.
 function buyBlock(g) {
+  const onSale = g.onSale === true;
+  const button = onSale
+    ? `<button type="button" id="guideBuyBtn" onclick="addGuideToBag()" class="px-6 py-3 rounded-xl bg-[#d32f2f] text-white text-[12px] font-black uppercase tracking-wider shadow-[0_4px_0_#8e1b1b] active:translate-y-[2px] active:shadow-[0_2px_0_#8e1b1b]">Buy Guide ${rupees(g.price)}</button>`
+    : `<button type="button" id="guideBuyBtn" disabled aria-disabled="true" class="px-6 py-3 rounded-xl bg-gray-200 text-gray-500 text-[12px] font-black uppercase tracking-wider cursor-not-allowed">Buy Guide ${rupees(g.price)}</button>`;
+  const note = onSale
+    ? '<p id="guideBuyNote" class="hidden text-[11px] font-bold text-[#b71c1c] mt-3"></p>'
+    : `<p id="guideBuyNote" class="text-[11px] font-bold text-[#b71c1c] mt-3">This guide is not on sale yet. Its download is still being set up, so nothing can be paid for it today.</p>`;
   return `<div class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-sm">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p class="text-3xl font-black text-[#b71c1c] leading-none">${rupees(g.price)}</p>
-          <p class="text-[11px] font-bold text-gray-500 mt-2">Instant PDF download after payment</p>
+          <p class="text-[11px] font-bold text-gray-500 mt-2">${onSale ? 'Instant PDF download after payment' : 'Coming soon'}</p>
         </div>
-        <button type="button" id="guideBuyBtn" onclick="addGuideToBag()" class="px-6 py-3 rounded-xl bg-[#d32f2f] text-white text-[12px] font-black uppercase tracking-wider shadow-[0_4px_0_#8e1b1b] active:translate-y-[2px] active:shadow-[0_2px_0_#8e1b1b]">Buy Guide ${rupees(g.price)}</button>
+        ${button}
       </div>
-      <p id="guideBuyNote" class="hidden text-[11px] font-bold text-[#b71c1c] mt-3"></p>
-      <p class="text-[11px] font-bold text-gray-500 mt-4">This is the guide, not the Rs 25 solved assignment. <a href="${esc(g.assignmentHref || '/')}" class="text-[#b71c1c] underline">Open the assignment instead</a></p>
+      ${note}
+      <p class="text-[11px] font-bold text-gray-500 mt-4">This is the guide, not the Rs 25 solved assignment.</p>
     </div>`;
 }
 
 function detailPage(g) {
   const canonical = SITE + '/guides/' + g.slug;
-  const title = g.subject + ' Question Bank Guide ' + g.medium + ' Medium ' + g.session + ' PDF ' + rupees(g.price) + ' | Student Help Club';
+  const title = g.subject + ' Question Bank Guide ' + g.medium + ' Medium PDF ' + rupees(g.price) + ' | Student Help Club';
   const description = g.subject + ' ' + g.subjectName + ' question bank in ' + g.medium + ' medium: chapter-wise eGyanKosh questions and previous-year papers. PDF ' + rupees(g.price) + ', instant download after payment.';
   const jsonld = {
     '@context': 'https://schema.org',
@@ -154,7 +163,7 @@ ${NAV}
       <div class="flex flex-wrap gap-2 mb-4">
         <span class="text-[9px] font-black uppercase tracking-[0.12em] bg-slate-900 text-white px-3 py-1.5 rounded-lg">Guide</span>
         <span class="text-[9px] font-black uppercase tracking-[0.12em] bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg">${esc(g.medium)} Medium</span>
-        <span class="text-[9px] font-black uppercase tracking-[0.12em] bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg">${esc(g.session)}</span>
+        <span class="text-[9px] font-black uppercase tracking-[0.12em] bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg">Question Bank</span>
       </div>
       <h1 class="text-2xl sm:text-4xl font-black italic uppercase tracking-tight text-slate-900 leading-none mb-3">${esc(g.title)}</h1>
       <p class="text-[13px] font-bold text-gray-500 mb-6">${esc(g.subjectName)} &middot; chapter-wise questions with previous-year papers mapped to each chapter. Questions only, not solved answers.</p>
@@ -199,7 +208,8 @@ ${FOOTER}
       if (btn) { btn.disabled = false; btn.textContent = BUY_LABEL; }
       return;
     }
-    var item = { id: GUIDE_CODE, subjectCode: ${JSON.stringify(g.title)}, medium: ${JSON.stringify(g.medium + ' Medium')}, session: ${JSON.stringify(g.session)}, mode: 'Guide', price: ${Number(g.price) || 0} };
+    // No session: a guide is the same book next year, so it is never sold against an exam session.
+    var item = { id: GUIDE_CODE, subjectCode: ${JSON.stringify(g.title)}, medium: ${JSON.stringify(g.medium + ' Medium')}, mode: 'Guide', price: ${Number(g.price) || 0} };
     var bag = [];
     try { bag = JSON.parse(localStorage.getItem('shc_cart_v2') || '[]'); } catch (e) { bag = []; }
     if (!Array.isArray(bag)) bag = [];
