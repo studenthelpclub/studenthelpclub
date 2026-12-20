@@ -272,6 +272,26 @@ function promoDiscount(promoData) {
   return Number(promoData.discount) || 0;
 }
 
+// What a payment is allowed to buy. The answer comes from the record create-cart-order wrote
+// before Razorpay was called, never from the bag the browser sends back: the browser can pay for
+// one PDF and then claim eight, and the signature only proves the payment is real, not what it
+// bought. Returns null when the claim matches, or the refusal to send.
+function bagClaimRefusal(bound, claimedIds, paidAmountPaise) {
+  const boundItems = Array.isArray(bound && bound.items) ? bound.items.filter((i) => i && i.id) : [];
+  if (!boundItems.length) {
+    return { error: 'This payment has no bag recorded against it. Send us the payment id on WhatsApp and we will deliver it.' };
+  }
+  const boundIds = boundItems.map((i) => String(i.id)).sort();
+  const claimed = (claimedIds || []).map((x) => String(x || '')).filter(Boolean).sort();
+  if (boundIds.length !== claimed.length || boundIds.join('|') !== claimed.join('|')) {
+    return { error: 'This payment was made for a different bag, so nothing was delivered. Send us the payment id on WhatsApp and we will sort it out.' };
+  }
+  if (paidAmountPaise !== null && paidAmountPaise !== undefined && Number(paidAmountPaise) !== Number(bound.amount)) {
+    return { error: 'The amount paid does not match the order, so nothing was delivered. Send us the payment id on WhatsApp and we will sort it out.' };
+  }
+  return null;
+}
+
 // Every admin write path goes through the same key. Fail closed when the key is not set: an
 // unguarded endpoint is worse than a dead one, and the 503 names the missing variable.
 function adminAllowed(req, res, what) {
@@ -779,12 +799,20 @@ module.exports = async (req, res) => {
           if (!userDoc.exists) return { missingUser: true };
           const u = userDoc.data();
           let sum = 0;
+          // Split the bag the same way priceBag does, so a wallet order and a card order for the
+          // same bag cost the same. The wallet used to take the flat discount off the whole bag,
+          // which quietly gave a guide the assignment discount instead of Rs 10.
+          let assignmentSum = 0;
+          let guideSum = 0;
+          let guideCount = 0;
           const items = [];
           for (const cItem of cartList) {
             const pdfDoc = await db.collection('pdf_store').doc(cItem.id).get();
             if (pdfDoc.exists) {
               const d = pdfDoc.data();
-              sum += Number(d.price || 25);
+              const itemPrice = Number(d.price || 25);
+              sum += itemPrice;
+              if (isGuideCode(cItem.id)) { guideCount++; guideSum += itemPrice; } else { assignmentSum += itemPrice; }
               items.push({
                 docId: cItem.id,
                 subjectCode: d.subjectCode || 'IGNOU',
@@ -796,10 +824,12 @@ module.exports = async (req, res) => {
           }
           if (promoCode) {
             const pDoc = await db.collection('promo_codes').doc(promoCode.toUpperCase()).get();
-            if (pDoc.exists && pDoc.data().active && sum >= (pDoc.data().minAmount || 0)) {
-              // Same two limits as the Razorpay path. Without them a forged record zeroed any
-              // wallet bag, which is a free PDF for whoever wrote it.
-              sum = Math.max(0, sum - Math.min(sum, promoDiscount(pDoc.data())));
+            if (pDoc.exists && pDoc.data().active && sum >= (pDoc.data().minAmount || 0) && promoUsable(pDoc.data())) {
+              // Same two limits and the same split as the Razorpay path. Without the limits a
+              // forged record zeroed any wallet bag, which is a free PDF for whoever wrote it.
+              const assignmentOff = Math.min(assignmentSum, promoDiscount(pDoc.data()));
+              const guideOff = Math.min(guideSum, guideCount * GUIDE_PROMO_OFF);
+              sum = Math.max(0, sum - assignmentOff - guideOff);
             }
           }
           READS_WARM = true;
@@ -1057,11 +1087,14 @@ module.exports = async (req, res) => {
               price: Number((c && c.price) || 0)
             })).filter(c => c.id)
           : (Array.isArray(itemIds) ? itemIds.map(id => ({ id: String(id), medium: '', session: '', mode: '', price: 0 })) : []);
+        // This record is what the payment will be judged against when it comes back, so it holds
+        // the exact bag and the exact amount Razorpay was asked to charge.
         await db.collection('pending_orders').doc(order.id).set({
           razorpayOrderId: order.id,
           uid: uid || null,
           amount: order.amount,
           items: cartItems,
+          itemIds: cartItems.map((c) => c.id),
           promoCode: promoCode ? String(promoCode).toUpperCase() : null,
           status: 'created',
           createdAt: admin.firestore.FieldValue.serverTimestamp()
@@ -1113,12 +1146,14 @@ module.exports = async (req, res) => {
 
       // One payment must produce one set of order rows. The Razorpay webhook and this call both
       // reach the same payment, so if the record is already marked paid the rows exist: say yes
-      // and write nothing.
+      // and write nothing. The same read carries the bag the order was created for, which is what
+      // the claim below is judged against.
       let priorStatus = null;
+      let bound = null;
       try {
         const paidSnap = await db.collection('pending_orders').doc(razorpay_order_id).get();
-        const paidData = paidSnap.exists ? paidSnap.data() : null;
-        if (paidData) priorStatus = String(paidData.status || '');
+        bound = paidSnap.exists ? paidSnap.data() : null;
+        if (bound) priorStatus = String(bound.status || '');
         // 'paid' means the rows are already there: whichever path got here first wrote them.
         // 'paid_unclaimed' is different: the webhook kept a guest's captured payment but could
         // not turn it into an order because there was no account yet. That record must NOT
@@ -1130,9 +1165,26 @@ module.exports = async (req, res) => {
         console.warn('verify-cart-payment: could not read the pending record: ' + (e && e.message));
       }
 
-      const cartList = Array.isArray(items) && items.length
-        ? items
-        : (Array.isArray(itemIds) ? itemIds.map(id => ({ id })) : []);
+      // The signature above proves the payment is real and belongs to this order. It says nothing
+      // about what the order contained, so the bag is compared against the record and the amount
+      // against Razorpay itself. A mismatch is refused, never adjusted: the buyer paid for one
+      // thing and is asking for another, and only a human can settle that.
+      const claimedIds = (Array.isArray(items) && items.length)
+        ? items.map((c) => c && c.id)
+        : (Array.isArray(itemIds) ? itemIds : []);
+      const paidPayment = await razorpayPaymentById(razorpay_payment_id);
+      if (paidPayment && paidPayment.order_id && String(paidPayment.order_id) !== String(razorpay_order_id)) {
+        return res.status(409).json({ error: 'This payment belongs to a different order, so nothing was delivered. Send us the payment id on WhatsApp and we will sort it out.' });
+      }
+      const paidAmount = paidPayment && Number.isFinite(Number(paidPayment.amount)) ? Number(paidPayment.amount) : null;
+      const claimRefusal = bagClaimRefusal(bound, claimedIds, paidAmount);
+      if (claimRefusal) {
+        console.error('verify-cart-payment: refused claim on order ' + razorpay_order_id + ' payment ' + razorpay_payment_id + ' claimed ' + claimedIds.join(',') + ' paid ' + String(paidAmount));
+        return res.status(409).json(claimRefusal);
+      }
+
+      // Everything granted below comes from the bound bag, not from the request.
+      const cartList = bound.items.filter((c) => c && c.id);
 
       if (!uid) return res.status(400).json({ error: 'Sign in to claim this payment.' });
       const userRef = db.collection('users').doc(uid);
