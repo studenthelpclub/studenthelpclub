@@ -549,6 +549,24 @@ window.shcItems = function (items) {
   ========================================================= */
   let detectedBannerPromoCode = '';
 
+  // The notice text is read from site_settings, and the public browser key can write that
+  // document, so the text is not ours until it passes this check. A notice that carries a way to
+  // send money somewhere is not a shop notice: it is someone else asking our customers to pay
+  // them. Every way to name a destination is refused (link, email, UPI handle, phone or account
+  // number, or a payment instruction), and the shop's own default line shows instead. What is
+  // left is words with nowhere to send money, which cannot take a rupee from anyone.
+  const BANNER_MONEY_WORDS = /\b(upi|paytm|phonepe|gpay|googlepay|google\s*pay|pay\s*to|payment\s*to|pay\s*on|scan|qr\s*code|transfer|account\s*(no|number)|a\/c|ifsc|bank\s*(account|details))\b/i;
+  function bannerTextIsSafe(text) {
+    const t = String(text || '').trim();
+    if (!t || t.length > 140) return false;
+    if (/https?:\/\/|www\./i.test(t)) return false;            // no links
+    if (/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(t)) return false;   // no email addresses
+    if (/\b[\w.-]{2,}@[a-z]{2,}\b/i.test(t)) return false;     // no UPI handles
+    if (/\d{6,}/.test(t)) return false;                        // no phone or account numbers
+    if (BANNER_MONEY_WORDS.test(t)) return false;              // no payment instructions
+    return true;
+  }
+
   // Renders the announcement bar from whatever settings we have (or hides it).
   function renderAnnouncementBanner(data) {
     try {
@@ -567,7 +585,7 @@ window.shcItems = function (items) {
     // Keep the banner on the session we actually sell: the course pages all say 2026-27,
     // so a stored notice that still says June 2027 is normalised on the way out.
     const noticeText = (data.noticeText || '').replace(/June\s+2027/gi, 'June 2026-27').trim();
-    if (data.noticeActive && noticeText) {
+    if (data.noticeActive && noticeText && bannerTextIsSafe(noticeText)) {
       txtEl.innerText = noticeText;
       bar.classList.remove('hidden');
 
