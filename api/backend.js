@@ -439,9 +439,19 @@ module.exports = async (req, res) => {
       const guidesWritten = [];
       const guidesRefused = [];
       if (guideItems.length) {
+        // A guide row takes its price and its file straight from the payload, so an unauthenticated
+        // caller could rewrite a guide's price or point it at another file. Guides are not in the
+        // Sheet at all (no -QB row exists there), so requiring the key for this branch cannot touch
+        // the assignment sync the Sheet drives: assignments below run exactly as before, and a
+        // guide is refused rather than written when the key is missing or wrong.
+        const guideKey = process.env.ADMIN_KEY;
+        const givenKey = String(req.headers['x-admin-key'] || '');
+        const guidesAllowed = !!guideKey && givenKey.length === guideKey.length &&
+          crypto.timingSafeEqual(Buffer.from(givenKey, 'utf8'), Buffer.from(guideKey, 'utf8'));
         const guideBatch = db.batch();
         for (const item of guideItems) {
           const code = String((item && item.subjectCode) || '').trim().toUpperCase();
+          if (!guidesAllowed) { guidesRefused.push({ code, why: 'guide writes need the admin key' }); continue; }
           const fileId = String((item && item.fileId) || '').trim();
           const price = Number(item && item.price);
           const title = String((item && (item.subjectName || item.title)) || '').trim();
