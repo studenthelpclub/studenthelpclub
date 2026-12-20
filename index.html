@@ -558,7 +558,7 @@ window.shcItems = function (items) {
   const BANNER_MONEY_WORDS = /\b(upi|paytm|phonepe|gpay|googlepay|google\s*pay|pay\s*to|payment\s*to|pay\s*on|scan|qr\s*code|transfer|account\s*(no|number)|a\/c|ifsc|bank\s*(account|details))\b/i;
   function bannerTextIsSafe(text) {
     const t = String(text || '').trim();
-    if (!t || t.length > 140) return false;
+    if (!t || t.length > 300) return false;
     if (/https?:\/\/|www\./i.test(t)) return false;            // no links
     if (/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(t)) return false;   // no email addresses
     if (/\b[\w.-]{2,}@[a-z]{2,}\b/i.test(t)) return false;     // no UPI handles
