@@ -312,18 +312,28 @@ async function priceBag(itemIds, promoCode, db) {
   let assignmentSum = 0;
   let guideSum = 0;
   let guideCount = 0;
-  for (const id of itemIds) {
-    const pdfDoc = await db.collection('pdf_store').doc(id).get();
-    if (!pdfDoc.exists) continue;
+  // The bag and the promo record are read together, in one round trip, instead of one item after
+  // another. At the latency Firestore answers with at the moment, eight sequential item reads use
+  // up the whole 2.5s warm checkout deadline, and the ninth read a promo adds pushes an eight-PDF
+  // bag with a code over it: the bundle the shop advertises could not be paid for at all. Nothing
+  // about the price changes here, only how long the reads take.
+  const promoRef = promoCode ? db.collection('promo_codes').doc(String(promoCode).toUpperCase()) : null;
+  const [bagDocs, promoDoc] = await Promise.all([
+    Promise.all(itemIds.map((id) => db.collection('pdf_store').doc(String(id)).get())),
+    promoRef ? promoRef.get() : Promise.resolve(null)
+  ]);
+  for (let i = 0; i < itemIds.length; i++) {
+    const pdfDoc = bagDocs[i];
+    if (!pdfDoc || !pdfDoc.exists) continue;
     const price = Number(pdfDoc.data().price || 25);
-    if (isGuideCode(id)) { guideCount++; guideSum += price; }
+    if (isGuideCode(itemIds[i])) { guideCount++; guideSum += price; }
     else assignmentSum += price;
   }
   const gross = assignmentSum + guideSum;
   let assignmentOff = 0;
   let guideOff = 0;
-  if (promoCode) {
-    const pDoc = await db.collection('promo_codes').doc(String(promoCode).toUpperCase()).get();
+  if (promoCode && promoDoc) {
+    const pDoc = promoDoc;
     if (pDoc.exists && pDoc.data().active && gross >= (pDoc.data().minAmount || 0)) {
       if (promoUsable(pDoc.data())) {
         assignmentOff = Math.min(assignmentSum, promoDiscount(pDoc.data()));
@@ -806,9 +816,15 @@ module.exports = async (req, res) => {
           let guideSum = 0;
           let guideCount = 0;
           const items = [];
-          for (const cItem of cartList) {
-            const pdfDoc = await db.collection('pdf_store').doc(cItem.id).get();
-            if (pdfDoc.exists) {
+          // Same single round trip as priceBag, and for the same deadline reason.
+          const [bagDocs, promoDocWallet] = await Promise.all([
+            Promise.all(cartList.map((c) => db.collection('pdf_store').doc(String((c && c.id) || '')).get())),
+            promoCode ? db.collection('promo_codes').doc(String(promoCode).toUpperCase()).get() : Promise.resolve(null)
+          ]);
+          for (let bi = 0; bi < cartList.length; bi++) {
+            const cItem = cartList[bi];
+            const pdfDoc = bagDocs[bi];
+            if (pdfDoc && pdfDoc.exists) {
               const d = pdfDoc.data();
               const itemPrice = Number(d.price || 25);
               sum += itemPrice;
@@ -822,8 +838,8 @@ module.exports = async (req, res) => {
               });
             }
           }
-          if (promoCode) {
-            const pDoc = await db.collection('promo_codes').doc(promoCode.toUpperCase()).get();
+          if (promoCode && promoDocWallet) {
+            const pDoc = promoDocWallet;
             if (pDoc.exists && pDoc.data().active && sum >= (pDoc.data().minAmount || 0) && promoUsable(pDoc.data())) {
               // Same two limits and the same split as the Razorpay path. Without the limits a
               // forged record zeroed any wallet bag, which is a free PDF for whoever wrote it.
