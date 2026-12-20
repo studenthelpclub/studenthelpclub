@@ -244,6 +244,43 @@ async function razorpayPaymentById(paymentId) {
 // exactly the flat discount the code has always applied, charged against the assignment part of
 // the bag only. A bag with no guides therefore prices exactly as it did before guides existed.
 const GUIDE_PROMO_OFF = 10;
+// Two limits on what a promo record is allowed to do, both taken from the codes the store actually
+// issues, because the promo_codes collection can be written with the public browser key: a number
+// in that record is not evidence that we issued the code.
+// 1. The biggest discount we have ever published is SHC40: Rs 40 off, which is 20% of the Rs 200
+//    bundle that code requires. A record claiming more is not ours.
+// 2. Every live code's minimum order is Rs 5 per Rs 1 of discount (5/25, 10/50, 15/75, 20/100,
+//    25/125, 30/150, 35/175, 40/200). That is what makes 20% the most any code takes off, and it
+//    is the floor: with any code, a bag never pays less than 80% of its price.
+// A record that breaks either limit is ignored outright, not clamped, so a forged record cannot
+// sell anything cheaper than the best code we have published.
+const MAX_PROMO_OFF = 40;
+const MIN_ORDER_PER_RUPEE_OFF = 5;
+function promoDiscount(promoData) {
+  if (!promoData) return 0;
+  const off = Number(promoData.discount);
+  const minAmount = Number(promoData.minAmount) || 0;
+  if (!Number.isFinite(off) || off <= 0 || off > MAX_PROMO_OFF) return 0;
+  if (minAmount < off * MIN_ORDER_PER_RUPEE_OFF) return 0;
+  return off;
+}
+
+// Every admin write path goes through the same key. Fail closed when the key is not set: an
+// unguarded endpoint is worse than a dead one, and the 503 names the missing variable.
+function adminAllowed(req, res, what) {
+  const adminKey = process.env.ADMIN_KEY;
+  if (!adminKey) {
+    res.status(503).json({ error: 'ADMIN_KEY is not set, refusing ' + what });
+    return false;
+  }
+  const given = Buffer.from(String(req.headers['x-admin-key'] || ''), 'utf8');
+  const wanted = Buffer.from(String(adminKey), 'utf8');
+  if (given.length !== wanted.length || !crypto.timingSafeEqual(given, wanted)) {
+    res.status(403).json({ error: 'Not allowed' });
+    return false;
+  }
+  return true;
+}
 async function priceBag(itemIds, promoCode, db) {
   let assignmentSum = 0;
   let guideSum = 0;
@@ -261,8 +298,11 @@ async function priceBag(itemIds, promoCode, db) {
   if (promoCode) {
     const pDoc = await db.collection('promo_codes').doc(String(promoCode).toUpperCase()).get();
     if (pDoc.exists && pDoc.data().active && gross >= (pDoc.data().minAmount || 0)) {
-      assignmentOff = Math.min(assignmentSum, Number(pDoc.data().discount) || 0);
-      guideOff = Math.min(guideSum, guideCount * GUIDE_PROMO_OFF);
+      const off = promoDiscount(pDoc.data());
+      if (off > 0) {
+        assignmentOff = Math.min(assignmentSum, off);
+        guideOff = Math.min(guideSum, guideCount * GUIDE_PROMO_OFF);
+      }
     }
   }
   return {
@@ -585,8 +625,21 @@ module.exports = async (req, res) => {
 
     // 0.2 BULK SAVE PROMO CODES (For Admin Bulk Upload)
     if (action === 'bulk-save-promos' && req.method === 'POST') {
+      // This used to be open: anyone could POST a code with any discount and the till honoured
+      // it. It writes money, so it is now behind the same key as admin-repair-order.
+      if (!adminAllowed(req, res, 'every promo write')) return;
       const { codes, discount, minAmount } = req.body;
       if (!Array.isArray(codes) || !codes.length) return res.status(400).json({ error: 'Invalid codes list' });
+      // A code outside these limits would be written and then ignored at checkout, which reads as
+      // a broken code. Refuse it here, where the reason is visible.
+      const offWanted = Number(discount);
+      if (!(offWanted > 0) || offWanted > MAX_PROMO_OFF) {
+        return res.status(400).json({ error: 'discount must be between 1 and ' + MAX_PROMO_OFF });
+      }
+      const minWanted = Number(minAmount);
+      if (!(minWanted >= offWanted * MIN_ORDER_PER_RUPEE_OFF)) {
+        return res.status(400).json({ error: 'minAmount must be at least ' + (offWanted * MIN_ORDER_PER_RUPEE_OFF) + ' for a discount of ' + offWanted });
+      }
 
       let batch = db.batch();
       for (let c of codes) {
@@ -595,8 +648,8 @@ module.exports = async (req, res) => {
         const ref = db.collection('promo_codes').doc(cleanCode);
         batch.set(ref, {
           code: cleanCode,
-          discount: Number(discount || 10),
-          minAmount: Number(minAmount || 25),
+          discount: offWanted,
+          minAmount: minWanted,
           active: true,
           createdAt: admin.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
@@ -728,7 +781,9 @@ module.exports = async (req, res) => {
           if (promoCode) {
             const pDoc = await db.collection('promo_codes').doc(promoCode.toUpperCase()).get();
             if (pDoc.exists && pDoc.data().active && sum >= (pDoc.data().minAmount || 0)) {
-              sum = Math.max(0, sum - Number(pDoc.data().discount));
+              // Same two limits as the Razorpay path. Without them a forged record zeroed any
+              // wallet bag, which is a free PDF for whoever wrote it.
+              sum = Math.max(0, sum - Math.min(sum, promoDiscount(pDoc.data())));
             }
           }
           READS_WARM = true;
