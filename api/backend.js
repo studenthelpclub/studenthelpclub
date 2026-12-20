@@ -256,13 +256,20 @@ const GUIDE_PROMO_OFF = 10;
 // sell anything cheaper than the best code we have published.
 const MAX_PROMO_OFF = 40;
 const MIN_ORDER_PER_RUPEE_OFF = 5;
-function promoDiscount(promoData) {
-  if (!promoData) return 0;
-  const off = Number(promoData.discount);
+// A record is only treated as one of our codes when both limits hold. NEWYEAR2027 carries a zero
+// discount on purpose (it is the guide-only code: any active code takes Rs 10 off each guide), so
+// zero is usable and only the discount it buys is zero.
+function promoUsable(promoData) {
+  if (!promoData) return false;
+  const off = Number(promoData.discount) || 0;
   const minAmount = Number(promoData.minAmount) || 0;
-  if (!Number.isFinite(off) || off <= 0 || off > MAX_PROMO_OFF) return 0;
-  if (minAmount < off * MIN_ORDER_PER_RUPEE_OFF) return 0;
-  return off;
+  if (!Number.isFinite(off) || off < 0 || off > MAX_PROMO_OFF) return false;
+  if (minAmount < off * MIN_ORDER_PER_RUPEE_OFF) return false;
+  return true;
+}
+function promoDiscount(promoData) {
+  if (!promoUsable(promoData)) return 0;
+  return Number(promoData.discount) || 0;
 }
 
 // Every admin write path goes through the same key. Fail closed when the key is not set: an
@@ -298,9 +305,8 @@ async function priceBag(itemIds, promoCode, db) {
   if (promoCode) {
     const pDoc = await db.collection('promo_codes').doc(String(promoCode).toUpperCase()).get();
     if (pDoc.exists && pDoc.data().active && gross >= (pDoc.data().minAmount || 0)) {
-      const off = promoDiscount(pDoc.data());
-      if (off > 0) {
-        assignmentOff = Math.min(assignmentSum, off);
+      if (promoUsable(pDoc.data())) {
+        assignmentOff = Math.min(assignmentSum, promoDiscount(pDoc.data()));
         guideOff = Math.min(guideSum, guideCount * GUIDE_PROMO_OFF);
       }
     }
@@ -643,8 +649,8 @@ module.exports = async (req, res) => {
       // A code outside these limits would be written and then ignored at checkout, which reads as
       // a broken code. Refuse it here, where the reason is visible.
       const offWanted = Number(discount);
-      if (!(offWanted > 0) || offWanted > MAX_PROMO_OFF) {
-        return res.status(400).json({ error: 'discount must be between 1 and ' + MAX_PROMO_OFF });
+      if (!(offWanted >= 0) || offWanted > MAX_PROMO_OFF) {
+        return res.status(400).json({ error: 'discount must be between 0 and ' + MAX_PROMO_OFF });
       }
       const minWanted = Number(minAmount);
       if (!(minWanted >= offWanted * MIN_ORDER_PER_RUPEE_OFF)) {
