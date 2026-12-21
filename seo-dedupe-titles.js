@@ -52,7 +52,8 @@ const TITLE_FIXES = {
     t: 'BHIC-112 History of India-VII Solved Assignment 2026-27'
   },
   'begc-107-assignment-english.html': {
-    t: 'BEGC-107 British Poetry and Drama Solved Assignment 2026-27'
+    t: 'BEGC-107 British Poetry and Drama Solved Assignment 2026-27',
+    d: 'BEGC-107 British Poetry and Drama solved assignment 2026-27, English medium: typed PDF, Rs 25. Questions solved are listed on the page, with a 3-page preview.'
   },
   'bsss-183-assignment-english.html': {
     t: 'BSSS-183 Life Skills Solved Assignment 2026-27'
