@@ -300,11 +300,23 @@
         const LEGACY_BAG_KEYS = ['shc_final_v15'];
         // Same session wording as the store page: the catalogue still spells the two
         // sessions "June" and "December", and the exam year is added here so a bag filled
-        // on this page and a bag filled in the store name the same session.
+        // on this page and a bag filled in the store name the same session. The academic
+        // year runs July to June, so a December purchase still belongs to 2026-27 and no
+        // label here hardcodes "2027".
+        function examYearLabel(date) {
+          const d = date || new Date();
+          const start = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1;
+          return start + '-' + String((start + 1) % 100).padStart(2, '0');
+        }
+        const EXAM_YEAR = examYearLabel();
+        const SESSION_JUNE = 'June ' + EXAM_YEAR;
+        const SESSION_DECEMBER = 'December ' + EXAM_YEAR;
+        // /^june\b/ also catches a bag saved with the old "June 2027" label, so an old line
+        // normalises to the new label instead of sitting beside it as a duplicate.
         function normaliseSession(value) {
           const v = String(value || '').trim();
-          if (/^june$/i.test(v)) return 'June 2027';
-          if (/^december$/i.test(v)) return 'December 2027';
+          if (/^june\b/i.test(v)) return SESSION_JUNE;
+          if (/^december\b/i.test(v)) return SESSION_DECEMBER;
           return v;
         }
         function normaliseBagItem(raw) {
