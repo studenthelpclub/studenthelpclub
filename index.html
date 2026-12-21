@@ -538,10 +538,26 @@ window.shcItems = function (items) {
   /* =========================================================
      1. REAL-TIME LIVE VISITOR TRACKING (Syncs with Admin Panel)
   ========================================================= */
-  // The visitor heartbeat is gone: it wrote a document every 30 seconds for every open
-  // tab, and the only thing that read it was the admin live counter, which is now off.
+  // Writes one document per visitor and refreshes it every 30 seconds while the tab is open. It
+  // is the only source the admin live counter has, so it stays even though it costs one write per
+  // open tab per 30 seconds.
   function startLiveVisitorHeartbeat() {
-    return;
+    let vid = localStorage.getItem('shc_visitor_id');
+    if (!vid) {
+      vid = 'vis_' + Math.random().toString(36).substring(2, 12) + '_' + Date.now();
+      localStorage.setItem('shc_visitor_id', vid);
+    }
+
+    const ping = () => {
+      setDoc(doc(db, "live_visitors", vid), {
+        lastActive: Date.now(),
+        page: 'store_home',
+        uid: currentUser ? currentUser.uid : null
+      }, { merge: true }).catch(() => {});
+    };
+
+    ping();
+    setInterval(ping, 30000); // Updates every 30s so Admin Panel shows exact live count
   }
 
   /* =========================================================
