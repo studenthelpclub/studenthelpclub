@@ -696,10 +696,35 @@ window.shcItems = function (items) {
   // carries the exam year, so map those two old values on load. loadBag dedupes on the
   // session string, so without this an old line and a new line for the same PDF would both
   // survive and a buyer could pay twice for one file. Any other value is left as it is.
+  // One place decides the exam session the pages and the bag show, so the bag can never say a
+  // different year from the page it sits on. The academic year runs July to June, which is why a
+  // December purchase still belongs to 2026-27: the December term carries the same year range as
+  // June, never a hardcoded "2027".
+  function examYearLabel(date) {
+    const d = date || new Date();
+    const start = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1;
+    return start + '-' + String((start + 1) % 100).padStart(2, '0');
+  }
+  const EXAM_YEAR = examYearLabel();
+  const SESSION_JUNE = 'June ' + EXAM_YEAR;
+  const SESSION_DECEMBER = 'December ' + EXAM_YEAR;
+
+  // The two session dropdowns are written in the markup before this script runs, so their labels
+  // are rewritten here from the same constants the rest of the page uses.
+  function applySessionLabels() {
+    document.querySelectorAll('select').forEach((sel) => {
+      sel.querySelectorAll('option').forEach((opt) => {
+        const v = String(opt.value || '');
+        if (/^june\b/i.test(v)) { opt.value = SESSION_JUNE; opt.textContent = 'Session: ' + SESSION_JUNE; }
+        else if (/^december\b/i.test(v)) { opt.value = SESSION_DECEMBER; opt.textContent = 'Session: ' + SESSION_DECEMBER; }
+      });
+    });
+  }
+
   function normaliseSession(value) {
     const v = String(value || '').trim();
-    if (/^june$/i.test(v)) return 'June 2027';
-    if (/^december$/i.test(v)) return 'December 2027';
+    if (/^june\b/i.test(v)) return SESSION_JUNE;
+    if (/^december\b/i.test(v)) return SESSION_DECEMBER;
     return v;
   }
   function normaliseBagItem(raw) {
@@ -880,6 +905,7 @@ window.shcItems = function (items) {
   }
 
   async function init() {
+    applySessionLabels();
     updateCartUI();
     startLiveVisitorHeartbeat();
     listenAdminAnnouncementBanner();
@@ -1036,8 +1062,8 @@ window.shcItems = function (items) {
           ${ytBtn}
           <div class="space-y-2 mb-4">
             <select id="ses-${p.id}" aria-label="Session for ${p.subjectCode}" class="w-full bg-gray-50 border p-2 rounded-xl text-[10px] font-bold">
-              <option value="June 2027">Session: June 2027</option>
-              <option value="December 2027">Session: December 2027</option>
+              <option value="${SESSION_JUNE}">Session: ${SESSION_JUNE}</option>
+              <option value="${SESSION_DECEMBER}">Session: ${SESSION_DECEMBER}</option>
             </select>
             <select id="med-${p.id}" aria-label="Medium for ${p.subjectCode}" class="w-full bg-gray-50 border p-2 rounded-xl text-[10px] font-bold">
               ${mediumOptions}
