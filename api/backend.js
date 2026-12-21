@@ -525,12 +525,55 @@ module.exports = async (req, res) => {
         if (guidesWritten.length) await guideBatch.commit();
       }
 
-      const grouped = {};
+      // An assignment row is written only when the live Sheet has that exact row: same code, same
+      // medium, same file id. This endpoint has no key, so without the check anyone could invent a
+      // code, point a real code at somebody else's file, or wipe the records of a code the Sheet no
+      // longer has. His own script sends what the Sheet says, so it passes untouched; anything else
+      // is refused here and nothing is written for it. If the Sheet cannot be read, the whole sync
+      // is refused rather than writing unchecked rows: a Sheet outage must not become an open door.
+      const sheetMap = assignmentItems.length ? await loadSheetFileMap() : null;
+      if (assignmentItems.length && !sheetMap) {
+        return res.status(503).json({
+          error: 'The Sheet could not be read, so the sync was refused rather than writing rows nobody checked. Nothing was changed; run it again in a minute.'
+        });
+      }
+      const assignmentsRefused = [];
+      const assignmentsAccepted = [];
       for (const item of assignmentItems) {
-        const cleanCode = String(item.subjectCode || '').trim().toUpperCase();
+        const rawCode = String((item && item.subjectCode) || '').trim();
+        const code = normaliseSheetCode(rawCode) || rawCode.toUpperCase();
+        const fileId = String((item && item.fileId) || '').trim();
+        const label = /eng/i.test(String((item && item.medium) || 'Hindi')) ? 'English Medium' : 'Hindi Medium';
+        if (!code || !fileId) {
+          assignmentsRefused.push({ code: code || rawCode, why: 'code or file id missing' });
+          continue;
+        }
+        const sheetFile = sheetMap.files.get(code + '|' + label) || '';
+        if (!sheetFile) {
+          assignmentsRefused.push({ code: code, medium: label, why: 'the Sheet has no ' + label + ' row for this code' });
+          console.warn('sync-from-sheet: refused ' + code + ' / ' + label + ' - not in the Sheet');
+          continue;
+        }
+        if (sheetFile !== fileId) {
+          assignmentsRefused.push({ code: code, medium: label, why: 'file id does not match the Sheet' });
+          console.warn('sync-from-sheet: refused ' + code + ' / ' + label + ' - file id ' + fileId + ' is not the Sheet id ' + sheetFile);
+          continue;
+        }
+        assignmentsAccepted.push(item);
+      }
+      if (assignmentsRefused.length) {
+        console.warn('sync-from-sheet: ' + assignmentsRefused.length + ' assignment row(s) refused: ' + JSON.stringify(assignmentsRefused.slice(0, 10)));
+      }
+
+      const grouped = {};
+      for (const item of assignmentsAccepted) {
+        const cleanCode = normaliseSheetCode(item.subjectCode) || String(item.subjectCode || '').trim().toUpperCase();
         const mediumShort = String(item.medium || 'Hindi').trim().toLowerCase();
         const fileId = String(item.fileId || '').trim();
-        const ytLink = String(item.ytLink || '').trim();
+        // A YouTube link is the only free text this branch writes and it is not in the Sheet, so it
+        // is accepted only when it is a YouTube URL. Anything else keeps the link already stored.
+        const ytRaw = String(item.ytLink || '').trim();
+        const ytLink = /^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(ytRaw) ? ytRaw : '';
 
         if (!cleanCode || !fileId) continue;
 
@@ -636,13 +679,18 @@ module.exports = async (req, res) => {
       const guideNote = (guidesWritten.length || guidesRefused.length)
         ? ` Guides: ${guidesWritten.length} written, ${guidesRefused.length} refused.`
         : '';
+      const assignmentNote = assignmentsRefused.length
+        ? ` Assignments: ${assignmentsAccepted.length} accepted, ${assignmentsRefused.length} refused (not in the Sheet, or the file id does not match).`
+        : '';
       return res.status(200).json({
         success: true,
         mergedSubjects,
         deletedDuplicates,
         guidesWritten,
         guidesRefused,
-        message: `Synced ${mergedSubjects} unique subjects & removed ${deletedDuplicates} duplicate cards!` + guideNote
+        assignmentsAccepted: assignmentsAccepted.length,
+        assignmentsRefused,
+        message: `Synced ${mergedSubjects} unique subjects & removed ${deletedDuplicates} duplicate cards!` + guideNote + assignmentNote
       });
     }
 
