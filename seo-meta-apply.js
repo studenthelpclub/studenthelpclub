@@ -58,6 +58,38 @@ for (const f of Object.keys(map)) {
     pages++;
   }
 }
+// One Open Graph card for the whole site: 1200x630, logo plus one line of offer. Page-specific
+// preview images were 900x1273 portrait PDF renders, which crop badly in a timeline card.
+const OG_IMAGE = 'https://www.studenthelpclub.in/og-image.png';
+let ogPages = 0;
+for (const f of fs.readdirSync(ROOT).filter(x => x.endsWith('.html'))) {
+  const fp = path.join(ROOT, f);
+  let h = fs.readFileSync(fp, 'utf8');
+  if (!/property=["']og:title["']/i.test(h)) continue;
+  const before = h;
+  if (/property=["']og:image["']/i.test(h)) {
+    h = h.replace(/(<meta\s+property="og:image"\s+content=")([\s\S]*?)(")/, (m, a, b, c) => a + OG_IMAGE + c);
+  } else {
+    h = h.replace(/(<meta\s+property="og:title"[^>]*>)/i, (m) => m + '\n<meta property="og:image" content="' + OG_IMAGE + '">');
+  }
+  if (!/property=["']og:image:width["']/i.test(h)) {
+    h = h.replace(/(<meta\s+property="og:image"[^>]*>)/i, (m) => m + '\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">');
+  } else {
+    h = h.replace(/(<meta\s+property="og:image:width"\s+content=")[^"]*(")/, (m, a, c) => a + '1200' + c);
+    h = h.replace(/(<meta\s+property="og:image:height"\s+content=")[^"]*(")/, (m, a, c) => a + '630' + c);
+  }
+  if (/name=["']twitter:image["']/i.test(h)) {
+    h = h.replace(/(<meta\s+name="twitter:image"\s+content=")([\s\S]*?)(")/, (m, a, b, c) => a + OG_IMAGE + c);
+  } else {
+    h = h.replace(/<\/head>/i, '<meta name="twitter:image" content="' + OG_IMAGE + '">\n</head>');
+  }
+  if (!/name=["']twitter:card["']/i.test(h)) {
+    h = h.replace(/<\/head>/i, '<meta name="twitter:card" content="summary_large_image">\n</head>');
+  }
+  if (h !== before) { fs.writeFileSync(fp, h); ogPages++; }
+}
+console.log('og card set on ' + ogPages + ' pages');
+
 // 404 must stay out of the index and carry no canonical.
 try {
   const fp404 = path.join(ROOT, '404.html');
