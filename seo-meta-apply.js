@@ -62,10 +62,18 @@ for (const f of Object.keys(map)) {
 // preview images were 900x1273 portrait PDF renders, which crop badly in a timeline card.
 const OG_IMAGE = 'https://www.studenthelpclub.in/og-image.png';
 let ogPages = 0;
-for (const f of fs.readdirSync(ROOT).filter(x => x.endsWith('.html'))) {
+const htmlFiles = [];
+for (const d of [ROOT].concat(fs.readdirSync(ROOT).filter(x => { try { return fs.statSync(path.join(ROOT, x)).isDirectory(); } catch (e) { return false; } }).map(x => path.join(ROOT, x)))) {
+  for (const x of fs.readdirSync(d)) {
+    if (!x.endsWith('.html')) continue;
+    htmlFiles.push(d === ROOT ? x : path.join(path.basename(d), x));
+  }
+}
+for (const f of htmlFiles) {
   const fp = path.join(ROOT, f);
   let h = fs.readFileSync(fp, 'utf8');
-  if (!/property=["']og:title["']/i.test(h)) continue;
+  const e = map[f] || {};
+  if (!/property=["']og:title["']/i.test(h) && !e.og && !e.tc) continue;
   const before = h;
   if (/property=["']og:image["']/i.test(h)) {
     h = h.replace(/(<meta\s+property="og:image"\s+content=")([\s\S]*?)(")/, (m, a, b, c) => a + OG_IMAGE + c);
@@ -83,7 +91,7 @@ for (const f of fs.readdirSync(ROOT).filter(x => x.endsWith('.html'))) {
   } else {
     h = h.replace(/<\/head>/i, '<meta name="twitter:image" content="' + OG_IMAGE + '">\n</head>');
   }
-  if (!/name=["']twitter:card["']/i.test(h)) {
+  if (!/name=["']twitter:card["']/i.test(h) || e.tc) {
     h = h.replace(/<\/head>/i, '<meta name="twitter:card" content="summary_large_image">\n</head>');
   }
   if (h !== before) { fs.writeFileSync(fp, h); ogPages++; }
