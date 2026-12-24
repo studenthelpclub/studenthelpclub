@@ -219,6 +219,19 @@ for (const f of htmlFiles) {
 }
 console.log('clean links: ' + linkCount + ' links rewritten on ' + linkPages + ' pages');
 
+// ---- pass 6: one price symbol everywhere ----
+// Vishal, 24 Dec 2026: Hindi pages show ₹25 and English pages show "Rs 25" for the same thing.
+// The rupee sign is the same price, so every page uses it.
+let pricePages = 0;
+for (const f of htmlFiles) {
+  const fp = path.join(ROOT, f);
+  let h = fs.readFileSync(fp, 'utf8');
+  const before = h;
+  h = h.replace(/\bRs\.?\s?25(?![0-9])/g, '₹25');
+  if (h !== before) { fs.writeFileSync(fp, h); pricePages++; }
+}
+console.log('price symbol unified on ' + pricePages + ' pages');
+
 // ---- 404 must stay out of the index and carry no canonical ----
 try {
   const fp404 = path.join(ROOT, '404.html');
