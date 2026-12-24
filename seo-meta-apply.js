@@ -176,6 +176,30 @@ for (const f of htmlFiles) {
 }
 console.log('max-image-preview set on ' + previewPages + ' pages');
 
+// ---- pass 4: drop invented publication dates from JSON-LD ----
+let datePages = 0;
+for (const f of htmlFiles) {
+  const fp = path.join(ROOT, f);
+  let h = fs.readFileSync(fp, 'utf8');
+  if (!/datePublished|dateModified/.test(h)) continue;
+  const before = h;
+  h = h.replace(/(<script[^>]*application\/ld\+json[^>]*>)([\s\S]*?)(<\/script>)/gi, (all, open, body, close) => {
+    let obj;
+    try { obj = JSON.parse(body); } catch (err) { return all; }
+    const strip = o => {
+      if (!o || typeof o !== 'object') return;
+      if (Array.isArray(o)) { o.forEach(strip); return; }
+      delete o.datePublished;
+      delete o.dateModified;
+      Object.values(o).forEach(strip);
+    };
+    strip(obj);
+    return open + JSON.stringify(obj) + close;
+  });
+  if (h !== before) { fs.writeFileSync(fp, h); datePages++; }
+}
+console.log('publication dates removed on ' + datePages + ' pages');
+
 // ---- 404 must stay out of the index and carry no canonical ----
 try {
   const fp404 = path.join(ROOT, '404.html');
