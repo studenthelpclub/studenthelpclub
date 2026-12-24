@@ -1,0 +1,46 @@
+name: Catalog map refresh
+
+# Keeps catalog-map.json in step with what the live endpoint serves, so a video link or display
+# name added in Firestore reaches the committed map without anyone folding it in by hand.
+#
+# The job is a no-op when nothing changed: the script compares the file it would write with the
+# file on disk and exits without touching it, so a quiet day produces no commit.
+#
+# It reads /api/catalog, which is public, so this needs no credential. It never writes to
+# Firestore, the Sheet, or the download path, and it never removes a map entry.
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Refresh catalog-map.json
+        run: node scripts/refresh-catalog-map.mjs
+      - name: Keep the previous map as an artifact
+        if: hashFiles('catalog-map.json.bak') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-map-previous
+          path: catalog-map.json.bak
+          retention-days: 30
+      - name: Commit if changed
+        run: |
+          git config user.name "shc-catalog-bot"
+          git config user.email "actions@users.noreply.github.com"
+          if [ -n "$(git status --porcelain catalog-map.json)" ]; then
+            git add catalog-map.json
+            git commit -m "Catalog map refresh $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          else
+            echo "catalog-map.json unchanged"
+          fi
