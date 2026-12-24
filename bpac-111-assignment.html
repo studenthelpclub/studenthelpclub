@@ -19,6 +19,22 @@
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
 <style>
   body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; }
+
+/* SHC blocks: buy card and PDF preview slider (self-contained, no Tailwind needed) */
+#buy>div{display:flex;flex-wrap:wrap;gap:2rem;align-items:center;justify-content:space-between;background:#0f172a;color:#fff;border-radius:1.5rem;padding:2.5rem;margin:2rem 0}
+#buy p{margin:0 0 .6rem;color:#fff}
+#buy a{display:inline-block;background:#d32f2f;color:#fff;padding:1rem 2rem;border-radius:1rem;font-weight:800;text-decoration:none;text-transform:uppercase;letter-spacing:.05em;font-size:.85rem}
+#buy a:hover{background:#facc15;color:#0f172a}
+#buy span{display:inline-block;background:rgba(255,255,255,.12);padding:.35rem .8rem;border-radius:999px;font-size:.7rem;font-weight:700;margin:0 .35rem .35rem 0}
+#preview{display:block}
+#pvslider{position:relative;overflow:hidden;border-radius:.75rem}
+#pvtrack{display:flex;transition:transform .3s ease-out;will-change:transform}
+#pvslider img{width:100%;flex:0 0 100%;height:auto;display:block;cursor:zoom-in}
+#pvslider button{position:absolute;top:50%;transform:translateY(-50%);background:#fff;border:1px solid #e2e8f0;border-radius:999px;width:2.5rem;height:2.5rem;font-size:1.1rem;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+#pvlb{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.85)}
+#pvlb.hidden{display:none}
+#pvlb img{max-width:100%;height:auto;margin:0 auto;display:block}
+
 </style>
 <script type="application/ld+json">
 {
