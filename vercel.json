@@ -200,16 +200,6 @@
       "permanent": true
     },
     {
-      "source": "/bpcs-186-assignment",
-      "destination": "/bpcs-186-assignment-english",
-      "permanent": true
-    },
-    {
-      "source": "/bpcs-186-assignment.html",
-      "destination": "/bpcs-186-assignment-english",
-      "permanent": true
-    },
-    {
       "source": "/bpcm-161-assignment",
       "destination": "/bpcm-161-assignment-english",
       "permanent": true
@@ -217,6 +207,16 @@
     {
       "source": "/bpcm-161-assignment.html",
       "destination": "/bpcm-161-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/mps-101-assignment",
+      "destination": "/mps-101-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/mps-101-assignment.html",
+      "destination": "/mps-101-assignment-english",
       "permanent": true
     }
   ],
