@@ -155,6 +155,27 @@ for (const f of htmlFiles) {
 }
 console.log('og card set on ' + ogPages + ' pages');
 
+// ---- pass 3: max-image-preview:large so Discover can show a large thumbnail ----
+let previewPages = 0;
+for (const f of htmlFiles) {
+  if (f === '404.html') continue;
+  const fp = path.join(ROOT, f);
+  let h = fs.readFileSync(fp, 'utf8');
+  const before = h;
+  let done = false;
+  h = h.replace(new RegExp(META_RE.source, 'gi'), tag => {
+    if (done || keyOf(tag) !== 'robots') return tag;
+    done = true;
+    if (/noindex/i.test(tag)) return tag;
+    const cur = (attrOf(tag, 'content') || 'index, follow').trim().replace(/,\s*$/, '');
+    if (/max-image-preview/i.test(cur)) return tag;
+    return '<meta name="robots" content="' + escAttr(cur + ', max-image-preview:large') + '"/>';
+  });
+  if (!done) h = h.replace(/<\/head>/i, '<meta name="robots" content="index, follow, max-image-preview:large"/>\n</head>');
+  if (h !== before) { fs.writeFileSync(fp, h); previewPages++; }
+}
+console.log('max-image-preview set on ' + previewPages + ' pages');
+
 // ---- 404 must stay out of the index and carry no canonical ----
 try {
   const fp404 = path.join(ROOT, '404.html');
