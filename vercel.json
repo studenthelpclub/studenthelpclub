@@ -198,6 +198,26 @@
       "source": "/15-bege-141-assignment-english",
       "destination": "/bege-141-assignment-english",
       "permanent": true
+    },
+    {
+      "source": "/mps-101-assignment",
+      "destination": "/mps-101-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/mps-101-assignment.html",
+      "destination": "/mps-101-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/bsoc-109-assignment",
+      "destination": "/bsoc-109-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/bsoc-109-assignment.html",
+      "destination": "/bsoc-109-assignment-english",
+      "permanent": true
     }
   ],
   "rewrites": [
