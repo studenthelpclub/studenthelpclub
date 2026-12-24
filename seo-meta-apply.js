@@ -200,6 +200,25 @@ for (const f of htmlFiles) {
 }
 console.log('publication dates removed on ' + datePages + ' pages');
 
+// ---- pass 5: internal links use the clean address, not the .html file ----
+// Google reports 129 pages under both /x and /x.html, which splits impressions and CTR.
+// The canonical already points at the clean address; this makes the links agree with it.
+let linkPages = 0, linkCount = 0;
+for (const f of htmlFiles) {
+  if (f === '404.html') continue;
+  const fp = path.join(ROOT, f);
+  let h = fs.readFileSync(fp, 'utf8');
+  const before = h;
+  h = h.replace(/href="(\/)?([A-Za-z0-9._-]+)\.html(#[^"]*)?"/g, (all, slash, name, hash) => {
+    if (/^https?:/i.test(name)) return all;
+    linkCount++;
+    if (name.toLowerCase() === 'index') return 'href="/' + (hash || '') + '"';
+    return 'href="' + (slash ? '/' : '') + name + (hash || '') + '"';
+  });
+  if (h !== before) { fs.writeFileSync(fp, h); linkPages++; }
+}
+console.log('clean links: ' + linkCount + ' links rewritten on ' + linkPages + ' pages');
+
 // ---- 404 must stay out of the index and carry no canonical ----
 try {
   const fp404 = path.join(ROOT, '404.html');
