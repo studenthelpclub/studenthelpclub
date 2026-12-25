@@ -1,8 +1,12 @@
 // Adds one link from every assignment page to its programme hub
-// (<code>-solved-assignments.html). Runs on every Vercel deploy after the other
-// build steps. The pages a hub owns are read from the hub page itself, so the
-// mapping never has to be guessed. Idempotent: a page already linking to its
-// hub is left alone.
+// (<code>-solved-assignments.html). Runs on every Vercel deploy, last in the
+// chain, so the link survives every other build step.
+//
+// A page belongs to the hub that shares its subject prefix: bege-101-assignment
+// links to /bege-solved-assignments. A page whose prefix has no hub of its own
+// is left alone rather than pointed at a programme it may not belong to.
+// Idempotent: a page that already links to any programme hub is skipped, so a
+// page never carries two of these links.
 const fs = require('fs');
 const path = require('path');
 const ROOT = __dirname;
@@ -20,44 +24,54 @@ const TPL = [
 ];
 
 function run() {
-  let hubs = [];
-  try { hubs = fs.readdirSync(ROOT).filter((f) => /-solved-assignments\.html$/.test(f)); } catch (e) { return; }
+  let files = [];
+  try { files = fs.readdirSync(ROOT); } catch (e) { return; }
+  const hubs = files.filter((f) => /^[a-z]+-solved-assignments\.html$/.test(f))
+    .map((f) => f.replace(/-solved-assignments\.html$/, ''))
+    .filter((p) => p !== 'other-programmes');
+  const hubSet = new Set(hubs);
+  const pages = files.filter((f) => /^[a-z]+-\d+-assignment(?:-english)?\.html$/.test(f));
+  const byHub = new Map();
+  const noHub = new Set();
+  for (const f of pages) {
+    const prefix = f.replace(/-\d+-assignment(?:-english)?\.html$/, '');
+    if (hubSet.has(prefix)) {
+      if (!byHub.has(prefix)) byHub.set(prefix, []);
+      byHub.get(prefix).push(f);
+    } else {
+      noHub.add(prefix);
+    }
+  }
   let total = 0;
   const report = [];
   for (const hub of hubs) {
-    const prefix = hub.replace(/-solved-assignments\.html$/, '');
-    if (prefix === 'other-programmes') { report.push('other-programmes: catch-all listing page, skipped'); continue; }
-    const code = prefix.toUpperCase();
-    let hubHtml = '';
-    try { hubHtml = fs.readFileSync(path.join(ROOT, hub), 'utf8'); } catch (e) { continue; }
-    const owned = new Set();
-    const linkRe = /href="(?:https:\/\/www\.studenthelpclub\.in)?\/?([a-z]+-\d+-assignment(?:-english)?)(?:\.html)?"/g;
-    let m;
-    while ((m = linkRe.exec(hubHtml))) owned.add(m[1] + '.html');
-    if (!owned.size) { report.push(prefix + ': hub links no assignment pages, nothing to link back'); continue; }
+    const list = byHub.get(hub) || [];
+    if (!list.length) { report.push(hub + ': no assignment pages of its own prefix, nothing to link from'); continue; }
+    const code = hub.toUpperCase();
     let h = 0;
-    for (const ch of prefix) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    for (const ch of hub) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const t = TPL[h % TPL.length](code);
     const block = '<section class="mt-8" ' + MARK + '><p class="text-sm">' + t.s +
-      ' <a class="text-indigo-600 font-semibold underline" href="/' + prefix + '-solved-assignments">' + t.a + '</a>.</p></section>';
-    let n = 0, seen = 0, already = 0;
-    for (const f of owned) {
+      ' <a class="text-indigo-600 font-semibold underline" href="/' + hub + '-solved-assignments">' + t.a + '</a>.</p></section>';
+    let n = 0, already = 0;
+    for (const f of list) {
       try {
         const p = path.join(ROOT, f);
-        if (!fs.existsSync(p)) continue;
-        seen++;
         let s = fs.readFileSync(p, 'utf8');
-        if (s.indexOf(MARK) >= 0 || s.indexOf('href="/' + prefix + '-solved-assignments') >= 0) { already++; continue; }
-        const i = s.lastIndexOf('</main>');
-        if (i < 0) continue;
-        fs.writeFileSync(p, s.slice(0, i) + block + s.slice(i));
+        if (s.indexOf('-solved-assignments') >= 0) { already++; continue; }
+        const main = s.lastIndexOf('</main>');
+        const body = s.lastIndexOf('</body>');
+        const at = main >= 0 ? main : body;
+        if (at < 0) continue;
+        fs.writeFileSync(p, s.slice(0, at) + block + s.slice(at));
         n++;
       } catch (e) { /* one bad page must not stop the build */ }
     }
     total += n;
-    report.push(prefix + ': ' + n + ' added, ' + already + ' already linked, ' + seen + ' pages owned');
+    report.push(hub + ': ' + n + ' linked, ' + already + ' already had a hub link, ' + list.length + ' pages');
   }
   console.log('hub links: ' + total + ' assignment pages updated');
   for (const r of report) console.log('  ' + r);
+  if (noHub.size) console.log('  prefixes with no hub of their own: ' + Array.from(noHub).sort().join(', '));
 }
 run();
