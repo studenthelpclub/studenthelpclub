@@ -182,7 +182,7 @@ function guideKeywords(h) {
 
 
 // 5) Homepage + catalog: IGNOU solved assignment 2026-27 title/description, homepage FAQ section.
-const HOME_TITLE = 'IGNOU Solved Assignment 2026-27 PDF (Hindi & English) | Student Help Club';
+const HOME_TITLE = 'IGNOU Solved Assignment 2026-27 PDF (Hindi & English) Rs 25 | Student Help Club';
 const HOME_DESC = 'IGNOU solved assignment 2026-27 PDFs and reference study PDFs by course code, in Hindi and English medium, with instant download after payment. Independent service, not affiliated with IGNOU.';
 const COURSE_TITLE = 'IGNOU Solved Assignment 2026-27 by Course Code | Student Help Club';
 const HOME_QA = [
@@ -196,6 +196,11 @@ function homeSeo(f, h) {
   if (f === 'index.html') {
     h = h.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + esc(HOME_TITLE) + '</title>');
     h = h.replace(/<meta content="[^"]*" name="description"\s*\/?>/i, '<meta content="' + esc(HOME_DESC) + '" name="description"/>');
+    if (!/id="home-answer"/.test(h) && /<section class="reviews-section/.test(h)) {
+      const ans = '<section id="home-answer" class="mt-10 px-6 max-w-3xl mx-auto"><h2 class="text-xl font-black uppercase italic text-slate-800 mb-4">IGNOU Solved Assignment 2026-27: Seedha Jawab</h2>'
+        + '<p class="text-xs text-gray-600 leading-relaxed mb-4">Student Help Club par IGNOU solved assignment 2026-27 ke study/reference PDFs course code ke hisaab se milte hain, Hindi aur English dono medium me, Rs 25 per PDF. Har course page par pehle 3 pages ka free preview hai aur payment ke baad PDF turant download hoti hai. Ye independent student-run service hai, IGNOU se affiliated nahi hai; PDF ko reference ki tarah padhkar apne shabdon me assignment likhein.</p></section>\n\n';
+      h = h.replace(/<section class="reviews-section/, ans + '<section class="reviews-section');
+    }
     if (!/id="home-faq"/.test(h) && /<section class="reviews-section/.test(h)) {
       const items = HOME_QA.map(q => '<section class="mb-6"><h3 class="text-sm font-black text-slate-800 mb-1">' + esc(q[0]) + '</h3><p class="text-xs text-gray-600 leading-relaxed">' + esc(q[1]) + '</p></section>').join('\n');
       const faq = '<section id="home-faq" class="mt-10 px-6 max-w-3xl mx-auto"><h2 class="text-xl font-black uppercase italic text-slate-800 mb-4">IGNOU Solved Assignment 2026-27: Common Questions</h2>\n' + items + '\n</section>\n\n';
