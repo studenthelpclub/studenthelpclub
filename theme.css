@@ -161,3 +161,33 @@ body[data-shc-page="login"] input:focus{border-color:var(--shc-red) !important}
   nav.top{padding:12px 16px}
   nav.top .navlinks a{padding:8px 10px}
 }
+
+/* ---------- Cookie consent banner (cookies.js, every page) ---------- */
+.shc-cookie-banner{
+  position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;
+  max-width:640px;margin:0 auto;
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:#fff;color:#1e293b;
+  border:1px solid var(--shc-line-2);border-top:4px solid var(--shc-red);
+  border-radius:20px;padding:14px 18px;
+  box-shadow:0 20px 50px rgba(15,23,42,.18);
+  font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+.shc-cookie-text{flex:1 1 260px;margin:0;font-size:13px;line-height:1.55;color:var(--shc-slate)}
+.shc-cookie-text a{color:var(--shc-red-deep);font-weight:700;text-decoration:underline}
+.shc-cookie-actions{display:flex;gap:8px;margin-left:auto}
+.shc-cookie-btn{
+  font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;
+  padding:10px 20px;border-radius:999px;border:2px solid var(--shc-red);
+  transition:background .15s,color .15s;
+}
+.shc-cookie-accept{background:var(--shc-red);color:#fff}
+.shc-cookie-accept:hover{background:var(--shc-red-dark);border-color:var(--shc-red-dark)}
+.shc-cookie-reject{background:#fff;color:var(--shc-red-deep)}
+.shc-cookie-reject:hover{background:#fef2f2}
+@media(max-width:640px){
+  .shc-cookie-banner{left:10px;right:10px;bottom:10px;padding:12px 14px;gap:10px;border-radius:16px}
+  .shc-cookie-text{flex-basis:100%;font-size:12.5px}
+  .shc-cookie-actions{margin-left:0;width:100%}
+  .shc-cookie-btn{flex:1;padding:10px 12px}
+}

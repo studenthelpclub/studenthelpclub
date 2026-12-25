@@ -3,14 +3,16 @@
 // guides.js/hub-links.js, so it also covers the pages those steps generate
 // (blog.html, all-courses.html, guides.html, guides/*.html).
 // It adds one stylesheet link (/theme.css, the homepage design system) as
-// the last thing in <head> and tags <body> with the page name so app screens
-// (dashboard, login) can keep their own surface. Nothing else is touched:
-// no title, meta, canonical, URL or content change. Idempotent.
+// the last thing in <head>, tags <body> with the page name so app screens
+// (dashboard, login) can keep their own surface, and adds the cookie
+// consent banner script (/cookies.js) before </body>. Nothing else is
+// touched: no title, meta, canonical, URL or content change. Idempotent.
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = __dirname;
 const LINK = '<link rel="stylesheet" href="/theme.css">';
+const COOKIE_SCRIPT = '<script src="/cookies.js" defer></script>';
 // Search-engine ownership files must stay byte-identical; templates and
 // error/redirect shells carry no theme of their own to unify.
 const SKIP = /^(google[0-9a-z]+|blog-template)\.html$/i;
@@ -41,6 +43,13 @@ for (const fp of htmlFiles(ROOT, 0)) {
     h = h.replace(/<\/head>/i, LINK + '\n</head>');
   } else {
     already++;
+  }
+  if (!h.includes('src="/cookies.js"')) {
+    if (/<\/body>/i.test(h)) {
+      h = h.replace(/<\/body>/i, COOKIE_SCRIPT + '\n</body>');
+    } else {
+      h = h + '\n' + COOKIE_SCRIPT + '\n';
+    }
   }
   const page = path.basename(fp).replace(/\.html$/i, '').toLowerCase();
   if (!/<body[^>]*\bdata-shc-page=/i.test(h)) {
