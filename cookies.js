@@ -8,11 +8,17 @@
   var KEY = 'shc-cookie-consent';
   try {
     if (window.localStorage.getItem(KEY)) return;
+    // Older pages carry their own inline consent banner (key
+    // shc_cookie_consent) that also gates analytics/ads scripts.
+    // Never show two banners: if that choice exists, mirror it and stop.
+    var legacy = window.localStorage.getItem('shc_cookie_consent');
+    if (legacy) { window.localStorage.setItem(KEY, legacy); return; }
   } catch (e) { /* storage blocked: still show, choice just won't persist */ }
 
   function save(choice) {
     try {
       window.localStorage.setItem(KEY, choice);
+      window.localStorage.setItem('shc_cookie_consent', choice);
       window.localStorage.setItem(KEY + '-at', new Date().toISOString());
     } catch (e) {}
     var el = document.getElementById('shc-cookie-banner');
@@ -21,6 +27,8 @@
 
   function show() {
     if (document.getElementById('shc-cookie-banner')) return;
+    // Page already has the older inline banner; let it handle consent.
+    if (document.getElementById('cookie-consent')) return;
     var bar = document.createElement('div');
     bar.id = 'shc-cookie-banner';
     bar.className = 'shc-cookie-banner';
