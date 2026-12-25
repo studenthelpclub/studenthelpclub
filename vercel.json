@@ -1,5 +1,5 @@
 {
-  "buildCommand": "node build.js && node optimize.js && node seo.js && node seo-dedupe-titles.js && node guides.js && node seo-meta-apply.js",
+  "buildCommand": "node build.js && node optimize.js && node seo.js && node seo-dedupe-titles.js && node guides.js && node seo-meta-apply.js && node hub-links.js",
   "outputDirectory": ".",
   "cleanUrls": true,
   "trailingSlash": false,
