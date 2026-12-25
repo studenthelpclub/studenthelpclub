@@ -925,10 +925,16 @@ function cleanSearchLinks() {
     // Buy button at the English sibling, or at the page itself, sells nothing.
     const isCoursePage = COURSE_PAGE.test(f);
     const engPage = /-assignment-english\.html$/.test(f);
-    const after = before.replace(re, (m, pre, code, post) => {
+    const after = before.replace(re, (m, pre, code, post, offset, whole) => {
       if (isCoursePage) {
         buyFixed++;
-        return '<a' + pre + 'href="/?search=' + code + (engPage ? '&amp;medium=english' : '') + '"' + post + '>';
+        // The FAQ "also available in the other medium" anchor uses the same search
+        // link as the buy CTA. It must preselect the OTHER medium, not this page's.
+        const around = whole.slice(Math.max(0, offset - 300), offset + m.length + 200);
+        const crossMedium = /also available in (Hindi|English)/i.test(around)
+          || /search ' + code + ' in the store/i.test(around) && /medium/i.test(around);
+        const medium = crossMedium ? (engPage ? 'hindi' : 'english') : (engPage ? 'english' : 'hindi');
+        return '<a' + pre + 'href="/?search=' + code + '&amp;medium=' + medium + '"' + post + '>';
       }
       const target = pick(code);
       if (target) { converted++; return '<a' + pre + 'href="' + target + '"' + post + '>'; }
