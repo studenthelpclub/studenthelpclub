@@ -913,7 +913,9 @@ function cleanSearchLinks() {
     }
     return null;
   };
-  const re = /<a\b([^>]*?)href="https:\/\/www\.studenthelpclub\.in\/\?search=([A-Za-z0-9-]{3,})"([^>]*)>/g;
+  const re = /<a\b([^>]*?)href="https:\/\/www\.studenthelpclub\.in\/\?search=([A-Za-z0-9-]{3,})(?:&(?:amp;)?medium=(?:hindi|english))?"([^>]*)>/g;
+  // Newer template: explicit /?code=CODE&medium=... anchors (buy + cross-medium FAQ).
+  const reCode = /<a\b([^>]*?)href="(?:https:\/\/www\.studenthelpclub\.in)?\/\?code=([A-Za-z0-9-]{3,})(?:&(?:amp;)?medium=(?:hindi|english))?"([^>]*)>/g;
   let converted = 0, nofollowed = 0, pages = 0, buyFixed = 0;
   for (const f of fs.readdirSync(ROOT)) {
     if (!f.endsWith('.html') || SKIP_FILES.has(f)) continue;
@@ -925,16 +927,19 @@ function cleanSearchLinks() {
     // Buy button at the English sibling, or at the page itself, sells nothing.
     const isCoursePage = COURSE_PAGE.test(f);
     const engPage = /-assignment-english\.html$/.test(f);
-    const after = before.replace(re, (m, pre, code, post, offset, whole) => {
+    // The FAQ "also available in the other medium" anchor uses the same link as
+    // the buy CTA. It must preselect the OTHER medium, not this page's. Hindi
+    // pages ask it in Hindi ("क्या CODE अंग्रेज़ी माध्यम में भी उपलब्ध है?").
+    const mediumFor = (whole, offset, m) => {
+      const around = whole.slice(Math.max(0, offset - 300), offset + m.length + 200);
+      const crossMedium = /also available in (Hindi|English)/i.test(around)
+        || /माध्यम में भी उपलब्ध/.test(around);
+      return crossMedium ? (engPage ? 'hindi' : 'english') : (engPage ? 'english' : 'hindi');
+    };
+    let after = before.replace(re, (m, pre, code, post, offset, whole) => {
       if (isCoursePage) {
         buyFixed++;
-        // The FAQ "also available in the other medium" anchor uses the same search
-        // link as the buy CTA. It must preselect the OTHER medium, not this page's.
-        const around = whole.slice(Math.max(0, offset - 300), offset + m.length + 200);
-        const crossMedium = /also available in (Hindi|English)/i.test(around)
-          || /search ' + code + ' in the store/i.test(around) && /medium/i.test(around);
-        const medium = crossMedium ? (engPage ? 'hindi' : 'english') : (engPage ? 'english' : 'hindi');
-        return '<a' + pre + 'href="/?search=' + code + '&amp;medium=' + medium + '"' + post + '>';
+        return '<a' + pre + 'href="/?search=' + code + '&amp;medium=' + mediumFor(whole, offset, m) + '"' + post + '>';
       }
       const target = pick(code);
       if (target) { converted++; return '<a' + pre + 'href="' + target + '"' + post + '>'; }
@@ -944,6 +949,25 @@ function cleanSearchLinks() {
       if (/rel=["']/i.test(attrs)) return m.replace(/rel=["']([^"']*)["']/, (x, v) => 'rel="' + v + ' nofollow"');
       return '<a' + pre + 'href="https://www.studenthelpclub.in/?search=' + code + '" rel="nofollow"' + post + '>';
     });
+    if (isCoursePage) {
+      // Explicit ?code= anchors: same buy/FAQ medium rule as ?search= above.
+      after = after.replace(reCode, (m, pre, code, post, offset, whole) => {
+        buyFixed++;
+        return '<a' + pre + 'href="/?code=' + code + '&amp;medium=' + mediumFor(whole, offset, m) + '"' + post + '>';
+      });
+      // Relative /?search= anchors on course pages (a few Hindi templates).
+      after = after.replace(/<a\b([^>]*?)href="\/\?search=([A-Za-z0-9-]{3,})(?:&(?:amp;)?medium=(?:hindi|english))?"([^>]*)>/g,
+        (m, pre, code, post, offset, whole) => {
+          buyFixed++;
+          return '<a' + pre + 'href="/?search=' + code + '&amp;medium=' + mediumFor(whole, offset, m) + '"' + post + '>';
+        });
+      // A few English course pages ship <html lang="hi">.
+      if (engPage) after = after.replace('<html lang="hi">', '<html lang="en">');
+      // JSON-LD offer URL: preselect this page's medium too.
+      const pageMedium = engPage ? 'english' : 'hindi';
+      after = after.replace(/("url":\s*"https:\/\/www\.studenthelpclub\.in\/\?(?:search|code)=[A-Za-z0-9-]{3,})(?:&(?:amp;)?medium=(?:hindi|english))?"/g,
+        (m, head) => head + '&medium=' + pageMedium + '"');
+    }
     if (after !== before) { fs.writeFileSync(fp, after); pages++; }
   }
   console.log('SHC build: search links to course pages ' + converted + ', nofollow ' + nofollowed + ', buy CTAs kept as search links ' + buyFixed + ', in ' + pages + ' pages');
