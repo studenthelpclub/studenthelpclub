@@ -481,15 +481,30 @@ function generateAllCourses() {
     + '<meta name="description" content="' + desc + '">\n'
     + '<link rel="canonical" href="https://www.studenthelpclub.in/all-courses">\n'
     + '<script src="https://cdn.tailwindcss.com"></script>\n'
-    + '<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f8fafc;color:#1e293b;}</style>\n'
+    + '<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet"/>\n'
+    + '<style>body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:#f8fafc;color:#1e293b;}'
+    + '.ac-group{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;margin-top:18px}'
+    + '.ac-group h2{margin-top:0!important}'
+    + '.ac-item a{display:block;padding:6px 10px;border-radius:8px;font-weight:600}'
+    + '.ac-item a:hover{background:#eef2ff;text-decoration:none}'
+    + '.ac-header{background:#123a6d;color:#fff}'
+    + '.ac-header a{color:#fff;font-weight:800}'
+    + '.ac-footer{border-top:1px solid #e2e8f0;margin-top:40px;padding:24px 0;color:#475569;font-size:14px}'
+    + '.ac-footer a{color:#4f46e5;font-weight:700}'
+    + '@media(max-width:640px){.ac-group{padding:14px}.ac-tools{padding:14px}}'
+    + '</style>\n'
     + css + '\n'
-    + '</head>\n<body>\n<main class="max-w-6xl mx-auto px-4 py-10">\n'
+    + '</head>\n<body>\n'
+    + '<header class="ac-header"><div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between"><a href="/">Student Help Club</a><nav class="text-sm flex gap-4"><a href="/all-courses">All courses</a><a href="/blog">Study guides</a><a href="/course">Store</a></nav></div></header>\n'
+    + '<main class="max-w-6xl mx-auto px-4 py-10">\n'
     + '<nav class="text-sm mb-6"><a class="text-indigo-600 hover:underline" href="/">Home</a> &rsaquo; <a class="text-indigo-600 hover:underline" href="/course">All courses</a></nav>\n'
     + '<h1 class="text-2xl font-bold text-slate-900 mb-2">All IGNOU solved assignments (2026-27)</h1>\n'
     + '<p class="text-slate-600 text-sm max-w-3xl">Every course code we publish a solved assignment page for, in Hindi and English. ' + total + ' pages. Each page shows the course details, the question list and how to order, and every solved assignment PDF is Rs 25. This is study and reference material; write your answers in your own words.</p>\n'
     + '<p class="text-sm mt-2"><a class="text-indigo-600 font-bold underline" href="/assignment-checklist">Free printable checklist: six checks before you pay for a PDF</a></p>\n'
     + hubBlock
-    + tools + '\n' + body + '\n</main>\n' + script + '\n</body>\n</html>\n';
+    + tools + '\n' + body + '\n'
+    + '<footer class="ac-footer"><p>Student Help Club &mdash; IGNOU solved assignment PDFs in Hindi and English, Rs 25. Study and reference material only; not affiliated with IGNOU.</p><p><a href="/">Home</a> &middot; <a href="/about">About</a> &middot; <a href="/contact">Contact</a> &middot; <a href="/blog">Study guides</a></p></footer>\n'
+    + '</main>\n' + script + '\n</body>\n</html>\n';
   fs4.writeFileSync(path4.join(ROOT, 'all-courses.html'), html);
   const smPath = path4.join(ROOT, 'sitemap.xml');
   try {
