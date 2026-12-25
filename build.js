@@ -142,7 +142,6 @@ const LASTMOD_MAP = {
   "bece-141-assignment.html": "2026-12-25",
   "bece-214-assignment-english.html": "2026-12-25",
   "bece-214-assignment.html": "2026-12-25",
-  "bedsv-101-assignment.html": "2026-12-25",
   "beg-004-assignment-english.html": "2026-12-25",
   "beg-005-assignment-english.html": "2026-12-25",
   "beg-006-assignment-english.html": "2026-12-25",

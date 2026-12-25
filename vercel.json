@@ -15,6 +15,16 @@
       "permanent": true
     },
     {
+      "source": "/bedsv-101-assignment",
+      "destination": "/bedsv-101-assignment-english",
+      "permanent": true
+    },
+    {
+      "source": "/bedsv-101-assignment.html",
+      "destination": "/bedsv-101-assignment-english",
+      "permanent": true
+    },
+    {
       "source": "/bapc-103-assignment",
       "destination": "/bpac-103-assignment",
       "permanent": true

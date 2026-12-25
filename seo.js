@@ -1371,10 +1371,6 @@ const TITLE_DESC_FIX = {
     "t": "BEGM-161 Solved Assignment English Medium 2026-27 PDF \u20b925",
     "d": "BEGM-161 Understanding Poetry solved assignment 2026-27, English medium: all 6 questions of IGNOU's paper answered in a typed 8-page PDF, Rs 25."
   },
-  "bedsv-101-assignment": {
-    "t": "BEDSV-101 Solved Assignment English Medium 2026-27 PDF \u20b925",
-    "d": "BEDSV-101 solved assignment in English medium for 2026-27: \u092e\u0942\u0932\u094d\u092f\u092a\u0930\u0915 \u0936\u093f\u0915\u094d\u0937\u093e. Typed PDF \u20b925, all questions answered, preview of the first 3 pages."
-  },
   "bcoc-138-assignment": {
     "t": "BCOC-138 Solved Assignment Hindi Medium 2026-27 PDF ₹25",
     "d": "BCOC-138 solved assignment in Hindi for 2026-27: हिंदी माध्यम टाइप्ड PDF ₹25, सभी प्रश्नों के हल, पहले 3 पेज का पूर्वावलोकन।"
@@ -2292,7 +2288,7 @@ const OFFICIAL_LINK = {
   "bcos-185-assignment.html": { code: "BCOS-185", url: "https://www.ignou.ac.in/viewFile/SOMS/assignments/BCOS-185-26-27-H.pdf" },
   "becc-132-assignment.html": { code: "BECC-132", url: "https://www.ignou.ac.in/viewFile/SOSS/assignments/BECC-132-ENGLISH-BAG-2026.pdf" },
   "bece-002-assignment.html": { code: "BECE-002", url: "https://www.ignou.ac.in/viewFile/SOS/assignments/BECE-002-BDP-ENGLISH-2026.pdf" },
-  "bedsv-101-assignment.html": { code: "BEDSV-101", url: "https://www.ignou.ac.in/viewFile/SOVET/assignments/BEDSV-101-FYUP-2026.pdf" },
+  "bedsv-101-assignment-english.html": { code: "BEDSV-101", url: "https://www.ignou.ac.in/viewFile/SOVET/assignments/BEDSV-101-FYUP-2026.pdf" },
   "bega-001-assignment-english.html": { code: "BEGA-001", url: "https://www.ignou.ac.in/viewFile/SOS/assignments/BEGA-001-26-27.pdf" },
   "berm-161-assignment-english.html": { code: "BERM-161", url: "https://www.ignou.ac.in/viewFile/SOVET/assignments/BERM-161-July-26-Jan-27.pdf" },
   "berm-162-assignment-english.html": { code: "BERM-162", url: "https://www.ignou.ac.in/viewFile/SOVET/assignments/BERM-162-BAMSME-2026.pdf" },
@@ -2794,10 +2790,7 @@ function normaliseBuyLinks() {
     const fp = pathB.join(__dirname, f);
     let h = fsB.readFileSync(fp, 'utf8');
     const before = h;
-    // A page whose slug says Hindi can still sell the English PDF (BEDSV-101 is one:
-    // the code has no Hindi file at all). Those are listed here explicitly.
-    const MED_OVERRIDE = { 'bedsv-101-assignment.html': 'english' };
-    const med = MED_OVERRIDE[f] || (/-english\.html$/.test(f) ? 'english' : 'hindi');
+    const med = /-english\.html$/.test(f) ? 'english' : 'hindi';
     h = h.replace(/\?(?:search|code)=([A-Z]{2,6}-?\d{1,3})(?:&(?:amp;)?medium=[a-z]+)*/g,
       (m, code) => '?code=' + code + '&medium=' + med);
     if (h !== before) { fsB.writeFileSync(fp, h); n++; }
