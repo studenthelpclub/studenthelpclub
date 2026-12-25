@@ -25,12 +25,12 @@ function esc(s) {
 }
 const rupees = (n) => '\u20b9' + Number(n || 0);
 
-const NAV = `  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur border-b border-gray-100">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+const NAV = `  <header class="bg-white/90 backdrop-blur-md border-b px-4 sm:px-6 py-4 sticky top-0 z-[1000]">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
       <a href="/" class="flex items-center gap-2 min-w-0">
-        <img src="/shc-logo.jpg" alt="Student Help Club" class="w-9 h-9 rounded-full object-contain" onerror="this.style.display='none'">
+        <img src="/shc-logo.jpg" alt="Student Help Club" class="w-10 h-10 rounded-xl border shadow-sm object-cover" onerror="this.style.display='none'">
         <span class="min-w-0">
-          <span class="block text-[13px] sm:text-[15px] font-black italic uppercase tracking-tight text-[#d32f2f] leading-none">Student Help Club</span>
+          <span class="block text-lg sm:text-xl font-black italic uppercase tracking-tighter text-[#d32f2f] leading-none">Student Help Club</span>
           <span class="block text-[8px] font-bold uppercase tracking-[0.18em] text-gray-400 mt-1">Instant Automated Portal (SHC)</span>
         </span>
       </a>
@@ -41,8 +41,8 @@ const NAV = `  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur border
     </div>
   </header>`;
 
-const FOOTER = `  <footer class="bg-slate-900 text-white/70 text-sm mt-16">
-    <div class="max-w-6xl mx-auto px-4 py-10 grid grid-cols-2 md:grid-cols-4 gap-6 font-medium">
+const FOOTER = `  <footer class="bg-[#0c0c0c] text-white/70 text-sm mt-16 rounded-t-[3rem] md:rounded-t-[4rem] border-t-4 border-[#d32f2f]">
+    <div class="max-w-7xl mx-auto px-6 md:px-10 py-10 md:py-16 grid grid-cols-2 md:grid-cols-4 gap-6 font-medium">
       <div>
         <p class="text-white font-black mb-3">Student Help Club</p>
         <p class="text-xs leading-relaxed">IGNOU विद्यार्थियों के लिए अध्ययन PDFs और गाइड.</p>
@@ -89,7 +89,7 @@ ${opts.keywords ? '<meta name="keywords" content="' + esc(opts.keywords.join(', 
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; }
+  body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fdfdfd; }
 </style>
 ${(Array.isArray(opts.jsonld) ? opts.jsonld : (opts.jsonld ? [opts.jsonld] : []))
   .map((j) => '<script type="application/ld+json">\n' + JSON.stringify(j) + '\n</script>').join('\n')}
@@ -350,7 +350,7 @@ function listingPage() {
 ${NAV}
 <main class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
   <p class="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mb-5"><a href="/" class="hover:text-[#d32f2f]">Home</a> / Guides</p>
-  <section class="rounded-3xl bg-slate-900 text-white p-7 sm:p-10 mb-8">
+  <section class="rounded-[2.5rem] bg-gradient-to-br from-[#d32f2f] to-[#a81d1d] text-white p-7 sm:p-10 mb-8">
     <p class="text-[9px] font-black uppercase tracking-[0.3em] text-amber-300 mb-3">Question Bank Guides</p>
     <h1 class="text-3xl sm:text-5xl font-black italic uppercase tracking-tight leading-none mb-3">Chapter-wise question banks</h1>
     <p class="text-[12px] sm:text-[13px] font-bold text-white/70 max-w-xl leading-relaxed">One chapter per unit: a summary of the unit, the key points to revise, and MCQs from past question papers with an answer and the unit paragraph behind it. ${rupees(60)}, instant download.</p>

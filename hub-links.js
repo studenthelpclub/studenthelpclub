@@ -52,7 +52,7 @@ function run() {
     for (const ch of hub) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const t = TPL[h % TPL.length](code);
     const block = '<section class="mt-8" ' + MARK + '><p class="text-sm">' + t.s +
-      ' <a class="text-indigo-600 font-semibold underline" href="/' + hub + '-solved-assignments">' + t.a + '</a>.</p></section>';
+      ' <a class="text-[#d32f2f] font-semibold underline" href="/' + hub + '-solved-assignments">' + t.a + '</a>.</p></section>';
     let n = 0, already = 0;
     for (const f of list) {
       try {

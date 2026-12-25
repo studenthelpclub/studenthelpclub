@@ -1,0 +1,163 @@
+/* Student Help Club shared theme.
+   Design system taken from the homepage (index.html): Plus Jakarta Sans,
+   red #d32f2f on #fdfdfd, white sticky header with the red italic brand,
+   black footer with a red top border and rounded top corners, pill buttons
+   in slate-900/red, white cards with a light border and big radius.
+   Loaded last on every page by theme.js at build time, so every page type
+   (store, course, hub, guide, blog, legal, generated) wears the same theme.
+   Colours, font, spacing and shapes only: no content, title, meta or URL
+   is changed by this file. */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root{
+  --shc-red:#d32f2f;
+  --shc-red-dark:#a81d1d;
+  --shc-red-deep:#b71c1c;
+  --shc-ink:#0f172a;
+  --shc-slate:#334155;
+  --shc-muted:#64748b;
+  --shc-bg:#fdfdfd;
+  --shc-line:#f1f5f9;
+  --shc-line-2:#e2e8f0;
+}
+
+html{scroll-behavior:smooth}
+body{
+  font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif !important;
+  background:var(--shc-bg);
+  color:#1e293b;
+}
+/* App screens keep their own dark surface; they still get the font and red. */
+body[data-shc-page="dashboard"],body[data-shc-page="vishal"]{background:#0f172a;color:#e2e8f0}
+body[data-shc-page="login"]{background:var(--shc-bg)}
+
+/* ---------- Links: homepage red, never indigo/blue ---------- */
+a{color:var(--shc-red-deep)}
+a:hover{color:var(--shc-red-dark)}
+.text-indigo-600,.text-indigo-500,.text-blue-600,.text-blue-500{color:var(--shc-red) !important}
+.hover\:text-indigo-600:hover,.hover\:text-blue-600:hover{color:var(--shc-red-dark) !important}
+.bg-indigo-600,.bg-indigo-500,.bg-blue-600{background-color:var(--shc-red) !important}
+.hover\:bg-indigo-700:hover,.hover\:bg-blue-700:hover{background-color:var(--shc-red-dark) !important}
+.border-indigo-500,.focus\:border-indigo-500:focus{border-color:var(--shc-red) !important}
+.ring-indigo-500{--tw-ring-color:var(--shc-red) !important}
+
+/* ---------- Top bar: white, sticky, blurred (homepage header) ---------- */
+nav.top,
+header[class*="sticky"],
+body>nav[class*="sticky"],
+.ac-header{
+  background:rgba(255,255,255,.9) !important;
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--shc-line-2) !important;
+  color:var(--shc-ink) !important;
+}
+body[data-shc-page="dashboard"] header[class*="sticky"]{
+  background:rgba(15,23,42,.92) !important;color:#fff !important;border-bottom-color:#1e293b !important;
+}
+nav.top{padding:14px 24px}
+nav.top .nav-inner{max-width:80rem}
+nav.top .brand,nav.top .brand span{
+  color:var(--shc-red) !important;font-weight:900;font-style:italic;
+  text-transform:uppercase;letter-spacing:-.04em;text-decoration:none;
+}
+nav.top .navlinks{align-items:center;gap:8px;flex-wrap:wrap}
+nav.top .navlinks a{
+  color:var(--shc-slate);text-decoration:none;text-transform:uppercase;
+  font-size:10px;font-weight:900;letter-spacing:.12em;
+  padding:10px 14px;border-radius:12px;transition:.2s;
+}
+nav.top .navlinks a:hover{color:var(--shc-red);background:#fef2f2}
+nav.top .navlinks a:last-child{background:var(--shc-ink);color:#fff}
+nav.top .navlinks a:last-child:hover{background:var(--shc-red);color:#fff}
+.ac-header a{color:var(--shc-ink) !important}
+.ac-header nav a{color:var(--shc-slate) !important;text-transform:uppercase;font-size:10px;font-weight:900;letter-spacing:.12em}
+.ac-header nav a:hover{color:var(--shc-red) !important}
+
+/* ---------- Hero: homepage red offer banner ---------- */
+body>header:not([class*="sticky"]):not(.ac-header),
+header.hero-gradient,header.blog-hero{
+  background:linear-gradient(135deg,var(--shc-red) 0%,var(--shc-red-dark) 100%) !important;
+  color:#fff !important;
+  border-bottom:0 !important;
+}
+body>header:not([class*="sticky"]):not(.ac-header) h1,
+header.hero-gradient h1,header.blog-hero h1{color:#fff !important}
+body>header:not([class*="sticky"]):not(.ac-header) p,
+header.hero-gradient p,header.blog-hero p{color:rgba(255,255,255,.88) !important}
+body>header:not([class*="sticky"]):not(.ac-header) a,
+header.hero-gradient a,header.blog-hero a{color:#fff !important}
+body>header:not([class*="sticky"]):not(.ac-header) .eyebrow,
+body>header:not([class*="sticky"]):not(.ac-header) .crumb,
+body>header:not([class*="sticky"]):not(.ac-header) .meta,
+header.blog-hero .eyebrow,header.blog-hero .crumb,header.blog-hero .meta{
+  color:rgba(255,255,255,.75) !important;
+}
+body>header:not([class*="sticky"]):not(.ac-header) h1 span,
+header.hero-gradient h1 span,header.blog-hero h1 span{color:#fecaca !important}
+body>header:not([class*="sticky"]):not(.ac-header) .eyebrow{color:#fecaca !important}
+.hero-stats span{background:rgba(255,255,255,.14) !important;color:#fff !important;border-color:rgba(255,255,255,.25) !important}
+
+/* ---------- Cards and content blocks ---------- */
+.policy-card,.blog-card,.contact-card,.glass-card,.subject-card,.ac-group,.ac-tools{
+  background:#fff !important;
+  border:1px solid var(--shc-line) !important;
+  border-radius:24px !important;
+  box-shadow:0 1px 3px rgba(15,23,42,.05) !important;
+}
+.policy-card{border-radius:36px !important}
+.notice{border-left:4px solid var(--shc-red) !important;background:#fef2f2 !important}
+.toc{background:#f8fafc !important;border-radius:18px !important}
+.card-num,.eyebrow{color:var(--shc-red) !important}
+h1,h2,h3{color:var(--shc-ink)}
+body>header:not([class*="sticky"]):not(.ac-header) h1,header.hero-gradient h1{color:#fff !important}
+footer h2,footer h3{color:#fff !important}
+
+/* ---------- Buttons and inputs ---------- */
+.btn-gradient{background:var(--shc-red) !important;color:#fff !important}
+.btn-gradient:hover{background:var(--shc-red-dark) !important}
+input:focus,textarea:focus,select:focus{border-color:var(--shc-red) !important;outline-color:var(--shc-red)}
+.ac-input:focus{outline:2px solid var(--shc-red) !important;outline-offset:1px}
+.ac-chip{border-radius:999px !important;font-weight:800 !important}
+.ac-chip.is-on{background:var(--shc-red) !important;border-color:var(--shc-red) !important;color:#fff !important}
+.ac-item a{color:var(--shc-slate) !important}
+.ac-item a:hover{background:#fef2f2 !important;color:var(--shc-red-deep) !important}
+.ac-footer a{color:var(--shc-red) !important}
+
+/* ---------- Footer: homepage black, red top border, rounded top ---------- */
+footer,.ac-footer{
+  background:#0c0c0c !important;
+  color:#cbd5e1 !important;
+  border-top:4px solid var(--shc-red) !important;
+  border-radius:3rem 3rem 0 0;
+  margin-top:4rem;
+}
+.ac-footer{padding:32px 24px !important;text-align:center}
+footer a{color:#94a3b8 !important;text-decoration:none}
+footer a:hover{color:#fff !important}
+footer strong,footer>strong{
+  color:var(--shc-red) !important;font-style:italic;text-transform:uppercase;letter-spacing:-.03em;
+}
+footer .links a{color:#94a3b8 !important}
+footer .links a:hover{color:#fff !important}
+footer p{color:#94a3b8}
+footer button{font-family:inherit}
+
+/* ---------- Login: homepage light surface, red action ---------- */
+body[data-shc-page="login"]>div{
+  background:#fff !important;border:1px solid var(--shc-line) !important;
+  box-shadow:0 20px 50px rgba(15,23,42,.08) !important;
+}
+body[data-shc-page="login"] h1{color:var(--shc-ink) !important}
+body[data-shc-page="login"] h1 span{color:var(--shc-red) !important}
+body[data-shc-page="login"] label{color:var(--shc-muted) !important}
+body[data-shc-page="login"] input{
+  background:#f8fafc !important;border-color:var(--shc-line-2) !important;color:var(--shc-ink) !important;
+}
+body[data-shc-page="login"] input:focus{border-color:var(--shc-red) !important}
+
+@media(max-width:640px){
+  footer,.ac-footer{border-radius:2rem 2rem 0 0}
+  nav.top{padding:12px 16px}
+  nav.top .navlinks a{padding:8px 10px}
+}

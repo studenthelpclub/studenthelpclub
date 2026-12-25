@@ -349,12 +349,12 @@ function generateAllCourses() {
       // Link the programme hub where one exists, so the hub is not an orphan and the index
       // passes its authority down to it.
       + (fs4.existsSync(path4.join(ROOT, pre + '-solved-assignments.html'))
-          ? ' <a class="text-sm font-normal text-indigo-600 hover:underline" href="/' + pre + '-solved-assignments">All ' + pre.toUpperCase() + ' solved assignments</a>'
+          ? ' <a class="text-sm font-normal text-[#d32f2f] hover:underline" href="/' + pre + '-solved-assignments">All ' + pre.toUpperCase() + ' solved assignments</a>'
           : '')
       + '</h2>'
       + '<ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 text-sm">'
       + rows.map(r => '<li class="ac-item" data-code="' + r.code + '" data-medium="' + (r.eng ? 'english' : 'hindi') + '" data-session="' + SESSION + '">'
-        + '<a class="text-indigo-600 hover:underline" href="/' + r.file.replace(/\.html$/, '') + '">' + r.code + ' &ndash; ' + (r.eng ? 'English' : 'Hindi') + '</a></li>').join('')
+        + '<a class="text-[#d32f2f] hover:underline" href="/' + r.file.replace(/\.html$/, '') + '">' + r.code + ' &ndash; ' + (r.eng ? 'English' : 'Hindi') + '</a></li>').join('')
       + '</ul></section>';
   }
   const tools = '<section class="ac-tools" aria-label="Find your course page">'
@@ -378,11 +378,11 @@ function generateAllCourses() {
     + '.ac-tools{margin:26px 0 10px;padding:16px 16px 12px;border:1px solid #e2e8f0;border-radius:14px;background:#fff}'
     + '.ac-label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#475569;margin-bottom:6px}'
     + '.ac-input{width:100%;box-sizing:border-box;padding:11px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;color:#0f172a;background:#fff}'
-    + '.ac-input:focus{outline:2px solid #4f46e5;outline-offset:1px}'
+    + '.ac-input:focus{outline:2px solid #d32f2f;outline-offset:1px}'
     + '.ac-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:12px}'
     + '.ac-chips{display:flex;flex-wrap:wrap;gap:8px}'
     + '.ac-chip{cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700}'
-    + '.ac-chip.is-on{background:#4f46e5;border-color:#4f46e5;color:#fff}'
+    + '.ac-chip.is-on{background:#d32f2f;border-color:#d32f2f;color:#fff}'
     + '.ac-n{opacity:.75;font-weight:600}'
     + '.ac-session{margin:0;font-size:13px;color:#475569}'
     + '.ac-select{padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;color:#0f172a;background:#fff}'
@@ -471,7 +471,7 @@ function generateAllCourses() {
       let label = pre.toUpperCase();
       const paren = h1m ? (h1m[1].match(/\(([^)]+)\)/) || [])[1] : null;
       if (paren) label += ' &ndash; ' + paren.trim();
-      items.push('<a class="text-indigo-600 font-bold hover:underline" href="/' + pre + '-solved-assignments">' + label + '</a>');
+      items.push('<a class="text-[#d32f2f] font-bold hover:underline" href="/' + pre + '-solved-assignments">' + label + '</a>');
     }
     if (items.length) hubBlock = '<nav id="programme-hubs" class="text-sm mt-3 leading-7 text-slate-600"><strong class="text-slate-900">Programme hubs:</strong> ' + items.join(' &middot; ') + '</nav>\n';
   }
@@ -482,25 +482,25 @@ function generateAllCourses() {
     + '<link rel="canonical" href="https://www.studenthelpclub.in/all-courses">\n'
     + '<script src="https://cdn.tailwindcss.com"></script>\n'
     + '<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet"/>\n'
-    + '<style>body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:#f8fafc;color:#1e293b;}'
-    + '.ac-group{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;margin-top:18px}'
+    + '<style>body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:#fdfdfd;color:#1e293b;}'
+    + '.ac-group{background:#fff;border:1px solid #f1f5f9;border-radius:24px;padding:16px 18px;margin-top:18px;box-shadow:0 1px 3px rgba(15,23,42,.05)}'
     + '.ac-group h2{margin-top:0!important}'
     + '.ac-item a{display:block;padding:6px 10px;border-radius:8px;font-weight:600}'
-    + '.ac-item a:hover{background:#eef2ff;text-decoration:none}'
-    + '.ac-header{background:#123a6d;color:#fff}'
-    + '.ac-header a{color:#fff;font-weight:800}'
-    + '.ac-footer{border-top:1px solid #e2e8f0;margin-top:40px;padding:24px 0;color:#475569;font-size:14px}'
-    + '.ac-footer a{color:#4f46e5;font-weight:700}'
+    + '.ac-item a:hover{background:#fef2f2;color:#b71c1c;text-decoration:none}'
+    + '.ac-header{background:rgba(255,255,255,.9);backdrop-filter:blur(12px);border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:40;color:#0f172a}'
+    + '.ac-header a{font-weight:800;text-decoration:none}'
+    + '.ac-footer{background:#0c0c0c;border-top:4px solid #d32f2f;border-radius:3rem 3rem 0 0;margin-top:64px;padding:40px 24px;color:#cbd5e1;font-size:14px;text-align:center}'
+    + '.ac-footer a{color:#94a3b8;font-weight:700}.ac-footer a:hover{color:#fff}'
     + '@media(max-width:640px){.ac-group{padding:14px}.ac-tools{padding:14px}}'
     + '</style>\n'
     + css + '\n'
     + '</head>\n<body>\n'
-    + '<header class="ac-header"><div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between"><a href="/">Student Help Club</a><nav class="text-sm flex gap-4"><a href="/all-courses">All courses</a><a href="/blog">Study guides</a><a href="/course">Store</a></nav></div></header>\n'
-    + '<main class="max-w-6xl mx-auto px-4 py-10">\n'
-    + '<nav class="text-sm mb-6"><a class="text-indigo-600 hover:underline" href="/">Home</a> &rsaquo; <a class="text-indigo-600 hover:underline" href="/course">All courses</a></nav>\n'
-    + '<h1 class="text-2xl font-bold text-slate-900 mb-2">All IGNOU solved assignments (2026-27)</h1>\n'
+    + '<header class="ac-header"><div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-2"><a href="/" class="flex items-center gap-3"><img alt="Student Help Club Logo" class="w-10 h-10 rounded-xl border shadow-sm object-cover" src="/shc-logo.jpg"/><span><span class="text-lg sm:text-xl font-black italic text-[#d32f2f] uppercase tracking-tighter leading-none block">Student Help Club</span><span class="text-[8px] font-bold text-gray-500 uppercase tracking-widest mt-1 block">Instant Automated Portal (SHC)</span></span></a><nav class="flex items-center gap-2"><a class="text-slate-600 hover:text-[#d32f2f] px-3 py-2.5 rounded-xl font-black uppercase text-[9px] tracking-widest transition" href="/all-courses">All courses</a><a class="text-slate-600 hover:text-[#d32f2f] px-3 py-2.5 rounded-xl font-black uppercase text-[9px] tracking-widest transition" href="/blog">Study guides</a><a class="bg-slate-900 text-white px-4 py-2.5 rounded-xl font-black uppercase text-[9px] tracking-widest hover:bg-[#d32f2f] transition" href="/course">Store</a></nav></div></header>\n'
+    + '<main class="max-w-7xl mx-auto px-4 sm:px-6 py-8">\n'
+    + '<nav class="text-sm mb-6"><a class="text-[#d32f2f] hover:underline" href="/">Home</a> &rsaquo; <a class="text-[#d32f2f] hover:underline" href="/course">All courses</a></nav>\n'
+    + '<h1 class="text-3xl sm:text-4xl font-black italic uppercase tracking-tight text-slate-900 mb-2">All IGNOU solved assignments (2026-27)</h1>\n'
     + '<p class="text-slate-600 text-sm max-w-3xl">Every course code we publish a solved assignment page for, in Hindi and English. ' + total + ' pages. Each page shows the course details, the question list and how to order, and every solved assignment PDF is Rs 25. This is study and reference material; write your answers in your own words.</p>\n'
-    + '<p class="text-sm mt-2"><a class="text-indigo-600 font-bold underline" href="/assignment-checklist">Free printable checklist: six checks before you pay for a PDF</a></p>\n'
+    + '<p class="text-sm mt-2"><a class="text-[#d32f2f] font-bold underline" href="/assignment-checklist">Free printable checklist: six checks before you pay for a PDF</a></p>\n'
     + hubBlock
     + tools + '\n' + body + '\n'
     + '<footer class="ac-footer"><p>Student Help Club &mdash; IGNOU solved assignment PDFs in Hindi and English, Rs 25. Study and reference material only; not affiliated with IGNOU.</p><p><a href="/">Home</a> &middot; <a href="/about">About</a> &middot; <a href="/contact">Contact</a> &middot; <a href="/blog">Study guides</a></p></footer>\n'
@@ -609,15 +609,15 @@ function addRelatedLinks() {
       .sort((a, b) => (a.eng === p.eng ? 0 : 1) - (b.eng === p.eng ? 0 : 1) || a.code.localeCompare(b.code))
       .slice(0, 10);
     if (!sibs.length) continue;
-    const items = sibs.map(s => '<li><a class="text-indigo-600 hover:underline" href="/' + s.file.replace(/\.html$/, '') + '">' +
+    const items = sibs.map(s => '<li><a class="text-[#d32f2f] hover:underline" href="/' + s.file.replace(/\.html$/, '') + '">' +
       s.code + ' Solved Assignment ' + (s.eng ? 'English' : 'Hindi') + ' 2026-27</a></li>').join('');
     const hub = HUBS[p.prefix];
-    const hubLink = hub ? '<a class="text-indigo-600 hover:underline" href="/' + hub.replace(/\.html$/, '') + '">All ' +
+    const hubLink = hub ? '<a class="text-[#d32f2f] hover:underline" href="/' + hub.replace(/\.html$/, '') + '">All ' +
       p.prefix.toUpperCase() + ' solved assignments</a> &middot; ' : '';
     const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-related="1" aria-labelledby="shc-related-h">'
       + '<h2 id="shc-related-h" class="text-xl font-bold text-slate-900 mb-3">Other ' + p.prefix.toUpperCase() + ' solved assignments (2026-27)</h2>'
       + '<ul class="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">' + items + '</ul>'
-      + '<p class="mt-4 text-sm">' + hubLink + '<a class="text-indigo-600 hover:underline" href="/all-courses">All IGNOU courses</a></p>'
+      + '<p class="mt-4 text-sm">' + hubLink + '<a class="text-[#d32f2f] hover:underline" href="/all-courses">All IGNOU courses</a></p>'
       + '</section>\n';
     h = h.replace('</main>', block + '</main>');
     fs2.writeFileSync(fp, h);
@@ -676,21 +676,21 @@ function addHomeStaticLinks() {
   if (h.indexOf('data-shc-home-links') >= 0) return;
   const HUBS = [['bag', 'BAG'], ['bam', 'BAM'], ['bcomg', 'BCOMG'], ['mhd', 'MHD'], ['mps', 'MPS'], ['mso', 'MSO']];
   const hubItems = HUBS.filter(x => fs7.existsSync(path7.join(ROOT, x[0] + '-solved-assignments.html')))
-    .map(x => '<li><a class="text-indigo-600 hover:underline" href="/' + x[0] + '-solved-assignments">' + x[1] + ' solved assignments</a></li>').join('');
+    .map(x => '<li><a class="text-[#d32f2f] hover:underline" href="/' + x[0] + '-solved-assignments">' + x[1] + ' solved assignments</a></li>').join('');
   const TOP = ['BEGC-103', 'BHDC-104', 'BEGC-107', 'BHDC-105', 'BEGE-141', 'BEGC-133', 'BHIE-143', 'BHDS-184'];
   const topItems = TOP.map(code => {
     const slug = code.toLowerCase();
     const cands = [slug + '-assignment-english.html', slug + '-assignment.html'];
     const f = cands.filter(c => fs7.existsSync(path7.join(ROOT, c)))[0];
     if (!f) return '';
-    return '<li><a class="text-indigo-600 hover:underline" href="/' + f.replace(/\.html$/, '') + '">' + code + ' solved assignment 2026-27</a></li>';
+    return '<li><a class="text-[#d32f2f] hover:underline" href="/' + f.replace(/\.html$/, '') + '">' + code + ' solved assignment 2026-27</a></li>';
   }).join('');
   const block = '<section class="max-w-7xl mx-auto px-4 sm:px-6 pb-10" data-shc-home-links="1" aria-labelledby="shc-home-links-h">'
     + '<h2 id="shc-home-links-h" class="text-xl md:text-2xl font-black uppercase italic text-slate-800 mb-4">IGNOU solved assignments by course</h2>'
     + '<div class="grid grid-cols-1 sm:grid-cols-2 gap-6">'
     + '<div><h3 class="text-sm font-black uppercase tracking-wide text-slate-700 mb-2">By programme</h3>'
     + '<ul class="grid grid-cols-1 sm:grid-cols-2 gap-y-1 text-sm">' + hubItems
-    + '<li><a class="text-indigo-600 hover:underline" href="/all-courses">All IGNOU courses</a></li></ul></div>'
+    + '<li><a class="text-[#d32f2f] hover:underline" href="/all-courses">All IGNOU courses</a></li></ul></div>'
     + '<div><h3 class="text-sm font-black uppercase tracking-wide text-slate-700 mb-2">Most searched course codes</h3>'
     + '<ul class="grid grid-cols-1 sm:grid-cols-2 gap-y-1 text-sm">' + topItems + '</ul></div>'
     + '</div></section>\n';
@@ -1124,7 +1124,7 @@ function addOfficialPaper() {
       // Not every paper entry has a deadlines line; without the fallback the page printed
       // the literal word undefined in front of the handwritten-answer note.
       + '<p class="text-sm text-slate-600 mb-2">' + (d.deadlines || '') + (d.foot || ' Write the answers in your own hand: IGNOU asks for a handwritten assignment in your own words, and a copy kept with you plus a receipt from the study centre.') + '</p>'
-      + '<p class="text-sm"><a class="text-indigo-600 hover:underline" href="' + d.src + '" rel="nofollow noopener" target="_blank">Official ' + d.code + ' assignment PDF on ignou.ac.in</a></p>'
+      + '<p class="text-sm"><a class="text-[#d32f2f] hover:underline" href="' + d.src + '" rel="nofollow noopener" target="_blank">Official ' + d.code + ' assignment PDF on ignou.ac.in</a></p>'
       + '</section>\n';
     h = h.replace('<section id="buy"', block + '<section id="buy"');
     fs8.writeFileSync(fp, h);
@@ -1216,7 +1216,7 @@ function addVideoBlock() {
       + 'style="position:absolute;inset:0;width:100%;height:100%;border:0" '
       + 'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>'
       + '</div></div>'
-      + '<p class="text-xs text-slate-500 mt-3"><a class="text-indigo-600 hover:underline" href="https://www.youtube.com/watch?v=' + v.id + '" rel="noopener" target="_blank">Watch this video on YouTube</a></p>'
+      + '<p class="text-xs text-slate-500 mt-3"><a class="text-[#d32f2f] hover:underline" href="https://www.youtube.com/watch?v=' + v.id + '" rel="noopener" target="_blank">Watch this video on YouTube</a></p>'
       + '</section>\n';
     h = h.replace('<section id="buy"', sec + '<section id="buy"');
     const ld = { '@context': 'https://schema.org', '@type': 'VideoObject', name: v.title, description: v.title,
@@ -2185,14 +2185,14 @@ function addGuideCourseLinks() {
     if (already >= 5) continue;
     const items = codes.map(function (c) {
       const p = found[c], links = [];
-      if (p.eng) links.push('<a class="text-indigo-600 hover:underline" href="/' + p.eng + '">English</a>');
-      if (p.hi) links.push('<a class="text-indigo-600 hover:underline" href="/' + p.hi + '">Hindi</a>');
+      if (p.eng) links.push('<a class="text-[#d32f2f] hover:underline" href="/' + p.eng + '">English</a>');
+      if (p.hi) links.push('<a class="text-[#d32f2f] hover:underline" href="/' + p.hi + '">Hindi</a>');
       return '<li><b>' + c + '</b> solved assignment: ' + links.join(' &middot; ') + '</li>';
     }).join('');
     const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-guide-courses="1">'
       + '<h2 class="text-xl font-bold text-slate-900 mb-3">' + (items ? 'Course pages for the codes in this guide' : 'Find your course code') + '</h2>'
       + (items ? '<ul class="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">' + items + '</ul>' : '')
-      + '<p class="mt-4 text-sm"><a class="text-indigo-600 hover:underline" href="/all-courses">All IGNOU course codes (Hindi and English)</a> &middot; <a class="text-indigo-600 hover:underline" href="/assignment-checklist">Free PDF checklist</a></p>'
+      + '<p class="mt-4 text-sm"><a class="text-[#d32f2f] hover:underline" href="/all-courses">All IGNOU course codes (Hindi and English)</a> &middot; <a class="text-[#d32f2f] hover:underline" href="/assignment-checklist">Free PDF checklist</a></p>'
       + '</section>\n';
     h = h.replace('</main>', block + '</main>');
     fsG.writeFileSync(fp, h);
@@ -2256,18 +2256,18 @@ function courseTidy() {
           const sc = (mm[1] + '-' + mm[2]).toUpperCase();
           const label = titles[s] || (sc + ' solved assignment');
           const medium = mm[3] ? 'English' : 'Hindi';
-          return '<li><a class="text-indigo-600 hover:underline" href="/' + s.replace(/\.html$/, '') + '">' +
+          return '<li><a class="text-[#d32f2f] hover:underline" href="/' + s.replace(/\.html$/, '') + '">' +
             label + '</a> <span class="text-xs text-gray-500">(' + medium + ')</span></li>';
         }).join('');
         const hub = HUBS[prefix];
-        const hubLink = hub ? '<a class="text-indigo-600 hover:underline" href="/' + hub.replace(/\.html$/, '') + '">All ' +
+        const hubLink = hub ? '<a class="text-[#d32f2f] hover:underline" href="/' + hub.replace(/\.html$/, '') + '">All ' +
           prefix.toUpperCase() + ' solved assignments</a> &middot; ' : '';
         const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-related="1" aria-labelledby="shc-related-h">' +
           '<h2 id="shc-related-h" class="text-xl font-bold text-slate-900 mb-3">Other ' + prefix.toUpperCase() +
           ' solved assignments (2026-27)</h2>' +
           '<ul class="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">' + items + '</ul>' +
           '<p class="mt-4 text-sm">' + hubLink +
-          '<a class="text-indigo-600 hover:underline" href="/all-courses">All IGNOU courses</a></p></section>\n';
+          '<a class="text-[#d32f2f] hover:underline" href="/all-courses">All IGNOU courses</a></p></section>\n';
         if (h.indexOf('</main>') >= 0) {
           // remove the old block only when a new one can be placed
           h = h.replace(/<section[^>]*data-shc-related="1"[\s\S]*?<\/section>\s*/, '');
