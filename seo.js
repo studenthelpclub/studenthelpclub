@@ -1063,6 +1063,7 @@ function addCourseStructure() {
       : 'The block and unit titles below are IGNOU\'s own, taken from the ' + src + '.';
     const lead = 'IGNOU publishes ' + d.code + ' ' + d.title + ' as ' + nB + blockWord
       + (unitCount ? ', with ' + unitCount + (unitCount === 1 ? ' unit' : ' units') + ' across them' : '') + '. '
+      + (d.credits ? d.code + ' is a ' + d.credits + '-credit course. ' : '')
       + (unitCount ? provenance : 'The block titles below are IGNOU\'s own, taken from the ' + src + '.')
       + (unitCount ? ' Units are listed in the order IGNOU numbers them,' : '') + ' and the blocks run in the order the course is meant to be studied.';
     // A short, factual summary built only from this page's own block and unit list, so a
