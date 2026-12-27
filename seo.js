@@ -1057,20 +1057,33 @@ function addCourseStructure() {
     const nB = d.blocks.length;
     const unitCount = d.blocks.reduce((n, b) => n + b.units.length, 0);
     const blockWord = nB === 1 ? ' block' : ' blocks';
-    const src = '<a class="text-[#d32f2f] font-bold" href="' + (d.href.indexOf('http') === 0 ? d.href : 'https://egyankosh.ac.in' + d.href) + '" rel="nofollow noopener" target="_blank">eGyankosh listing for ' + d.code + '</a>';
+    const srcLabel = d.href.indexOf('egyankosh') >= 0 ? 'eGyankosh listing for ' + d.code : 'official IGNOU assignment PDF for ' + d.code;
+    const src = '<a class="text-[#d32f2f] font-bold" href="' + (d.href.indexOf('http') === 0 ? d.href : 'https://egyankosh.ac.in' + d.href) + '" rel="nofollow noopener" target="_blank">' + srcLabel + '</a>';
     const provenance = d.translated
       ? 'The block and unit titles below are translated from IGNOU\'s Hindi eGyankosh listing for ' + d.code + '.'
       : 'The block and unit titles below are IGNOU\'s own, taken from the ' + src + '.';
-    const lead = 'IGNOU publishes ' + d.code + ' ' + d.title + ' as ' + nB + blockWord
-      + (unitCount ? ', with ' + unitCount + (unitCount === 1 ? ' unit' : ' units') + ' across them' : '') + '. '
-      + (d.credits ? d.code + ' is a ' + d.credits + '-credit course. ' : '')
-      + (unitCount ? provenance : 'The block titles below are IGNOU\'s own, taken from the ' + src + '.')
-      + (unitCount ? ' Units are listed in the order IGNOU numbers them,' : '') + ' and the blocks run in the order the course is meant to be studied.';
+    // Verified credits-only entries (blocks: []) carry just the credit line, with no
+    // block claim; blocks without unit titles state only the verified block range.
+    const lead = nB === 0
+      ? d.code + ' ' + d.title + ' is a ' + d.credits + '-credit course, as stated in the ' + src + '.'
+      : unitCount === 0 && d.credits
+        ? 'IGNOU publishes ' + d.code + ' ' + d.title + ' as ' + nB + blockWord + '. '
+          + (d.credits ? d.code + ' is a ' + d.credits + '-credit course. ' : '')
+          + 'The assignment is based on Blocks 1-' + nB + ', as shown in the ' + src + '.'
+        : unitCount === 0
+          ? 'IGNOU publishes ' + d.code + ' ' + d.title + ' as ' + nB + blockWord + '. '
+            + 'The block titles below are IGNOU\'s own, taken from the ' + src + '.'
+            + ' and the blocks run in the order the course is meant to be studied.'
+          : 'IGNOU publishes ' + d.code + ' ' + d.title + ' as ' + nB + blockWord
+          + ', with ' + unitCount + (unitCount === 1 ? ' unit' : ' units') + ' across them. '
+          + (d.credits ? d.code + ' is a ' + d.credits + '-credit course. ' : '')
+          + provenance
+          + ' Units are listed in the order IGNOU numbers them, and the blocks run in the order the course is meant to be studied.';
     // A short, factual summary built only from this page's own block and unit list, so a
     // student can see what the paper covers before deciding. Rolled out to ten pages first.
     const SUMMARY_SLUGS = new Set(['begc-132-assignment-english', 'bcoc-131-assignment-english', 'bcoc-132-assignment-english', 'bcoc-136-assignment', 'bcoe-141-assignment-english', 'bcog-171-assignment-english', 'bcos-183-assignment-english', 'bcos-184-assignment-english', 'bcos-186-assignment-english', 'becc-101-assignment-english']);
     let summary = '';
-    if (nB > 0) { // all structure pages carry the summary
+    if (nB > 0 && !(unitCount === 0 && d.credits)) { // verified block-range pages skip the unit summary
       const first = d.blocks[0];
       const last = d.blocks[nB - 1];
       const firstUnit = first.units[0];
@@ -1088,10 +1101,10 @@ function addCourseStructure() {
       summary = '<ul class="text-sm text-slate-700 mb-5 space-y-1 list-disc pl-5">' + items.map(x => '<li>' + x + '</li>').join('') + '</ul>';
     }
     const block = '<section class="max-w-6xl mx-auto px-4 py-8" data-shc-structure="1" aria-labelledby="shc-structure-h">'
-      + '<h2 id="shc-structure-h" class="text-2xl font-black uppercase italic text-slate-800 mb-3">' + d.code + ' course structure: blocks and units</h2>'
+      + '<h2 id="shc-structure-h" class="text-2xl font-black uppercase italic text-slate-800 mb-3">' + d.code + (nB === 0 ? ' course credits' : unitCount === 0 && d.credits ? ' course structure: blocks' : ' course structure: blocks and units') + '</h2>'
       + '<p class="text-sm text-slate-600 mb-4">' + lead + '</p>'
       + summary
-      + '<div class="grid gap-4 sm:grid-cols-2">' + cards + '</div>'
+      + (nB ? '<div class="grid gap-4 sm:grid-cols-2">' + cards + '</div>' : '')
       + '</section>';
     h = h.slice(0, anchor) + block + h.slice(anchor);
     fs9.writeFileSync(fp, h);
