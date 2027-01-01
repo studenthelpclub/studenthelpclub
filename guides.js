@@ -316,6 +316,58 @@ ${FOOTER}
 `;
 }
 
+// Free original study guides already published on the site. Listed here so a visitor (and a
+// reviewer) landing on /guides sees the editorial content, not only the paid question bank.
+const FREE_GUIDES = [
+  ['Assignment writing', [
+    ['ignou-understanding-assignment-questions', 'How to understand an assignment question before writing'],
+    ['ignou-assignment-writing-in-your-own-words', 'Writing answers in your own words'],
+    ['ignou-assignment-front-page-format', 'Assignment front page format'],
+    ['ignou-assignment-submission-checklist', 'Assignment submission checklist'],
+    ['ignou-assignment-kaise-submit-karein', 'Assignment submit kaise karein'],
+    ['ignou-how-to-write-long-answers-structure', 'How to structure long answers'],
+    ['ignou-writing-introduction-and-conclusion', 'Writing introductions and conclusions'],
+    ['ignou-citing-sources-and-avoiding-plagiarism', 'Citing sources and avoiding plagiarism'],
+  ]],
+  ['Study skills', [
+    ['ignou-note-making-methods', 'Note-making methods from IGNOU material'],
+    ['ignou-study-material-reading-strategy', 'How to read IGNOU study material'],
+    ['ignou-study-timetable-for-working-students', 'Study timetable for working students'],
+    ['ignou-spaced-repetition-revision-schedule', 'Spaced repetition revision schedule'],
+    ['ignou-memory-techniques-for-exam-revision', 'Memory techniques for exam revision'],
+    ['ignou-flashcards-and-self-quizzing-guide', 'Flashcards and self-quizzing'],
+    ['ignou-first-semester-tips-for-new-students', 'First semester tips for new students'],
+    ['ignou-balancing-job-family-and-studies', 'Balancing job, family and studies'],
+  ]],
+  ['Exams', [
+    ['ignou-term-end-exam-preparation-plan', 'Term-end exam preparation plan'],
+    ['ignou-exam-form-basics', 'Exam form basics: what to check before submitting'],
+    ['ignou-previous-year-question-paper-practice', 'Practising with previous year papers'],
+    ['ignou-last-week-revision-plan', 'Last-week revision plan'],
+    ['ignou-exam-day-tips-and-time-management', 'Exam day tips and time management'],
+    ['ignou-reappear-exam-preparation-and-backlog-plan', 'Reappear exam and backlog plan'],
+    ['ignou-re-evaluation-basics', 'Re-evaluation basics'],
+    ['ignou-handling-exam-stress-and-anxiety', 'Handling exam stress and anxiety'],
+  ]],
+];
+function freeGuidesSection() {
+  const groups = FREE_GUIDES.map(([name, items]) => `
+    <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <h3 class="text-sm font-black uppercase text-slate-800 mb-3">${esc(name)}</h3>
+      <ul class="space-y-2 text-[13px] font-bold text-slate-600 leading-snug">
+        ${items.map(([slug, label]) => `<li><a class="hover:text-[#d32f2f]" href="/${slug}">${esc(label)}</a></li>`).join('')}
+      </ul>
+    </section>`).join('');
+  return `
+  <section class="mt-12">
+    <h2 class="text-2xl sm:text-3xl font-black italic uppercase tracking-tight text-slate-900 mb-3">Free study guides</h2>
+    <p class="text-[13px] font-bold text-gray-500 max-w-2xl leading-relaxed mb-6">Student Help Club also publishes free, original guidance for IGNOU students: how to plan study around a job, write assignments in your own words, prepare for term-end exams and check official dates and rules. These guides are written for distance learners studying on their own, are free to read without an account, and are separate from the paid study PDFs. For official notices, dates and submission rules, always check IGNOU directly.</p>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">${groups}
+    </div>
+    <p class="text-[11px] font-bold text-gray-400 mt-6">More articles are on the <a class="text-[#b71c1c]" href="/blog">blog</a>. About the site and who runs it: <a class="text-[#b71c1c]" href="/about">About Student Help Club</a>.</p>
+  </section>`;
+}
+
 function listingPage() {
   const canonical = SITE + '/guides';
   const title = 'IGNOU Question Bank Guides: Unit-wise MCQ and Past Papers';
@@ -361,6 +413,7 @@ ${NAV}
   </div>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${cards}
   </div>
+  ${freeGuidesSection()}
   <p class="text-[10px] font-bold text-gray-400 mt-8">Guides live on their own pages and never inside the assignment grid.</p>
 </main>
 ${FOOTER}
