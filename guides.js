@@ -356,7 +356,8 @@ function discoverFreeGuides() {
   }
   return out.sort((a, b) => a.label.localeCompare(b.label));
 }
-const DISCOVERED_FREE = discoverFreeGuides();
+let DISCOVERED_FREE = [];
+try { DISCOVERED_FREE = discoverFreeGuides(); } catch (e) { console.warn('guides: discover failed: ' + (e && e.message)); }
 function freeGuidesSection() {
   const cats = ['Assignment writing', 'Study skills', 'Exams', 'Admission, dates and student services'];
   const groups = cats.map((name) => {
@@ -655,7 +656,7 @@ try {
   for (const f of fs.readdirSync(ROOT)) {
     if (!f.endsWith('.html')) continue;
     if (/^[a-z]{2,6}-?\d{2,3}.*-assignment(-english)?\.html$/i.test(f) || /^(ignou-|assignment-)[a-z0-9-]+\.html$/i.test(f)) {
-      related += edit(f, 'data-shc-related-free', RELATED_FREE);
+      try { related += edit(f, 'data-shc-related-free', RELATED_FREE); } catch (e) {}
     }
   }
   console.log('guides: editorial blocks on ' + editorial + ' page(s), related free guides on ' + related + ' page(s), ' + DISCOVERED_FREE.length + ' free guides discovered');
