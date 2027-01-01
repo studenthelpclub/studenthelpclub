@@ -316,57 +316,98 @@ ${FOOTER}
 `;
 }
 
-// Free original study guides already published on the site. Listed here so a visitor (and a
-// reviewer) landing on /guides sees the editorial content, not only the paid question bank.
-const FREE_GUIDES = [
-  ['Assignment writing', [
-    ['ignou-understanding-assignment-questions', 'How to understand an assignment question before writing'],
-    ['ignou-assignment-writing-in-your-own-words', 'Writing answers in your own words'],
-    ['ignou-assignment-front-page-format', 'Assignment front page format'],
-    ['ignou-assignment-submission-checklist', 'Assignment submission checklist'],
-    ['ignou-assignment-kaise-submit-karein', 'Assignment submit kaise karein'],
-    ['ignou-how-to-write-long-answers-structure', 'How to structure long answers'],
-    ['ignou-writing-introduction-and-conclusion', 'Writing introductions and conclusions'],
-    ['ignou-citing-sources-and-avoiding-plagiarism', 'Citing sources and avoiding plagiarism'],
-  ]],
-  ['Study skills', [
-    ['ignou-note-making-methods', 'Note-making methods from IGNOU material'],
-    ['ignou-study-material-reading-strategy', 'How to read IGNOU study material'],
-    ['ignou-study-timetable-for-working-students', 'Study timetable for working students'],
-    ['ignou-spaced-repetition-revision-schedule', 'Spaced repetition revision schedule'],
-    ['ignou-memory-techniques-for-exam-revision', 'Memory techniques for exam revision'],
-    ['ignou-flashcards-and-self-quizzing-guide', 'Flashcards and self-quizzing'],
-    ['ignou-first-semester-tips-for-new-students', 'First semester tips for new students'],
-    ['ignou-balancing-job-family-and-studies', 'Balancing job, family and studies'],
-  ]],
-  ['Exams', [
-    ['ignou-term-end-exam-preparation-plan', 'Term-end exam preparation plan'],
-    ['ignou-exam-form-basics', 'Exam form basics: what to check before submitting'],
-    ['ignou-previous-year-question-paper-practice', 'Practising with previous year papers'],
-    ['ignou-last-week-revision-plan', 'Last-week revision plan'],
-    ['ignou-exam-day-tips-and-time-management', 'Exam day tips and time management'],
-    ['ignou-reappear-exam-preparation-and-backlog-plan', 'Reappear exam and backlog plan'],
-    ['ignou-re-evaluation-basics', 'Re-evaluation basics'],
-    ['ignou-handling-exam-stress-and-anxiety', 'Handling exam stress and anxiety'],
-  ]],
+// Free original study guides already published on the site. Discovered from the root article
+// files at build time so every published guide is listed, not a hand-picked subset: a reviewer
+// (and a student) landing on /guides or the homepage sees the full editorial library.
+const FEATURED_FREE = [
+  ['ignou-assignment-front-page-format', 'Assignment front page format'],
+  ['ignou-assignment-submission-checklist', 'Assignment submission checklist'],
+  ['ignou-assignment-writing-in-your-own-words', 'Writing answers in your own words'],
+  ['ignou-study-timetable-for-working-students', 'Study timetable for working students'],
+  ['ignou-term-end-exam-preparation-plan', 'Term-end exam preparation plan'],
+  ['ignou-exam-form-basics', 'Exam form basics: what to check before submitting'],
+  ['ignou-note-making-methods', 'Note-making methods from IGNOU material'],
+  ['ignou-first-semester-tips-for-new-students', 'First semester tips for new students'],
+  ['ignou-re-evaluation-basics', 'Re-evaluation basics'],
 ];
+function discoverFreeGuides() {
+  const out = [];
+  let files = [];
+  try { files = fs.readdirSync(ROOT); } catch (e) { return out; }
+  for (const f of files) {
+    if (!/^(ignou-|assignment-)[a-z0-9-]+\.html$/i.test(f)) continue;
+    if (/assignment-(english|hindi)/i.test(f)) continue;
+    let html = '';
+    try { html = fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { continue; }
+    if (/name="robots"[^>]*noindex/i.test(html)) continue;
+    const slug = f.replace(/\.html$/i, '');
+    let label = '';
+    const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+    const title = html.match(/<title>([\s\S]*?)<\/title>/i);
+    label = ((h1 && h1[1]) || (title && title[1]) || slug)
+      .replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+      .replace(/\s*[|–-]\s*Student Help Club.*$/i, '').trim();
+    if (label.length > 90) label = label.slice(0, 87).trim() + '…';
+    let cat = 'Study skills';
+    if (/assignment|front-page|handwriting|plagiarism|long-answers|introduction|submit|checklist|apne-shabdon/i.test(slug)) cat = 'Assignment writing';
+    else if (/exam|re-evaluation|reappear|backlog|previous-year|question-paper|last-week|stress/i.test(slug)) cat = 'Exams';
+    else if (/admission|registration|re-registration|result|date|form|fee|id-card|study-centre|regional/i.test(slug)) cat = 'Admission, dates and student services';
+    out.push({ slug, label: label || slug, cat });
+  }
+  return out.sort((a, b) => a.label.localeCompare(b.label));
+}
+const DISCOVERED_FREE = discoverFreeGuides();
 function freeGuidesSection() {
-  const groups = FREE_GUIDES.map(([name, items]) => `
+  const cats = ['Assignment writing', 'Study skills', 'Exams', 'Admission, dates and student services'];
+  const groups = cats.map((name) => {
+    const items = DISCOVERED_FREE.filter((g) => g.cat === name);
+    if (!items.length) return '';
+    return `
     <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-      <h3 class="text-sm font-black uppercase text-slate-800 mb-3">${esc(name)}</h3>
+      <h3 class="text-sm font-black uppercase text-slate-800 mb-3">${esc(name)} (${items.length})</h3>
       <ul class="space-y-2 text-[13px] font-bold text-slate-600 leading-snug">
-        ${items.map(([slug, label]) => `<li><a class="hover:text-[#d32f2f]" href="/${slug}">${esc(label)}</a></li>`).join('')}
+        ${items.map((g) => `<li><a class="hover:text-[#d32f2f]" href="/${esc(g.slug)}">${esc(g.label)}</a></li>`).join('')}
       </ul>
-    </section>`).join('');
+    </section>`;
+  }).join('');
   return `
-  <section class="mt-12">
-    <h2 class="text-2xl sm:text-3xl font-black italic uppercase tracking-tight text-slate-900 mb-3">Free study guides</h2>
+  <section class="mt-12" data-shc-free-guides="1">
+    <h2 class="text-2xl sm:text-3xl font-black italic uppercase tracking-tight text-slate-900 mb-3">Free study guides (${DISCOVERED_FREE.length})</h2>
     <p class="text-[13px] font-bold text-gray-500 max-w-2xl leading-relaxed mb-6">Student Help Club also publishes free, original guidance for IGNOU students: how to plan study around a job, write assignments in your own words, prepare for term-end exams and check official dates and rules. These guides are written for distance learners studying on their own, are free to read without an account, and are separate from the paid study PDFs. For official notices, dates and submission rules, always check IGNOU directly.</p>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">${groups}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${groups}
     </div>
     <p class="text-[11px] font-bold text-gray-400 mt-6">More articles are on the <a class="text-[#b71c1c]" href="/blog">blog</a>. About the site and who runs it: <a class="text-[#b71c1c]" href="/about">About Student Help Club</a>.</p>
   </section>`;
 }
+function freeGuidesStrip() {
+  const cards = FEATURED_FREE.map(([slug, label]) => `
+      <li class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"><a class="text-[13px] font-black text-slate-700 leading-snug hover:text-[#d32f2f]" href="/${slug}">${esc(label)}</a><p class="text-[10px] font-bold text-gray-400 mt-1 uppercase tracking-wider">Free guide · no account needed</p></li>`).join('');
+  return `
+<section data-shc-free-guides-home="1" style="max-width:72rem;margin:0 auto;padding:2.5rem 1rem">
+  <h2 style="font-size:1.6rem;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.02em;color:#0f172a;margin:0 0 .5rem">Free IGNOU study guides</h2>
+  <p style="font-size:13px;font-weight:700;color:#64748b;max-width:42rem;line-height:1.7;margin:0 0 1.25rem">Alongside the study PDFs, Student Help Club publishes ${DISCOVERED_FREE.length} free, original guides for distance learners: assignment writing, study planning around a job, exam preparation and student-service basics. Read them free, without an account, and always confirm dates and rules on the official IGNOU website.</p>
+  <ul style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;list-style:none;margin:0;padding:0">${cards}
+  </ul>
+  <p style="margin:1.25rem 0 0"><a href="/guides" style="display:inline-block;background:#d32f2f;color:#fff;font-weight:900;text-transform:uppercase;font-size:11px;letter-spacing:.08em;padding:.8rem 1.2rem;border-radius:.8rem;text-decoration:none">See all free guides</a> <a href="/blog" style="display:inline-block;border:1px solid #e5e7eb;color:#0f172a;font-weight:900;text-transform:uppercase;font-size:11px;letter-spacing:.08em;padding:.8rem 1.2rem;border-radius:.8rem;text-decoration:none;margin-left:.5rem">Read the blog</a></p>
+</section>`;
+}
+function injectBeforeFooter(html, marker, block) {
+  if (html.includes(marker)) return html;
+  const idx = html.search(/<footer[\s>]/i);
+  if (idx !== -1) return html.slice(0, idx) + block + '\n' + html.slice(idx);
+  return html.replace(/<\/body>/i, block + '\n</body>');
+}
+const RELATED_FREE = `
+<section data-shc-related-free="1" style="max-width:72rem;margin:0 auto;padding:2rem 1rem">
+  <h2 style="font-size:1.25rem;font-weight:900;color:#0f172a;margin:0 0 .5rem">Free guides to write it in your own words</h2>
+  <p style="font-size:13px;font-weight:600;color:#64748b;line-height:1.7;margin:0 0 1rem">This PDF is study and reference material. These free Student Help Club guides explain how to plan, write and submit your own assignment:</p>
+  <ul style="font-size:13px;font-weight:700;color:#334155;line-height:2;margin:0;padding-left:1.1rem">
+    <li><a href="/ignou-assignment-writing-in-your-own-words">Writing answers in your own words</a></li>
+    <li><a href="/ignou-assignment-front-page-format">Assignment front page format</a></li>
+    <li><a href="/ignou-assignment-submission-checklist">Assignment submission checklist</a></li>
+    <li><a href="/guides">All free study guides</a></li>
+  </ul>
+</section>`;
 
 function listingPage() {
   const canonical = SITE + '/guides';
@@ -581,6 +622,45 @@ try {
   if (next !== html) fs.writeFileSync(indexPath, next);
 } catch (e) {
   console.warn('guides: homepage strip not filled: ' + (e && e.message));
+}
+
+
+// 5. Editorial surface: homepage free-guides section, About editorial policy, Contact details,
+//    related free guides on product and article pages. Body only; titles/meta untouched.
+try {
+  const edit = (file, marker, block) => {
+    const p = path.join(ROOT, file);
+    if (!fs.existsSync(p)) return 0;
+    const html = fs.readFileSync(p, 'utf8');
+    const next = injectBeforeFooter(html, marker, block);
+    if (next !== html) { fs.writeFileSync(p, next); return 1; }
+    return 0;
+  };
+  let editorial = 0;
+  editorial += edit('index.html', 'data-shc-free-guides-home', freeGuidesStrip());
+  editorial += edit('about.html', 'data-shc-editorial', `
+<section data-shc-editorial="1" style="max-width:72rem;margin:0 auto;padding:2rem 1rem">
+  <h2 style="font-size:1.4rem;font-weight:900;color:#0f172a;margin:0 0 .75rem">Our free guides and how we write them</h2>
+  <p style="font-size:14px;line-height:1.8;color:#334155">Student Help Club publishes ${DISCOVERED_FREE.length} free study guides for IGNOU distance learners, covering assignment writing, study skills, exam preparation and student-service basics. The guides are written by the Student Help Club team in Delhi for students who study on their own, often alongside a job and family. They explain processes, checklists and study methods in plain language; they are not copied from IGNOU material and they do not reproduce paid PDF content.</p>
+  <p style="font-size:14px;line-height:1.8;color:#334155">Where a guide mentions dates, fees, submission routes or rules, it points readers to the official IGNOU website and their study or regional centre, because those details change by session and programme. If you spot an error in a guide, email <a href="mailto:support@studenthelpclub.in">support@studenthelpclub.in</a> and we will check and correct it; corrections are also noted on our updates page.</p>
+  <p style="font-size:14px;line-height:1.8;color:#334155">Start with the <a href="/guides">free study guides index</a> or the <a href="/blog">blog</a>. The paid study PDFs are separate reference material and are never a substitute for your own answers.</p>
+</section>`);
+  editorial += edit('contact.html', 'data-shc-contact-details', `
+<section data-shc-contact-details="1" style="max-width:72rem;margin:0 auto;padding:2rem 1rem">
+  <h2 style="font-size:1.4rem;font-weight:900;color:#0f172a;margin:0 0 .75rem">Support details</h2>
+  <p style="font-size:14px;line-height:1.8;color:#334155">Student Help Club is run by Vishal Kumar from Delhi, India. Email: <a href="mailto:support@studenthelpclub.in">support@studenthelpclub.in</a>. Support hours: Monday to Saturday, 9 AM to 8 PM IST; Sunday, support only for order problems. Include your course code, academic session and medium so we can help faster. Never send passwords, OTPs or card details.</p>
+  <p style="font-size:14px;line-height:1.8;color:#334155">Before writing, these free guides answer the most common questions: <a href="/ignou-assignment-submission-checklist">assignment submission checklist</a>, <a href="/ignou-assignment-front-page-format">front page format</a> and <a href="/guides">all free study guides</a>. For official IGNOU notices, dates and rules, check the official IGNOU website or your study centre.</p>
+</section>`);
+  let related = 0;
+  for (const f of fs.readdirSync(ROOT)) {
+    if (!f.endsWith('.html')) continue;
+    if (/^[a-z]{2,6}-?\d{2,3}.*-assignment(-english)?\.html$/i.test(f) || /^(ignou-|assignment-)[a-z0-9-]+\.html$/i.test(f)) {
+      related += edit(f, 'data-shc-related-free', RELATED_FREE);
+    }
+  }
+  console.log('guides: editorial blocks on ' + editorial + ' page(s), related free guides on ' + related + ' page(s), ' + DISCOVERED_FREE.length + ' free guides discovered');
+} catch (e) {
+  console.warn('guides: editorial injection failed: ' + (e && e.message));
 }
 
 console.log('guides: ' + LIST.length + ' guide page(s), header link on ' + headerLinked + ' page(s) (' + noHeader + ' without a header), footer link on ' + linked + ' page(s) (' + noFooter + ' without a footer), ' + written + ' bytes written');
