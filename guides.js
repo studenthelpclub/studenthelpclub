@@ -398,6 +398,15 @@ function injectBeforeFooter(html, marker, block) {
   if (idx !== -1) return html.slice(0, idx) + block + '\n' + html.slice(idx);
   return html.replace(/<\/body>/i, block + '\n</body>');
 }
+// Related-links blocks go inside <main>, like hub-links/dedupe blocks: content
+// placed between </main> and <footer> on product/article pages did not show
+// up in live page checks, while in-main blocks do.
+function injectInMain(html, marker, block) {
+  if (html.includes(marker)) return html;
+  const main = html.lastIndexOf('</main>');
+  if (main !== -1) return html.slice(0, main) + block + '\n' + html.slice(main);
+  return injectBeforeFooter(html, marker, block);
+}
 const RELATED_FREE = `
 <section data-shc-related-free="1" style="max-width:72rem;margin:0 auto;padding:2rem 1rem">
   <h2 style="font-size:1.25rem;font-weight:900;color:#0f172a;margin:0 0 .5rem">Free guides to write it in your own words</h2>
@@ -629,11 +638,11 @@ try {
 // 5. Editorial surface: homepage free-guides section, About editorial policy, Contact details,
 //    related free guides on product and article pages. Body only; titles/meta untouched.
 try {
-  const edit = (file, marker, block) => {
+  const edit = (file, marker, block, inMain) => {
     const p = path.join(ROOT, file);
     if (!fs.existsSync(p)) return 0;
     const html = fs.readFileSync(p, 'utf8');
-    const next = injectBeforeFooter(html, marker, block);
+    const next = inMain ? injectInMain(html, marker, block) : injectBeforeFooter(html, marker, block);
     if (next !== html) { fs.writeFileSync(p, next); return 1; }
     return 0;
   };
@@ -653,13 +662,15 @@ try {
   <p style="font-size:14px;line-height:1.8;color:#334155">Before writing, these free guides answer the most common questions: <a href="/ignou-assignment-submission-checklist">assignment submission checklist</a>, <a href="/ignou-assignment-front-page-format">front page format</a> and <a href="/guides">all free study guides</a>. For official IGNOU notices, dates and rules, check the official IGNOU website or your study centre.</p>
 </section>`);
   let related = 0;
+  let relatedFailed = 0;
   for (const f of fs.readdirSync(ROOT)) {
     if (!f.endsWith('.html')) continue;
     if (/^[a-z]{2,6}-?\d{2,3}.*-assignment(-english)?\.html$/i.test(f) || /^(ignou-|assignment-)[a-z0-9-]+\.html$/i.test(f)) {
-      try { related += edit(f, 'data-shc-related-free', RELATED_FREE); } catch (e) {}
+      try { related += edit(f, 'data-shc-related-free', RELATED_FREE, true); }
+      catch (e) { relatedFailed++; console.warn('guides: related failed on ' + f + ': ' + (e && e.message)); }
     }
   }
-  console.log('guides: editorial blocks on ' + editorial + ' page(s), related free guides on ' + related + ' page(s), ' + DISCOVERED_FREE.length + ' free guides discovered');
+  console.log('guides: editorial blocks on ' + editorial + ' page(s), related free guides on ' + related + ' page(s) (' + relatedFailed + ' failed), ' + DISCOVERED_FREE.length + ' free guides discovered');
 } catch (e) {
   console.warn('guides: editorial injection failed: ' + (e && e.message));
 }
