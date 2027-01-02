@@ -1306,6 +1306,11 @@ window.shcItems = function (items) {
       const promoSnap = await getDoc(doc(db, "promo_codes", code));
       if (promoSnap.exists()) {
         const promoDoc = promoSnap.data();
+        // NEWYEAR2027 is the advertised 50% PDF free offer until 5 Jan 2027
+        // (8 pe 4 free, 6 pe 3 free); the server prices it the same way.
+        if (code === 'NEWYEAR2027' && Date.now() <= Date.parse('2027-01-05T18:29:59Z')) {
+          promoDoc.freeRatio = 0.5;
+        }
         const check = evaluatePromoRules(promoDoc, cart, currentUser ? currentUser.uid : null);
         msg.classList.remove('hidden');
         if (check.valid) {

@@ -13,6 +13,12 @@ const path = require('path');
 const ROOT = __dirname;
 const LINK = '<link rel="stylesheet" href="/theme.css">';
 const COOKIE_SCRIPT = '<script src="/cookies.js" defer></script>';
+const LEAD_SCRIPT = '<script src="/lead-form.js" defer></script>';
+// NEWYEAR2027 offer line (until 5 Jan 2027; lead-form.js removes it after
+// that date in the browser, so it can never advertise an expired offer).
+// Wording is exact: 50% PDF free, never a price-off claim.
+const PROMO_LINE = '<p class="shc-promo-line" role="note">NEWYEAR2027 code checkout par lagao: ' +
+  '<strong>50% PDF FREE</strong> (8 pe 4 FREE, 6 pe 3 FREE), sirf 5 January 2027 tak.</p>';
 // Search-engine ownership files must stay byte-identical; templates and
 // error/redirect shells carry no theme of their own to unify.
 const SKIP = /^(google[0-9a-z]+|blog-template)\.html$/i;
@@ -33,6 +39,7 @@ function htmlFiles(dir, depth) {
   return out;
 }
 
+function page0(fp) { return path.basename(fp).replace(/\.html$/i, '').toLowerCase(); }
 let themed = 0, already = 0, skipped = 0;
 for (const fp of htmlFiles(ROOT, 0)) {
   let h;
@@ -43,6 +50,22 @@ for (const fp of htmlFiles(ROOT, 0)) {
     h = h.replace(/<\/head>/i, LINK + '\n</head>');
   } else {
     already++;
+  }
+  // Promo line: homepage under the announcement bar, product pages right
+  // above the buy box. Only where those anchors exist; idempotent.
+  if (!h.includes('shc-promo-line')) {
+    if (page0(fp) === 'index' && h.includes('id="topAnnouncementBar"')) {
+      h = h.replace(/(<header[\s>])/, PROMO_LINE + '\n$1');
+    } else if (h.includes('<section id="buy">')) {
+      h = h.replace('<section id="buy">', PROMO_LINE + '\n<section id="buy">');
+    }
+  }
+  if (!h.includes('src="/lead-form.js"')) {
+    if (/<\/body>/i.test(h)) {
+      h = h.replace(/<\/body>/i, LEAD_SCRIPT + '\n</body>');
+    } else {
+      h = h + '\n' + LEAD_SCRIPT + '\n';
+    }
   }
   if (!h.includes('src="/cookies.js"')) {
     if (/<\/body>/i.test(h)) {

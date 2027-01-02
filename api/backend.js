@@ -271,6 +271,26 @@ function promoDiscount(promoData) {
   if (!promoUsable(promoData)) return 0;
   return Number(promoData.discount) || 0;
 }
+// NEWYEAR2027, the advertised New Year offer until 5 January 2027 (IST):
+// 50% PDF free (8 pe 4 free, 6 pe 3 free, 4 pe 2 free). The flat-discount
+// limits above cannot express it, and the record's freeRatio is browser-
+// writable, so the offer is keyed to this one code name and this one end
+// date, capped at 4 free PDFs (the advertised maximum). The cheapest
+// assignment PDFs are the free ones, matching the page's own maths.
+// Returns the assignment discount for a bag; never less than the flat
+// discount the code already carried, never more than the assignment sum.
+const NEWYEAR_FREE_UNTIL = Date.parse('2027-01-05T18:29:59Z'); // 5 Jan 23:59 IST
+function promoAssignmentOff(promoCode, promoData, assignmentPrices) {
+  const sum = assignmentPrices.reduce((a, b) => a + b, 0);
+  let off = Math.min(sum, promoDiscount(promoData));
+  if (String(promoCode || '').toUpperCase() === 'NEWYEAR2027' && Date.now() <= NEWYEAR_FREE_UNTIL) {
+    const sorted = assignmentPrices.slice().sort((a, b) => a - b);
+    const freeCount = Math.min(4, Math.floor(sorted.length / 2));
+    const freeValue = sorted.slice(0, freeCount).reduce((a, b) => a + b, 0);
+    off = Math.max(off, Math.min(sum, freeValue));
+  }
+  return off;
+}
 
 // What a payment is allowed to buy. The answer comes from the record create-cart-order wrote
 // before Razorpay was called, never from the bag the browser sends back: the browser can pay for
@@ -310,6 +330,7 @@ function adminAllowed(req, res, what) {
 }
 async function priceBag(itemIds, promoCode, db) {
   let assignmentSum = 0;
+  const assignmentPrices = [];
   let guideSum = 0;
   let guideCount = 0;
   // The bag and the promo record are read together, in one round trip, instead of one item after
@@ -327,7 +348,7 @@ async function priceBag(itemIds, promoCode, db) {
     if (!pdfDoc || !pdfDoc.exists) continue;
     const price = Number(pdfDoc.data().price || 25);
     if (isGuideCode(itemIds[i])) { guideCount++; guideSum += price; }
-    else assignmentSum += price;
+    else { assignmentSum += price; assignmentPrices.push(price); }
   }
   const gross = assignmentSum + guideSum;
   let assignmentOff = 0;
@@ -336,7 +357,7 @@ async function priceBag(itemIds, promoCode, db) {
     const pDoc = promoDoc;
     if (pDoc.exists && pDoc.data().active && gross >= (pDoc.data().minAmount || 0)) {
       if (promoUsable(pDoc.data())) {
-        assignmentOff = Math.min(assignmentSum, promoDiscount(pDoc.data()));
+        assignmentOff = promoAssignmentOff(promoCode, pDoc.data(), assignmentPrices);
         guideOff = Math.min(guideSum, guideCount * GUIDE_PROMO_OFF);
       }
     }
@@ -822,6 +843,76 @@ module.exports = async (req, res) => {
       });
     }
 
+    // FREE-SAMPLE LEAD: a student asks for a free sample of one course code.
+    // Stored in our own Firestore (free_sample_leads) through the Admin SDK,
+    // so no third-party form service and no cost. Consent is required and
+    // recorded; the number is only for the sample and assignment updates the
+    // student asked for. Same number+code+medium resubmits update one record
+    // instead of piling up duplicates. No IP address is stored.
+    if (action === 'free-sample-lead' && req.method === 'POST') {
+      const body = req.body || {};
+      if (body.website) return res.status(200).json({ success: true }); // honeypot: silently drop bots
+      const name = String(body.name || '').trim().slice(0, 60);
+      let whatsapp = String(body.whatsapp || '').replace(/\D/g, '');
+      if (whatsapp.length === 12 && whatsapp.startsWith('91')) whatsapp = whatsapp.slice(2);
+      if (whatsapp.length === 11 && whatsapp.startsWith('0')) whatsapp = whatsapp.slice(1);
+      const courseCode = String(body.courseCode || '').trim().toUpperCase().slice(0, 12);
+      const medium = body.medium === 'English' ? 'English' : (body.medium === 'Hindi' ? 'Hindi' : '');
+      const sourcePage = String(body.sourcePage || '').slice(0, 120);
+      if (name.length < 2) return res.status(400).json({ error: 'Apna naam likho.' });
+      if (!/^[6-9]\d{9}$/.test(whatsapp)) return res.status(400).json({ error: 'Sahi 10 digit WhatsApp number dalo.' });
+      if (!/^[A-Z]{2,6}-?\d{2,3}[A-Z]?$/.test(courseCode)) return res.status(400).json({ error: 'Course code sahi likho, jaise BEGC-107.' });
+      if (!medium) return res.status(400).json({ error: 'Medium chuno: Hindi ya English.' });
+      if (body.consent !== true) return res.status(400).json({ error: 'Consent wala box tick karo, tabhi hum WhatsApp par bhej sakte hain.' });
+      const leadId = crypto.createHash('sha256').update(whatsapp + '|' + courseCode + '|' + medium).digest('hex');
+      const leadRef = db.collection('free_sample_leads').doc(leadId);
+      const existing = await leadRef.get();
+      const nowIso = new Date().toISOString();
+      if (existing.exists) {
+        await leadRef.update({
+          name, sourcePage, consent: true,
+          lastRequestedAt: nowIso,
+          requestCount: admin.firestore.FieldValue.increment(1)
+        });
+      } else {
+        await leadRef.set({
+          name, whatsapp, courseCode, medium, sourcePage,
+          consent: true,
+          consentText: 'Free sample aur assignment ki jaankari WhatsApp par bhejne ki anumati; STOP bolne par band.',
+          status: 'new',
+          requestCount: 1,
+          createdAt: nowIso,
+          lastRequestedAt: nowIso
+        });
+      }
+      // Best-effort owner ping on the existing Telegram bot, without the
+      // student's number; the lead itself lives in Firestore.
+      try {
+        const botToken = process.env.TELEGRAM_BOT_TOKEN;
+        const chatId = process.env.TELEGRAM_CHAT_ID;
+        if (botToken && chatId) {
+          await fetch('https://api.telegram.org/bot' + botToken + '/sendMessage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text: 'Free sample lead: ' + courseCode + ' (' + medium + ' medium), naam ' + name + '. Number Firestore free_sample_leads me hai.'
+            })
+          });
+        }
+      } catch (e) { console.warn('lead telegram ping failed: ' + String((e && e.message) || e)); }
+      return res.status(200).json({ success: true });
+    }
+
+    // Owner-only lead list (same admin key as every other admin write).
+    if (action === 'list-free-sample-leads' && req.method === 'POST') {
+      if (!adminAllowed(req, res, 'the lead list')) return;
+      const snap = await db.collection('free_sample_leads').orderBy('lastRequestedAt', 'desc').limit(100).get();
+      const leads = [];
+      snap.forEach((d) => leads.push(d.data()));
+      return res.status(200).json({ leads });
+    }
+
     // 2. VALIDATE DAILY DYNAMIC PROMO CODE
     if (action === 'verify-promo' && req.method === 'POST') {
       const { code, cartTotal } = req.body;
@@ -861,6 +952,7 @@ module.exports = async (req, res) => {
           // same bag cost the same. The wallet used to take the flat discount off the whole bag,
           // which quietly gave a guide the assignment discount instead of Rs 10.
           let assignmentSum = 0;
+          const assignmentPrices = [];
           let guideSum = 0;
           let guideCount = 0;
           const items = [];
@@ -876,7 +968,7 @@ module.exports = async (req, res) => {
               const d = pdfDoc.data();
               const itemPrice = Number(d.price || 25);
               sum += itemPrice;
-              if (isGuideCode(cItem.id)) { guideCount++; guideSum += itemPrice; } else { assignmentSum += itemPrice; }
+              if (isGuideCode(cItem.id)) { guideCount++; guideSum += itemPrice; } else { assignmentSum += itemPrice; assignmentPrices.push(itemPrice); }
               items.push({
                 docId: cItem.id,
                 subjectCode: d.subjectCode || 'IGNOU',
@@ -891,7 +983,7 @@ module.exports = async (req, res) => {
             if (pDoc.exists && pDoc.data().active && sum >= (pDoc.data().minAmount || 0) && promoUsable(pDoc.data())) {
               // Same two limits and the same split as the Razorpay path. Without the limits a
               // forged record zeroed any wallet bag, which is a free PDF for whoever wrote it.
-              const assignmentOff = Math.min(assignmentSum, promoDiscount(pDoc.data()));
+              const assignmentOff = promoAssignmentOff(promoCode, pDoc.data(), assignmentPrices);
               const guideOff = Math.min(guideSum, guideCount * GUIDE_PROMO_OFF);
               sum = Math.max(0, sum - assignmentOff - guideOff);
             }
